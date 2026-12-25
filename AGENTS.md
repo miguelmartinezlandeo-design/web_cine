@@ -16,6 +16,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Área | Archivos principales | Responsabilidad |
 | --- | --- | --- |
 | Portada | `index.php`, `estilo/index-modern.css` | Lee `sigue` y `menubar`, consulta categorías/noticias, muestra la noticia principal y el archivo en tarjetas. Incluye paginación de dos bloques y carril horizontal de categorías. |
+| Portada heredada | `app/paginas/indexmv.php`, `estilo/estilomv.css` | Segunda implementación de listado/filtros con distinto flujo de presentación. Confirmar si sigue enlazada o desplegada antes de retirarla. |
 | Detalle de noticia | `mostrarnoticia.php` | Lee el `id` codificado, presenta noticia, foto, visitas, subnoticias y comentarios. Carga `js/core.js`. |
 | Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php`, `3columnas.php` | Cabecera/menú, pie y tarjetas de noticias. La cabecera también contiene el JS del menú móvil. |
 | Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
@@ -24,6 +25,14 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Lógica común | `php/` | Configuración, renderizado de comentarios y medios, visitas, censura de palabras y utilidades para imágenes. |
 | Navegador | `js/`, `script/` | Módulos ES para votos/comentarios/respuestas/reacciones y scripts PHP que imprimen JS compartido para páginas antiguas y formularios. |
 | Recursos | `imagen/`, `estilo/` | Logo, imágenes de noticias, fondos e identidad visual. |
+
+## Inventario funcional observado
+
+- **Público:** portada y filtros por categoría; tarjetas de noticias; detalle de noticia; fotos, videos locales y YouTube; contador de visitas; likes/dislikes de noticias; comentarios, respuestas y reacciones a comentarios.
+- **Cuentas:** inicio de sesión, registro con código de invitación, sesión PHP y pantalla de administración de invitaciones.
+- **Administración/editor:** creación de noticias y subnoticias, carga de imagen principal y medios, edición de noticias/subnoticias, reordenamiento y operaciones de borrado relacionadas.
+- **Todavía no implementado en el código inspeccionado:** puntuación numérica por película/serie o una sección de críticas separada de comentarios/noticias. No se encontró una tabla o endpoint claramente dedicado a ello.
+- **Activos:** logo e iconos en `imagen/`; CSS en `estilo/`; JavaScript en `js/` y scripts compartidos emitidos desde `script/`.
 
 ## Flujos principales
 
@@ -61,7 +70,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 Revisión documental del código disponible en la rama `rediseno-moderno`. No se ejecutó la aplicación ni se validó contra una base real.
 
-- El esquema MySQL y los datos de despliegue no están versionados. Las tablas inferidas del código incluyen `Noticias`, `Categoriaprincipal`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`; confirmar nombres, columnas, índices y relaciones en la base activa.
+- El esquema MySQL y los datos de despliegue no están versionados. Las tablas/nombres observados en consultas incluyen `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`. Confirmar nombres, columnas, índices y relaciones en la base activa.
 - Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
 - Las consultas no usan un criterio uniforme: algunas usan sentencias preparadas y otras interpolan valores escapados o construyen SQL directamente. Las operaciones de carga de archivos y varias acciones administrativas merecen revisión específica de permisos, validación, límites y errores.
 - Los formularios de carga no sustituyen autorización en el endpoint receptor. Se observó al menos un procesador de creación que inicia sesión, pero no exige una sesión autenticada antes de insertar contenido; la protección debe existir en servidor y en cada ruta alcanzable directamente.
