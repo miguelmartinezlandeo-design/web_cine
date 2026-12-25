@@ -13,7 +13,7 @@ if(empty($_SESSION['id'])){
     exit;
 }
 
-$categoria = $_GET['categoria'] ?? 0;
+$categoria = (int) ($_GET['categoria'] ?? 0);
 
 ?>
 <html>

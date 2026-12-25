@@ -2,9 +2,17 @@
 session_start();
 require_once __DIR__ . '/../../php/config.php';
 
-$conn = mysqli_connect($servername, $username, $password, $database);
+if (empty($_SESSION['id']) || empty($_SESSION['usuario'])) {
+    header("Location: " . BASE_URL . "usuario/usuario.php");
+    exit;
+}
 
-if($_SERVER["REQUEST_METHOD"]=="POST"){
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    exit("Método no permitido");
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $categoria = (int) ($_POST['categoria'] ?? 0);
                 $titulo = $_POST['titulo'] ?? "";

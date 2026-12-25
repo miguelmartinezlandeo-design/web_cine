@@ -1,8 +1,7 @@
 <?php
-include __DIR__ . '/../vistas/layout_privado_cabezera.php';
 require_once __DIR__ . '/../../php/config.php';
-$conn = mysqli_connect($servername, $username, $password, $database);
-$categoria = $_GET['categoria'] ?? 0;
+include __DIR__ . '/../vistas/layout_privado_cabezera.php';
+$categoria = (int) ($_GET['categoria'] ?? 0);
 ?>
 <h2>Nueva noticia</h2>
 			<p>

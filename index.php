@@ -34,11 +34,13 @@ if ($menubar == "" || $menubar == "0") {
 
 } else {
 
-    $menubar_clean = mysqli_real_escape_string($conn, $menubar);
+    $menubar_clean = (int) $menubar;
 
     $base_query = "SELECT n.* FROM Noticias n 
-                   JOIN Categoriaprincipal cp ON n.Idcategoria = cp.Idcategoriap
-                   WHERE cp.Idcategoriap = '$menubar_clean' 
+                   JOIN Visualizacion v ON n.Idcategoria = v.Idcategoria
+                   JOIN Categorias c ON v.Idcategoria1 = c.Idcategoria
+                   JOIN Categoriaprincipal cp ON c.Idcategoriap = cp.Idcategoriap
+                   WHERE cp.Idcategoriap = $menubar_clean
                    ORDER BY n.Idnoticia DESC";
 
     $offset = ($numero == "2") ? 7 : 0;

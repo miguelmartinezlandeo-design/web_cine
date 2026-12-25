@@ -2,9 +2,14 @@
 session_start();
 require_once '../php/config.php';
 
-if(!isset($_SESSION['usuario'])){
-    header("Location: ".BASE_URL."usuario.php");
+if(empty($_SESSION['id']) || empty($_SESSION['usuario'])){
+    header("Location: " . BASE_URL . "usuario/usuario.php");
     exit;
+}
+
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    exit("Método no permitido");
 }
 
 

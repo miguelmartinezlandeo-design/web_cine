@@ -21,12 +21,19 @@ if(!$categoria){
     exit;
 }
 /* 🔒 Seguridad: solo el dueño */
-$res_noticias = mysqli_query($conn,"
-    SELECT * FROM Noticias
-    WHERE Idusuario='".$_SESSION['id']."'
-    AND Idcategoria='$categoria'
-    ORDER BY Fecha DESC
+$stmtNoticias = $conn->prepare("
+    SELECT n.*
+    FROM Noticias n
+    JOIN Visualizacion v ON n.Idcategoria = v.Idcategoria
+    JOIN Categorias c ON v.Idcategoria1 = c.Idcategoria
+    JOIN Categoriaprincipal cp ON c.Idcategoriap = cp.Idcategoriap
+    WHERE n.Idusuario = ?
+      AND cp.Idcategoriap = ?
+    ORDER BY n.Fecha DESC
 ");
+$stmtNoticias->bind_param("ii", $_SESSION['id'], $categoria);
+$stmtNoticias->execute();
+$res_noticias = $stmtNoticias->get_result();
 
 //============================================================================
 

@@ -6,12 +6,20 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
 if(empty($_SESSION['id'])){
-    header("Location: " . BASE_URL . "index.php");
+    header("Location: " . BASE_URL . "usuario/usuario.php");
     exit;
 }
 
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+    http_response_code(405);
+    exit("Método no permitido");
+}
 
-$idx = (int) base64_decode($_POST['id']);
+$idx = (int) base64_decode($_POST['id'] ?? '', true);
+if ($idx <= 0) {
+    http_response_code(400);
+    exit("Noticia no válida");
+}
 //========================================================
 $stmt = $conn->prepare("SELECT Idusuario FROM Noticias WHERE Idnoticia=?");
 $stmt->bind_param("i", $idx);

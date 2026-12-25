@@ -1,23 +1,21 @@
 <?php
+require_once __DIR__ . '/../../php/config.php';
 include __DIR__ . '/../vistas/layout_privado_cabezera.php';
 
-require_once __DIR__ . '/../../php/config.php';
-$conn = mysqli_connect($servername, $username, $password, $database);
-
 /* VARIABLES POST SEGURAS */
-$seleccionado = $_POST['menubar'] ?? 0;
-$mantenimiento = $_POST['Mantenimiento'] ?? -1;
+$seleccionado = (int) ($_POST['menubar'] ?? 0);
+$mantenimiento = (int) ($_POST['Mantenimiento'] ?? -1);
 
 /* REDIRECCIONES */
 if($_SERVER["REQUEST_METHOD"]=="POST"){
 
-    if($mantenimiento==0 && $seleccionado!=0){
+    if($mantenimiento === 0 && $seleccionado > 0){
         header("Location: " . BASE_URL . "app/paginas/grabar.php?categoria=".$seleccionado);
         exit;
     }
 
-    if($mantenimiento==1 && $seleccionado!=0){
-        header("Location: grabar1.php?categoria=".$seleccionado);
+    if($mantenimiento === 1 && $seleccionado > 0){
+        header("Location: " . BASE_URL . "admin/adminmodificar/modificar.php?categoria=" . (int) $seleccionado);
         exit;
     }
 }
