@@ -6,6 +6,11 @@ php/db_credentials.*.php
 
 # Volcados de base de datos (pueden contener datos de usuarios reales)
 database/
+!database/
+database/*
+!database/migrations/
+database/migrations/*
+!database/migrations/*.sql
 
 # Archivos de sistema/editor
 .vscode/

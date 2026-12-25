@@ -7,82 +7,92 @@ if (empty($_SESSION['id']) || empty($_SESSION['usuario'])) {
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    exit("Método no permitido");
+    exit('Método no permitido');
 }
 
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
+// >>> Validar datos de la publicación
+$categoria = (int) ($_POST['categoria'] ?? 0);
+$tipoContenido = $_POST['tipo_contenido'] ?? '';
+$tiposPermitidos = ['noticia', 'evaluacion', 'retrospectiva'];
+$titulo = trim($_POST['titulo'] ?? '');
+$subtitulo = trim($_POST['subtitulo'] ?? '');
+$texto = trim($_POST['textoarea'] ?? '');
+$imagen = $_FILES['imagen'] ?? null;
 
-                $categoria = (int) ($_POST['categoria'] ?? 0);
-                $titulo = $_POST['titulo'] ?? "";
-                $subtitulo = $_POST['subtitulo'] ?? "";
-                $texto = $_POST['textoarea'] ?? "";
-                $visualizar1 = (int) ($_POST['presentacion'] ?? 0);
-
-                $nombre_img = $_FILES['imagen']['name'];
-                $tamano_img = $_FILES['imagen']['size'];
-
-                if($categoria!=0 && $titulo!="" && $subtitulo!="" && $texto!="" && $nombre_img!=""){
-
-                    /* Buscar categoría visualización */
-                    $consulta="SELECT * FROM Visualizacion
-                            WHERE Visualizar=".$visualizar1."
-                            AND Idcategoria1=".$categoria;
-
-                    $resultado=mysqli_query($conn,$consulta);
-                    $fila=mysqli_fetch_array($resultado);
-
-                    $idvisual=$fila['Idcategoria'];
-
-                            if($idvisual!=""){
-
-                                /* Insertar noticia */
-                                $tituloEsc = mysqli_real_escape_string($conn, $titulo);
-                                $subtituloEsc = mysqli_real_escape_string($conn, $subtitulo);
-                                $textoEsc = mysqli_real_escape_string($conn, $texto);
-
-                                $insertar="INSERT INTO Noticias
-                                        (Idcategoria,Titulo,Descrititulo,Texto,Idusuario)
-                                        VALUES
-                                        ($idvisual,'$tituloEsc','$subtituloEsc','$textoEsc',".$_SESSION['id'].")";
-
-                                mysqli_query($conn,$insertar);
-
-                                /* Obtener ID noticia */
-                                $idnoticia=mysqli_insert_id($conn);
-
-                                /* Guardar imagen */
-                                $extPermitidas = ['jpg','jpeg','png','gif','webp','avif','jfif'];
-                                $ext = strtolower(pathinfo($nombre_img, PATHINFO_EXTENSION));
-
-                                if(!in_array($ext, $extPermitidas)){
-                                    echo "Formato de imagen no permitido";
-                                    exit;
-                                }
-
-                                $directorio = $_SERVER['DOCUMENT_ROOT'].'/ov1/imagen/fotoserieypelis/';
-                                $nombre_final = time().'_'.basename($nombre_img);
-                                
-
-                                $ruta_fisica = $directorio.$nombre_final;
-                                $ruta_bd = '/imagen/fotoserieypelis/'.$nombre_final;
-
-                                move_uploaded_file($_FILES['imagen']['tmp_name'],$ruta_fisica);
-
-                                /* Insertar foto principal */
-                                $insertarfoto = "INSERT INTO FotosP(Idnoticia,Foton)
-                                                VALUES ($idnoticia,'$ruta_bd')";
-                                mysqli_query($conn,$insertarfoto);
-
-                                /* Redirigir a subnoticias */
-                                $id_encode = base64_encode($idnoticia);
-                                header("Location: " . BASE_URL . "app/paginas/subnoticiagregar.php?id=".$id_encode);
-                                exit;
-                            }
-
-                }else{
-                    echo "Faltan datos obligatorios";
-                }
+if ($categoria <= 0 || !in_array($tipoContenido, $tiposPermitidos, true)
+    || $titulo === '' || $subtitulo === '' || $texto === '') {
+    http_response_code(400);
+    exit('Completa los datos de la publicación.');
 }
+
+$extPermitidas = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'jfif'];
+$ext = strtolower(pathinfo($imagen['name'] ?? '', PATHINFO_EXTENSION));
+if (!$imagen || $imagen['error'] !== UPLOAD_ERR_OK || !in_array($ext, $extPermitidas, true)) {
+    http_response_code(400);
+    exit('Selecciona una imagen válida.');
+}
+
+// >>> Buscar la categoría asignada al usuario
+$consultaCategoria = $conn->prepare(
+    'SELECT v.Idcategoria
+     FROM Visualizacion v
+     JOIN Categorias c ON c.Idcategoria = v.Idcategoria1
+     WHERE c.Idcategoriap = ? AND v.Idusuario = ?
+     ORDER BY v.Idcategoria
+     LIMIT 1'
+);
+$idUsuario = (int) $_SESSION['id'];
+$consultaCategoria->bind_param('ii', $categoria, $idUsuario);
+$consultaCategoria->execute();
+$resultadoCategoria = $consultaCategoria->get_result();
+$filaCategoria = $resultadoCategoria->fetch_assoc();
+$consultaCategoria->close();
+
+if (!$filaCategoria) {
+    http_response_code(400);
+    exit('No hay una categoría disponible para esta cuenta.');
+}
+
+// >>> Crear la noticia con su tipo
+$insertar = $conn->prepare(
+    'INSERT INTO Noticias (Idcategoria, Titulo, Descrititulo, Texto, Idusuario, tipo_contenido)
+     VALUES (?, ?, ?, ?, ?, ?)'
+);
+$idVisualizacion = (int) $filaCategoria['Idcategoria'];
+$insertar->bind_param('isssis', $idVisualizacion, $titulo, $subtitulo, $texto, $idUsuario, $tipoContenido);
+
+if (!$insertar->execute()) {
+    http_response_code(500);
+    exit('No se pudo guardar la noticia. Comprueba que la migración esté aplicada.');
+}
+
+$idNoticia = (int) $insertar->insert_id;
+$insertar->close();
+
+// >>> Guardar la imagen principal
+$directorio = $_SERVER['DOCUMENT_ROOT'] . '/ov1/imagen/fotoserieypelis/';
+$nombreFinal = uniqid('noticia_', true) . '.' . $ext;
+$rutaFisica = $directorio . $nombreFinal;
+$rutaBaseDatos = '/imagen/fotoserieypelis/' . $nombreFinal;
+
+if (!move_uploaded_file($imagen['tmp_name'], $rutaFisica)) {
+    http_response_code(500);
+    exit('No se pudo guardar la imagen.');
+}
+
+$insertarFoto = $conn->prepare('INSERT INTO FotosP (Idnoticia, Foton) VALUES (?, ?)');
+$insertarFoto->bind_param('is', $idNoticia, $rutaBaseDatos);
+if (!$insertarFoto->execute()) {
+    unlink($rutaFisica);
+    http_response_code(500);
+    exit('No se pudo guardar la imagen de la noticia.');
+}
+$insertarFoto->close();
+
+// >>> Continuar con las subnoticias
+$idCodificado = base64_encode($idNoticia);
+header('Location: ' . BASE_URL . 'app/paginas/subnoticiagregar.php?id=' . $idCodificado);
+exit;
 ?>

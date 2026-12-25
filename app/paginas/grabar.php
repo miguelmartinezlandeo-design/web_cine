@@ -19,10 +19,11 @@ Usuario:
 
 						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
-						<label>Tipo de Presentación</label><br><br>
-						<label><input type="radio" name="presentacion" value="1"> Noticia</label>
-						<label><input type="radio" name="presentacion" value="2"> Evaluación</label>
-						<label><input type="radio" name="presentacion" value="3"> Retrospectiva</label>
+						<!-- >>> Tipo de publicación -->
+						<label>Tipo de publicación</label><br><br>
+						<label><input type="radio" name="tipo_contenido" value="noticia" required> Noticia</label>
+						<label><input type="radio" name="tipo_contenido" value="evaluacion"> Evaluación</label>
+						<label><input type="radio" name="tipo_contenido" value="retrospectiva"> Retrospectiva</label>
 						<br><br>
 
 						<label>Imagen Principal</label><br>

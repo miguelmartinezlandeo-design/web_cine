@@ -8,7 +8,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 1. Servir este directorio como `/ov1` en Apache/PHP con la extensión `mysqli` habilitada.
 2. Copiar `php/db_credentials.example.php` como `php/db_credentials.php` y poner las credenciales locales. El archivo real está ignorado por Git.
-3. Configurar la base `Noticias` y las tablas/columnas que consulta el código. Este repositorio no incluye un volcado ni migraciones SQL, por lo que el esquema debe obtenerse del entorno donde ya corre la aplicación.
+3. Configurar la base `Noticias` y las tablas/columnas que consulta el código. No guardar volcados con datos reales. Las migraciones seguras y revisadas se guardan en `database/migrations/`.
 4. `php/config.php` abre `$conn`, define `ROOT_PATH` y `BASE_URL` (`/ov1/`) y fija `utf8mb4`. Si se cambia la ubicación de despliegue, revisar estas dos constantes y las rutas absolutas usadas por algunos scripts.
 
 ## Mapa de la aplicación
@@ -56,7 +56,15 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 - El flujo de creación guarda la noticia en `Noticias`, la imagen principal en `FotosP` y deriva a la edición de subnoticias. Las subnoticias y sus medios se guardan en `subnoticias` y `Subnoticiafoto`.
 - La edición de `admin/adminmodificar/modificar.php` también gestiona orden de subnoticias y puede borrar/reemplazar contenido relacionado.
-- Hay control basado en sesión en algunas páginas administrativas, pero no es uniforme. Por ejemplo, `admin/grabar.php` protege el formulario y `admin/grabarnuevo1.php` no comprueba por sí mismo `$_SESSION['id']`; revisar cada endpoint de escritura individualmente antes de considerarlo protegido.
+- Hay control basado en sesión en varias páginas administrativas; la comprobación específica de los dos procesadores de alta se reforzó en el paso 4. El resto de endpoints de escritura aún requiere una revisión individual.
+
+### Tipo de publicación y categorías
+
+- `Noticias.Idcategoria` referencia `Visualizacion.Idcategoria`. `Visualizacion.Idcategoria1` referencia `Categorias.Idcategoria`, que a su vez apunta a `Categoriaprincipal.Idcategoriap`.
+- `Visualizacion` contiene `Idcategoria`, `Idcategoria1` e `Idusuario`; no existe una columna `Visualizar`. Sus filas asignan categorías a usuarios y no representan si el contenido es noticia, evaluación o retrospectiva.
+- El paso 4 añade `Noticias.tipo_contenido` con los valores `noticia`, `evaluacion` y `retrospectiva`. La migración está en `database/migrations/001_add_tipo_contenido_to_noticias.sql` y queda pendiente de ejecución en la base de desarrollo.
+- Los formularios de `app/paginas/grabar.php` y `admin/grabar.php` envían el tipo. Los dos procesadores validan el valor y resuelven el ID de `Visualizacion` a través de la categoría principal y el usuario de sesión.
+- Las publicaciones existentes conservan `tipo_contenido = NULL`: no se asigna un tipo histórico por el orden o la repetición de IDs de `Visualizacion`.
 
 ## Reglas para cambios
 
@@ -68,13 +76,14 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 ## Estado auditado y aspectos pendientes
 
-Revisión documental del código disponible en la rama `rediseno-moderno`. No se ejecutó la aplicación ni se validó contra una base real.
+Revisión documental y de código disponible en la rama `rediseno-moderno`. Se consultó el esquema y datos mediante conexión MySQL de solo lectura; no se modificó la base de datos.
 
-- El esquema MySQL y los datos de despliegue no están versionados. Las tablas/nombres observados en consultas incluyen `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`. Confirmar nombres, columnas, índices y relaciones en la base activa.
+- Los volcados y datos de despliegue no están versionados. La migración de tipo de publicación sí está versionada en `database/migrations/`. La base consultada contiene `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`.
 - Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
 - Las consultas no usan un criterio uniforme: algunas usan sentencias preparadas y otras interpolan valores escapados o construyen SQL directamente. Las operaciones de carga de archivos y varias acciones administrativas merecen revisión específica de permisos, validación, límites y errores.
 - Los formularios de carga no sustituyen autorización en el endpoint receptor. Se observó al menos un procesador de creación que inicia sesión, pero no exige una sesión autenticada antes de insertar contenido; la protección debe existir en servidor y en cada ruta alcanzable directamente.
 - El control de frecuencia de comentarios y la prevención de votos/reacciones dependen de consultas por IP/cookie; su eficacia requiere revisar índices, concurrencia y políticas de privacidad en el entorno real.
 - El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
 - La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
-- No hay instrucciones de esquema/migración, pruebas automatizadas ni manifiesto de dependencias. La comprobación de cambios se hace actualmente mediante revisión del diff y verificación manual en un entorno con PHP/MySQL configurado.
+- No existe un esquema completo ni un sistema general de migraciones, tampoco pruebas automatizadas o manifiesto de dependencias. La comprobación de cambios se hace mediante revisión del diff y verificación manual en un entorno con PHP/MySQL configurado.
+- Paso 4: revisar y ejecutar en desarrollo `database/migrations/001_add_tipo_contenido_to_noticias.sql`; después crear una publicación de cada tipo desde ambas rutas. No aplicar la migración a una base de producción sin respaldo y revisión.

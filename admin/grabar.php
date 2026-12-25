@@ -36,7 +36,12 @@ Usuario:
 
 						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
-						
+						<!-- >>> Tipo de publicación -->
+						<label>Tipo de publicación</label><br><br>
+						<label><input type="radio" name="tipo_contenido" value="noticia" required> Noticia</label>
+						<label><input type="radio" name="tipo_contenido" value="evaluacion"> Evaluación</label>
+						<label><input type="radio" name="tipo_contenido" value="retrospectiva"> Retrospectiva</label>
+						<br><br>
 
 						<label>Imagen Principal</label><br>
 						<input name="imagen" type="file" accept=".jpg,.jpeg,.png"><br><br>
