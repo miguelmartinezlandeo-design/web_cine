@@ -12,7 +12,7 @@ Mejorar el portal de noticias de cine y series para que sea atractivo y sencillo
 2. **Definir el alcance funcional.** Documentar qué debe hacer el portal y revisar los flujos en navegador. Este paso quedó pendiente; la portada se abrió en Chrome, pero falta completar la revisión de interacciones y rutas.
 3. **Estabilizar los flujos actuales.** Corregir fallos conocidos en filtros, accesos y operaciones administrativas sin cambiar el diseño.
 4. **Preparar el modelo de contenido.** Separar el tipo de publicación de la categoría, adaptar las altas existentes y documentar una migración revisable.
-5. **Ordenar la estructura para Clean Architecture.** Hacerlo gradualmente, manteniendo separadas las áreas administrativa y de usuario y poniendo puertos/adaptadores donde aporten una frontera útil.
+5. **Ordenar la estructura para Clean Architecture.** Hacerlo gradualmente, manteniendo separadas las entradas administrativa y de usuario y poniendo puertos/adaptadores donde aporten una frontera útil.
 6. **Preparar los cambios de datos y muestras.** Una vez aprobado el esquema de películas/series y críticas, definir migraciones y datos de prueba representativos.
 7. **Implementar los flujos funcionales nuevos.** Películas/series, vídeos, evaluaciones/retrospectivas, comentarios y likes según el alcance aprobado.
 8. **Verificar los flujos completos.** Revisar roles, persistencia, navegación y casos de error en el entorno local.
@@ -36,6 +36,7 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - **Paso 2:** pendiente; se abrió la portada en Chrome, pero aún falta revisar formularios, navegación y persistencia de extremo a extremo.
 - **Paso 3:** completado y guardado en el commit `bb34d6f` (estabilización de filtros y accesos administrativos).
 - **Paso 4:** preparado en el código y pendiente de validar contra la base local después de aplicar la migración.
+- **Paso 5:** primera separación implementada para el caso de uso de creación de publicaciones. Queda pendiente validarla junto con la migración del paso 4 en desarrollo.
 
 ### Cambios del paso 4
 
@@ -46,6 +47,16 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - `AGENTS.md` ya describe el esquema observado y la migración.
 - La migración todavía no está aplicada a MySQL. Antes de probar altas hay que aplicarla en desarrollo y revisar las tres opciones en ambos formularios.
 
+<!-- >>> Paso 5: registrar cambios y validación pendiente -->
+### Cambios del paso 5
+
+- `app/contenido/dominio/TipoPublicacion.php` mantiene la lista de tipos válidos.
+- `app/contenido/aplicacion/CrearPublicacion.php` valida la solicitud de negocio y llama a un puerto, sin conocer consultas SQL.
+- `app/contenido/puertos/RepositorioPublicaciones.php` define el contrato de persistencia.
+- `app/contenido/infraestructura/MySqlRepositorioPublicaciones.php` implementa el contrato, resuelve la categoría del usuario, guarda noticia e imagen con consultas preparadas y agrupa ambas inserciones en una transacción.
+- `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` conservan sus rutas, control de sesión, recepción de imagen y redirecciones. Ya no duplican consultas SQL para crear la publicación.
+- No se ha aplicado la migración ni se ha probado el alta contra MySQL. La ruta de creación necesita que el cambio del paso 4 esté aplicado primero.
+
 ## Información confirmada de base de datos
 
 - `Noticias.Idcategoria` apunta a `Visualizacion.Idcategoria`.
@@ -55,4 +66,4 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 
 ## Siguiente acción
 
-Revisar el diff, comprobar sintaxis PHP y luego aplicar `database/migrations/001_add_tipo_contenido_to_noticias.sql` solo en la base local de desarrollo para probar las altas de ambos flujos. Después volver al paso 2 y terminar la revisión funcional de la web antes de diseñar cambios visuales.
+Revisar el diff y la sintaxis PHP. Luego aplicar `database/migrations/001_add_tipo_contenido_to_noticias.sql` solo en la base local de desarrollo para probar las altas de ambos flujos y esta primera separación por capas. Después volver al paso 2 y terminar la revisión funcional de la web antes de diseñar cambios visuales.

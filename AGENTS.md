@@ -22,6 +22,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
 | Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
 | Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
+| Contenido compartido | `app/contenido/` | Primer módulo con dominio, aplicación, puertos e infraestructura. El caso de uso de creación no conoce MySQL directamente. |
 | Lógica común | `php/` | Configuración, renderizado de comentarios y medios, visitas, censura de palabras y utilidades para imágenes. |
 | Navegador | `js/`, `script/` | Módulos ES para votos/comentarios/respuestas/reacciones y scripts PHP que imprimen JS compartido para páginas antiguas y formularios. |
 | Recursos | `imagen/`, `estilo/` | Logo, imágenes de noticias, fondos e identidad visual. |
@@ -58,6 +59,16 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 - La edición de `admin/adminmodificar/modificar.php` también gestiona orden de subnoticias y puede borrar/reemplazar contenido relacionado.
 - Hay control basado en sesión en varias páginas administrativas; la comprobación específica de los dos procesadores de alta se reforzó en el paso 4. El resto de endpoints de escritura aún requiere una revisión individual.
 
+<!-- >>> Paso 5: documentar el módulo de contenido por capas -->
+### Estructura por capas iniciada en el paso 5
+
+- `app/contenido/dominio/TipoPublicacion.php` contiene los tipos permitidos sin depender de páginas ni de MySQL.
+- `app/contenido/aplicacion/CrearPublicacion.php` valida los datos principales y ejecuta el caso de uso usando un puerto.
+- `app/contenido/puertos/RepositorioPublicaciones.php` declara lo que el caso de uso necesita para guardar la publicación y su imagen.
+- `app/contenido/infraestructura/MySqlRepositorioPublicaciones.php` implementa el puerto con consultas preparadas y transacción.
+- `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` siguen siendo entradas web distintas. Ambas reutilizan el caso de uso compartido; cada una conserva el control de sesión, manejo del archivo y redirección.
+- Esta es una primera separación aplicada al alta de publicaciones, no una conversión completa del repositorio a Clean Architecture. Los demás flujos continúan con su organización actual.
+
 ### Tipo de publicación y categorías
 
 - `Noticias.Idcategoria` referencia `Visualizacion.Idcategoria`. `Visualizacion.Idcategoria1` referencia `Categorias.Idcategoria`, que a su vez apunta a `Categoriaprincipal.Idcategoriap`.
@@ -81,9 +92,10 @@ Revisión documental y de código disponible en la rama `rediseno-moderno`. Se c
 - Los volcados y datos de despliegue no están versionados. La migración de tipo de publicación sí está versionada en `database/migrations/`. La base consultada contiene `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`.
 - Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
 - Las consultas no usan un criterio uniforme: algunas usan sentencias preparadas y otras interpolan valores escapados o construyen SQL directamente. Las operaciones de carga de archivos y varias acciones administrativas merecen revisión específica de permisos, validación, límites y errores.
-- Los formularios de carga no sustituyen autorización en el endpoint receptor. Se observó al menos un procesador de creación que inicia sesión, pero no exige una sesión autenticada antes de insertar contenido; la protección debe existir en servidor y en cada ruta alcanzable directamente.
+- Los formularios de carga no sustituyen autorización en el endpoint receptor. Los dos procesadores de alta revisados exigen sesión; el resto de rutas de escritura aún necesita una revisión individual.
 - El control de frecuencia de comentarios y la prevención de votos/reacciones dependen de consultas por IP/cookie; su eficacia requiere revisar índices, concurrencia y políticas de privacidad en el entorno real.
 - El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
 - La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
 - No existe un esquema completo ni un sistema general de migraciones, tampoco pruebas automatizadas o manifiesto de dependencias. La comprobación de cambios se hace mediante revisión del diff y verificación manual en un entorno con PHP/MySQL configurado.
 - Paso 4: revisar y ejecutar en desarrollo `database/migrations/001_add_tipo_contenido_to_noticias.sql`; después crear una publicación de cada tipo desde ambas rutas. No aplicar la migración a una base de producción sin respaldo y revisión.
+- Paso 5: la creación de publicaciones ya usa el primer módulo con puerto y adaptador. Aplicar primero la migración del paso 4 en desarrollo y luego verificar las altas desde ambas entradas; extender las capas a otro flujo solo después de revisar este resultado.
