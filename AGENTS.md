@@ -2,7 +2,7 @@
 
 ## Qué contiene este repositorio
 
-Aplicación web PHP tradicional para publicar noticias sobre películas y series. PHP genera las páginas y consulta MySQL con `mysqli`; JavaScript mejora las interacciones mediante `fetch`; el CSS está organizado por página o área. No hay framework, gestor de dependencias ni suite de pruebas automatizadas en el repositorio.
+Aplicación web PHP tradicional para publicar noticias sobre películas y series. PHP genera las páginas y consulta MySQL con `mysqli`; JavaScript mejora las interacciones mediante `fetch`; el CSS está organizado por página o área. No hay framework, gestor de dependencias ni PHPUnit; existe una prueba PHP independiente para el caso de uso de creación.
 
 ## Preparación local
 
@@ -23,6 +23,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
 | Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
 | Contenido compartido | `app/contenido/` | Primer módulo con dominio, aplicación, puertos e infraestructura. El caso de uso de creación no conoce MySQL directamente. |
+| Pruebas | `tests/CrearPublicacionTest.php` | Comprobación independiente de la validación del caso de uso con un repositorio falso, sin escribir en MySQL. |
 | Lógica común | `php/` | Configuración, renderizado de comentarios y medios, visitas, censura de palabras y utilidades para imágenes. |
 | Navegador | `js/`, `script/` | Módulos ES para votos/comentarios/respuestas/reacciones y scripts PHP que imprimen JS compartido para páginas antiguas y formularios. |
 | Recursos | `imagen/`, `estilo/` | Logo, imágenes de noticias, fondos e identidad visual. |
@@ -96,6 +97,6 @@ Revisión documental y de código disponible en la rama `rediseno-moderno`. Se c
 - El control de frecuencia de comentarios y la prevención de votos/reacciones dependen de consultas por IP/cookie; su eficacia requiere revisar índices, concurrencia y políticas de privacidad en el entorno real.
 - El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
 - La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
-- No existe un esquema completo ni un sistema general de migraciones, tampoco pruebas automatizadas o manifiesto de dependencias. La comprobación de cambios se hace mediante revisión del diff y verificación manual en un entorno con PHP/MySQL configurado.
+- No existe un esquema completo, un sistema general de migraciones, un conjunto de pruebas automatizadas ni manifiesto de dependencias. `tests/CrearPublicacionTest.php` cubre de forma aislada la validación del caso de uso; los flujos con MySQL aún requieren una base de desarrollo.
 - Paso 4: revisar y ejecutar en desarrollo `database/migrations/001_add_tipo_contenido_to_noticias.sql`; después crear una publicación de cada tipo desde ambas rutas. No aplicar la migración a una base de producción sin respaldo y revisión.
 - Paso 5: la creación de publicaciones ya usa el primer módulo con puerto y adaptador. Aplicar primero la migración del paso 4 en desarrollo y luego verificar las altas desde ambas entradas; extender las capas a otro flujo solo después de revisar este resultado.

@@ -57,6 +57,15 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` conservan sus rutas, control de sesión, recepción de imagen y redirecciones. Ya no duplican consultas SQL para crear la publicación.
 - No se ha aplicado la migración ni se ha probado el alta contra MySQL. La ruta de creación necesita que el cambio del paso 4 esté aplicado primero.
 
+### Pruebas realizadas
+
+- `php tests/CrearPublicacionTest.php`: correcto. Verifica una creación válida y que se rechacen un tipo inválido y texto vacío usando un repositorio falso, sin escribir en MySQL.
+- `php -l` pasó en los seis archivos PHP nuevos/modificados del paso 5 y la prueba.
+- `git diff --check`: correcto.
+- `http://localhost/ov1/index.php` respondió HTTP 200 y generó HTML de la portada (27.694 bytes), sin mensajes `Warning`, `Notice` o `Fatal error` en la respuesta.
+- El MySQL configurado es la base `Noticias` en el equipo `LAPTOP-FGN1E5V9`; `Noticias.tipo_contenido` todavía no existe. No se hicieron escrituras.
+- Opera Browser Connector respondió que no está conectado; no se pudo inspeccionar ni manipular visualmente una pestaña del navegador.
+
 ## Información confirmada de base de datos
 
 - `Noticias.Idcategoria` apunta a `Visualizacion.Idcategoria`.
@@ -66,4 +75,4 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 
 ## Siguiente acción
 
-Revisar el diff y la sintaxis PHP. Luego aplicar `database/migrations/001_add_tipo_contenido_to_noticias.sql` solo en la base local de desarrollo para probar las altas de ambos flujos y esta primera separación por capas. Después volver al paso 2 y terminar la revisión funcional de la web antes de diseñar cambios visuales.
+Preparar una base aislada de pruebas, aplicar allí `database/migrations/001_add_tipo_contenido_to_noticias.sql` y probar las altas desde ambas rutas. Conectar Opera Browser Connector para revisar visualmente el flujo. Después volver al paso 2 y terminar la revisión funcional antes de diseñar cambios visuales.
