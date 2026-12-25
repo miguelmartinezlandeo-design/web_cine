@@ -1,107 +1,71 @@
-- **Trabajo en Ramas:** Nunca hagas commit ni pushes directamente en la rama principal (`main` / `master`).
-- **Rama Actual:** Antes de realizar cualquier cambio en el código o front-end, asegúrate de estar en una rama secundaria como `diseno-moderno` o crea una nueva con `git checkout -b <nombre-rama>`.
-- **Commits:** Cuando completes una mejora, realiza un commit con un mensaje claro que describa los cambios visuales o de estilos.
+# Portal de noticias (Cinéfilo)
 
-# Objetivo de Front-end
+## Qué contiene este repositorio
 
-- **Diseño:** Rediseñar la interfaz de `index.php` para que sea moderna, responsive y limpia.
-- **Reglas:** 
-  - Usar componentes visuales estructurados (tarjetas, sombras suaves, buena tipografía).
-  - No alterar variables PHP, loops ni la conexión a MySQL (`$conn`,  etc.).
-  - Guardar todos los avances en una rama secundaria de Git.
+Aplicación web PHP tradicional para publicar noticias sobre películas y series. PHP genera las páginas y consulta MySQL con `mysqli`; JavaScript mejora las interacciones mediante `fetch`; el CSS está organizado por página o área. No hay framework, gestor de dependencias ni suite de pruebas automatizadas en el repositorio.
 
-  # Ajustes Específicos de Cabecera (Header / Logo)
+## Preparación local
 
-- **Regla exclusiva para `index.php`:**
-  - La cabecera superior en `index.php` debe alinearse perfectamente con el ancho del contenedor principal (el contenedor de botones y contenido).
-  - No debe verse como un banner rectangular rígido o encajonado. Debe ser transparente o integrarse orgánicamente con el fondo claro del sitio (`#f8f9fa` / blanco).
-  - El logo/banner debe ser totalmente responsive (`width: 100%`, `max-width: 100%`, `height: auto`, `object-fit: contain`) tanto en versión de escritorio como en dispositivos móviles.
+1. Servir este directorio como `/ov1` en Apache/PHP con la extensión `mysqli` habilitada.
+2. Copiar `php/db_credentials.example.php` como `php/db_credentials.php` y poner las credenciales locales. El archivo real está ignorado por Git.
+3. Configurar la base `Noticias` y las tablas/columnas que consulta el código. Este repositorio no incluye un volcado ni migraciones SQL, por lo que el esquema debe obtenerse del entorno donde ya corre la aplicación.
+4. `php/config.php` abre `$conn`, define `ROOT_PATH` y `BASE_URL` (`/ov1/`) y fija `utf8mb4`. Si se cambia la ubicación de despliegue, revisar estas dos constantes y las rutas absolutas usadas por algunos scripts.
 
-- **Respeto a páginas internas / publicaciones:**
-  - Esta modificación de dimensiones de cabecera **solo se debe aplicar a `index.php`**.
-  - En las páginas internas de publicaciones (detalles, noticias, etc.), se debe respetar el tamaño y proporciones originales del logo sin alterarlo.
-  # Correcciones de Cabecera, Menú y Paginación en index.php
+## Mapa de la aplicación
 
-1. **Paginación en Categorías (Anterior / Siguiente):**
-   - Asegura que los botones 'Anterior' y 'Siguiente' funcionen correctamente al filtrar por categorías ('Terror', 'Ficción', 'Comedia', etc.), conservando los parámetros `sigue` y `menubar` en la URL para no perder el filtro activo.
+| Área | Archivos principales | Responsabilidad |
+| --- | --- | --- |
+| Portada | `index.php`, `estilo/index-modern.css` | Lee `sigue` y `menubar`, consulta categorías/noticias, muestra la noticia principal y el archivo en tarjetas. Incluye paginación de dos bloques y carril horizontal de categorías. |
+| Detalle de noticia | `mostrarnoticia.php` | Lee el `id` codificado, presenta noticia, foto, visitas, subnoticias y comentarios. Carga `js/core.js`. |
+| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php`, `3columnas.php` | Cabecera/menú, pie y tarjetas de noticias. La cabecera también contiene el JS del menú móvil. |
+| Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
+| Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
+| Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
+| Lógica común | `php/` | Configuración, renderizado de comentarios y medios, visitas, censura de palabras y utilidades para imágenes. |
+| Navegador | `js/`, `script/` | Módulos ES para votos/comentarios/respuestas/reacciones y scripts PHP que imprimen JS compartido para páginas antiguas y formularios. |
+| Recursos | `imagen/`, `estilo/` | Logo, imágenes de noticias, fondos e identidad visual. |
 
-2. **Logo y Menú Hamburguesa:**
-   - Aumenta ligeramente el tamaño del logo en la cabecera de `index.php`.
-   - Ajusta los márgenes y alineación (`display: flex; align-items: center; gap: 10px;`) para que el logo **nunca monte ni tape** el botón del menú hamburguesa. El menú debe permanecer siempre accesible y visible al lado del logo.
+## Flujos principales
 
-3. **Despliegue del Menú Hamburguesa (Overlay Flotante):**
-   - El menú desplegable **no debe empujar el contenido de la página hacia abajo** cuando se abre.
-   - Aplica un posicionamiento flotante (`position: absolute;` o `position: fixed; z-index: 1000;`).
-   - El fondo del menú desplegable debe tener un tono semi-transparente (por ejemplo: `background: rgba(255, 255, 255, 0.95);` o con `backdrop-filter: blur(8px);`) para flotar sobre las publicaciones sin desplazar el layout.
+### Portada y filtros
 
-   # Rediseño Moderno del Menú Desplegable (Glassmorphism / Modo Oscuro)
+- `index.php` obtiene `sigue` (página inicial o segundo bloque) y `menubar` (categoría) desde la URL.
+- Consulta las categorías de `Categoriaprincipal`. Sin categoría, obtiene noticias recientes; con categoría, enlaza `Noticias` con `Categoriaprincipal` y mantiene `menubar` en los enlaces Anterior/Siguiente.
+- `app/vistas/3columnas.php` pinta el primer bloque y `2columnas.php` el bloque de archivo. Ambos buscan la foto de cada noticia en `FotosP`.
+- `estilo/index-modern.css` se carga únicamente en portada y concentra el rediseño bajo `.portada`. El carril de filtros se desplaza táctilmente, con rueda y arrastre de ratón gracias al script local de `index.php`.
+- `app/vistas/cabecera.php` se comparte con otras páginas. Los overrides de portada no deben cambiar las proporciones de cabecera de las páginas internas.
 
-# Estándar Visual del Menú Desplegable (index.php)
+### Detalle, medios e interacción
 
-- **Forma y Estructura:**
-  - El menú desplegable en `index.php` debe ser un **panel flotante** con márgenes (`top/right/bottom: 12px`) y bordes redondeados en sus 4 esquinas (`border-radius: 16px`).
-  - No debe ser un cajón pegado al borde del viewport, sino una tarjeta flotante estilizada sobre el contenido.
+- El enlace de tarjeta abre `mostrarnoticia.php` con un identificador codificado. La página presenta la noticia, sus fotos y subnoticias.
+- `php/media.php` distingue identificadores/enlaces de YouTube, video local (`mp4`, `webm`, `ogg`) e imágenes.
+- `php/visitas.php` cuenta una visita por combinación de noticia e IP/cookie.
+- `js/core.js` inicializa `votos.js`, `comentarios.js`, `respuestas.js` y `reacciones.js`; `js/api.js` ofrece un helper `fetch` con formulario URL-encoded.
+- `app/procesar/comentar.php`, `votar.php` y `reaccionar.php` aplican sus reglas y devuelven JSON. Los comentarios llaman a `php/filtros.php` y se renderizan con `php/comentario.php`.
 
-- **Estilo Glassmorphism (Modo Oscuro):**
-  - Fondo semi-transparente oscuro: `background: rgba(18, 18, 20, 0.85)` con desenfoque `backdrop-filter: blur(12px)`[cite: 6].
-  - Borde sutil brillante perimetral de 1px (`border: 1px solid rgba(255, 255, 255, 0.1)`)[cite: 6].
+### Contenido y administración
 
-- **Tipografía y Colores de Contraste:**
-  - Texto e ítems en color claro legibles sobre el fondo oscuro[cite: 6].
-  - El botón/enlace de cerrar sesión (`.link-salir`) debe usar el color de alto contraste `#ff8a80` para garantizar perfecta legibilidad sobre el fondo oscuro[cite: 6].
+- El flujo de creación guarda la noticia en `Noticias`, la imagen principal en `FotosP` y deriva a la edición de subnoticias. Las subnoticias y sus medios se guardan en `subnoticias` y `Subnoticiafoto`.
+- La edición de `admin/adminmodificar/modificar.php` también gestiona orden de subnoticias y puede borrar/reemplazar contenido relacionado.
+- Hay control basado en sesión en algunas páginas administrativas, pero no es uniforme. Por ejemplo, `admin/grabar.php` protege el formulario y `admin/grabarnuevo1.php` no comprueba por sí mismo `$_SESSION['id']`; revisar cada endpoint de escritura individualmente antes de considerarlo protegido.
 
-- **Estados Interactivos (hover / focus):**
-  - Los enlaces del menú deben marked con una **pastilla sutil** en `hover` y `focus-visible`: fondo `rgba(255, 255, 255, 0.1)` y `border-radius: 8px`. Mantiene la legibilidad sin recurrir a cambios de color agresivos sobre el fondo oscuro.
-  - `.link-salir` mantiene su propio tono en estado activo (`background: rgba(255, 138, 128, 0.14)` + `color: #ffb4ac`) para no perder su semántica de salida.
+## Reglas para cambios
 
-- **Botón Hamburguesa (estado abierto):**
-  - Cuando el menú desplegable está abierto, el botón hamburguesa debe mostrar un **anillo de contraste**: `box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14)`.
-  - Se aplica con `:has()` sobre `.wrapper` (`.portada .wrapper:has(.menu-movil.activo) .hamburger`) para no modificar el JS compartido de `app/vistas/cabecera.php`. En navegadores sin soporte de `:has()` el menú sigue funcionando, solo sin anillo.
+- Trabajar en una rama secundaria; no hacer commits ni pushes directamente en `main`/`master. La rama de trabajo al actualizar este documento es `rediseno-moderno`.
+- Al terminar una mejora solicitada, crear un commit con un mensaje claro. No hacer push sin que se solicite.
+- Mantener los cambios de portada en `index.php` y `estilo/index-modern.css`, bajo `.portada`, cuando no se pida expresamente cambiar páginas internas.
+- En cambios visuales de portada, conservar la consulta y el flujo de PHP salvo que el objetivo incluya explícitamente lógica. Mantener el logo responsive y el menú accesible.
+- No guardar credenciales reales, sesiones, archivos temporales ni datos privados en Git.
 
-- **Alcance:**
-  - Todas estas reglas del menú oscuro flotante se aplican **únicamente dentro de `.portada` (`index.php`)**[cite: 6]. Las páginas internas mantendrán su diseño original[cite: 6].
+## Estado auditado y aspectos pendientes
 
-# Rediseño Obligatorio del Navbar de Filtros en index.php
+Revisión documental del código disponible en la rama `rediseno-moderno`. No se ejecutó la aplicación ni se validó contra una base real.
 
-- **Estructura HTML/CSS Unificada (Flexbox único):**
-  - Todo el bloque debe vivir dentro de un ÚNICO contenedor `<div class="navbar-filtros">`.
-  - Usar `display: flex; align-items: center; justify-content: space-between; wrap: nowrap; padding: 8px 16px;`.
-  - Queda prohibido dividir la cuenta, las categorías y la paginación en dos bloques verticalmente separados.
-
-- **Distribución de 3 elementos en la misma fila:**
-  1. **Izquierda:** Botón/Icono Cuenta.
-  2. **Centro:** Filtros (`Todas`, `Terror`, etc.) en un sub-contenedor con `overflow-x: auto; display: flex; gap: 8px;`.
-  3. **Derecha:** Paginación (`Anterior` / `Siguiente`) en un sub-contenedor compacto (`display: flex; gap: 4px;`), usando botones pequeños de altura estándar (`padding: 6px 12px; font-size: 14px;`).
-
-- **Vista Móvil (`@media (max-width: 768px)`):**
-  - Mantener `flex-direction: row;` (o una grilla de máximo 2 filas súper compactas sin fondos dobles).
-
-  # Carril de Categorías con Scroll Horizontal Flotante (index.php)
-
-- **Estructura Fija vs. Desplazable (Flexbox de 3 bloques):**
-  - **Extremo Izquierdo (Fijo):** El botón de Usuario/Cuenta permanece estático a la izquierda (`flex-shrink: 0`).
-  - **Extremo Derecho (Fijo):** Los botones de paginación ('Anterior' / 'Siguiente') permanecen estáticos a la derecha (`flex-shrink: 0`).
-  - **Centro (Carril Desplazable):** El contenedor de las categorías (`Todas`, `Terror`, `Comedia`, `Ficción`, etc.) debe tener `flex: 1`, `overflow-x: auto` y `white-space: nowrap`.
-
-- **Experiencia Táctil y Cursor:**
-  - Ocultar la barra de desplazamiento visual para un acabado estético (`::-webkit-scrollbar { display: none; }` y `scrollbar-width: none;`).
-  - Activar el desplazamiento nativo por arrastre táctil con el dedo en móviles y mediante la rueda/cursor del ratón en escritorio (`-webkit-overflow-scrolling: touch;`).
-
-## Implementación del Carril de Categorías (aplicado)
-
-- **Contenedor único (`.filtro-botones`, que es el mismo `<nav>` que `.nav-filtros`):**
-  - `flex: 1` + `min-width: 0` para que sea el único bloque que cede espacio frente a Cuenta y Paginación.
-  - `overflow-x: auto` + `white-space: nowrap` en el **contenedor** (no solo en cada `<a>`), de modo que las categorías nunca se parten en dos líneas.
-  - Barra de scroll oculta: `scrollbar-width: none` + `::-webkit-scrollbar { display: none; }`.
-  - `-webkit-overflow-scrolling: touch;` va en la **regla base**, no dentro de `@media (max-width: 768px)`, para que el arrastre con el dedo sea fluido en todo momento y no dependa del breakpoint.
-
-- **Extremos fijos:**
-  - `.nav-cuenta` y `.nav-paginacion` llevan `flex: 0 0 auto` (equivalente a `flex-shrink: 0`): permanecen estáticos mientras el carril central se desplaza.
-
-- **Rueda del ratón en escritorio (requiere JS):**
-  - `overflow-x: auto` **no** reacciona a la rueda vertical: sin esto, al pasar el cursor por el carril la rueda seguía bajando la página.
-  - Se resuelve con un `<script>` inline en `index.php` que traduce `deltaY` a `scrollLeft` sobre `.nav-filtros`, con listener `{ passive: false }` para poder llamar a `preventDefault()`.
-  - Condiciones para no interceptar: el carril no tiene contenido desplazable, ya hay `deltaX` (trackpad), o se está en un borde desplazándose hacia fuera. En los bordes se devuelve el control a la página para no atrapar al usuario.
-  - **Ubicación:** inline en `index.php`, acotado a `.nav-filtros`. **No** se añade a `script/script.php` porque es compartido por todas las páginas y en la portada ya falla (`document.getElementById("form-comentario")` devuelve `null`), lo que cortaría la ejecución del resto del script. `index.php` tampoco carga `js/core.js`.
-
-- **Nota de aislamiento:** todo lo anterior vive en `estilo/index-modern.css` (que solo carga `index.php`) bajo el scope `.portada`, salvo el `<script>` del carril, que es el único punto de JS añadido y también vive exclusivamente en `index.php`. Ninguna página interna recibe estos cambios.
+- El esquema MySQL y los datos de despliegue no están versionados. Las tablas inferidas del código incluyen `Noticias`, `Categoriaprincipal`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`; confirmar nombres, columnas, índices y relaciones en la base activa.
+- Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
+- Las consultas no usan un criterio uniforme: algunas usan sentencias preparadas y otras interpolan valores escapados o construyen SQL directamente. Las operaciones de carga de archivos y varias acciones administrativas merecen revisión específica de permisos, validación, límites y errores.
+- Los formularios de carga no sustituyen autorización en el endpoint receptor. Se observó al menos un procesador de creación que inicia sesión, pero no exige una sesión autenticada antes de insertar contenido; la protección debe existir en servidor y en cada ruta alcanzable directamente.
+- El control de frecuencia de comentarios y la prevención de votos/reacciones dependen de consultas por IP/cookie; su eficacia requiere revisar índices, concurrencia y políticas de privacidad en el entorno real.
+- El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
+- La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
+- No hay instrucciones de esquema/migración, pruebas automatizadas ni manifiesto de dependencias. La comprobación de cambios se hace actualmente mediante revisión del diff y verificación manual en un entorno con PHP/MySQL configurado.
