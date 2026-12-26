@@ -120,3 +120,6 @@ La cuenta de pruebas, contraseña aleatoria, URL y PID se muestran al terminar y
 La instancia preparada está en `http://localhost:54005/ov1/index.php`, con base `Noticias_pruebas_68193bd4553c` y carpeta `/tmp/cinefilo-web-io25bqfb`. Se verificaron por HTTP el login real, ambos formularios, portada, detalle e imágenes de portada. La revisión visual y las interacciones completas del paso 2 siguen pendientes.
 
 El servidor permanece abierto mientras viva su proceso. `/tmp` puede limpiarse al reiniciar el equipo; ejecutar el preparador de nuevo crea otra copia y otra base, sin borrar las anteriores. Instrucciones manuales en `tests/README.md`.
+
+<!-- >>> Paso 2: comprobación en navegador -->
+Se completaron recorridos con Chromium automatizado: login, formularios de alta de ambas rutas, subida de imagen, guardado, redirección a subnoticias y apertura del detalle desde la portada. Las publicaciones ficticias 152 y 153 quedan en la base de pruebas. Capturas y alcance registrados en MEMORY.md. La revisión de todas las interacciones del paso 2 continúa pendiente.

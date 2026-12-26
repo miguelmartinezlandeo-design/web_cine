@@ -106,3 +106,16 @@ Retomar el paso 2: completar la revisión funcional en navegador, incluyendo log
 - La base habitual sigue sin migrarse. La base anterior de integración también se conserva por separado.
 
 Continuar ahora usando esta URL de pruebas. Consultar `tests/README.md` para reiniciar el servidor o preparar otra instancia si se elimina la carpeta temporal.
+
+<!-- >>> Paso 2: recorrido real con Chromium automatizado -->
+## Recorrido del navegador verificado
+
+Se usó Chromium instalado en el equipo, automatizado en modo headless con Playwright. Opera Browser Connector seguía desconectado. Se capturaron las pantallas de login, panel, formulario rellenado, destino de subnoticias y detalle.
+
+- Login real con la cuenta ficticia: correcto.
+- Alta administrativa: evaluación ID 152, guardada desde el formulario con una imagen local. Redirección a subnoticias y acceso al detalle desde la portada correctos. Consulta de la base aislada confirma tipo, usuario, categoría y foto.
+- Alta alternativa: evaluación ID 153, guardada desde `app/paginas/grabar.php`; redirección a su página de subnoticias y acceso al detalle desde portada correctos.
+- Las dos publicaciones permanecen en la base de pruebas `Noticias_pruebas_68193bd4553c` para revisión del usuario.
+- Un primer intento de carga falló por el aislamiento de archivos de Chromium Snap. Se repitió pasando los bytes de la imagen al navegador; los recorridos completos posteriores terminaron correctamente.
+- Capturas locales: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/recorrido-web/`.
+- No se modificó código de la aplicación ni la base habitual. Aún no se completó el paso 2: quedan subnoticias (guardado), filtros/paginación, cierre de sesión y las interacciones públicas.
