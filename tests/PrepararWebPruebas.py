@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+# >>> Preparar una copia navegable con base y sesiones independientes
+from pathlib import Path
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import tempfile
+import time
+import urllib.request
+
+import ProbarAltas as pruebas
+
+
+def main():
+    original = pruebas.php(pruebas.CONEXION + pruebas.HUELLA)
+    carpeta = Path(tempfile.mkdtemp(prefix='cinefilo-web-'))
+    sitio = carpeta / 'ov1'
+    sesiones = carpeta / 'sesiones'
+    sesiones.mkdir()
+    # Copiar código y recursos, excluyendo credenciales, datos y Git.
+    shutil.copytree(pruebas.PROYECTO, sitio, ignore=shutil.ignore_patterns(
+        '.git', 'database', 'tests', 'db_credentials*.php', '*.log', '__pycache__', '.codex', '.agents'))
+    clave = secrets.token_urlsafe(15)
+    pruebas.php(pruebas.CONEXION + '''
+$destino = $argv[2];
+$c->query("CREATE DATABASE `$destino` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+$estructuras = [];
+$tablas = $c->query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
+while ($fila = $tablas->fetch_row()) {
+    $tabla = str_replace('`', '``', $fila[0]);
+    $estructuras[] = $c->query("SHOW CREATE TABLE `$tabla`")->fetch_row()[1];
+}
+$c->select_db($destino);
+$c->query('SET FOREIGN_KEY_CHECKS=0');
+foreach ($estructuras as $sql) { $c->query($sql); }
+$c->query('SET FOREIGN_KEY_CHECKS=1');
+$columnas = $c->query("SHOW COLUMNS FROM Noticias LIKE 'tipo_contenido'");
+if (!$columnas->num_rows) {
+    $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
+}
+$hash = password_hash($argv[4], PASSWORD_DEFAULT);
+$stmt = $c->prepare("INSERT INTO Usuarios (Idusuario,Apellidos,Nombre,Alias,contrasena) VALUES (1,'Pruebas','Usuario','pruebas',?)");
+$stmt->bind_param('s', $hash);
+$stmt->execute();
+foreach ([1=>'Terror',2=>'Comedia',3=>'Ficción'] as $id=>$nombre) {
+    $c->query("INSERT INTO Categoriaprincipal (Idcategoriap,nombre) VALUES ($id,'$nombre')");
+    $c->query("INSERT INTO Categorias (Idcategoria,nombre,descripcion,Idcategoriap) VALUES ($id,'$nombre','Categoría de pruebas',$id)");
+    $c->query("INSERT INTO Visualizacion (Idcategoria,Idcategoria1,Idusuario) VALUES ($id,$id,1)");
+}
+// Escribir credenciales únicamente en la copia temporal.
+$config = "<?php\\n// >>> Conexión exclusiva de la web de pruebas\\n";
+foreach (['servername'=>$servername,'username'=>$username,'password'=>$password,'database'=>$destino] as $nombre=>$valor) {
+    $config .= '$'.$nombre.' = '.var_export($valor,true).";\\n";
+}
+file_put_contents($argv[3].'/php/db_credentials.php', $config);
+chmod($argv[3].'/php/db_credentials.php', 0600);
+''', str(sitio), clave)
+    # Usar una imagen local existente; los textos y usuarios son ficticios.
+    imagenes = sorted((sitio / 'imagen').rglob('*.jpg'))
+    if not imagenes:
+        imagenes = sorted((sitio / 'imagen').rglob('*.png'))
+    imagen = imagenes[0].relative_to(sitio).as_posix()
+    pruebas.php(pruebas.CONEXION + '''
+$c->select_db($argv[2]);
+$tipos = ['noticia','evaluacion','retrospectiva'];
+for ($i=1; $i<=15; $i++) {
+    $categoria = (($i-1)%3)+1;
+    $tipo = $tipos[($i-1)%3];
+    $titulo = "[PRUEBA] Publicación $i - $tipo";
+    $resumen = 'Contenido ficticio para revisar el portal';
+    $texto = 'Esta publicación pertenece a la base de pruebas. Puedes crear contenido y revisar las imágenes aquí.';
+    $stmt = $c->prepare('INSERT INTO Noticias (Idcategoria,Titulo,Descrititulo,Texto,Idusuario,tipo_contenido) VALUES (?,?,?,?,1,?)');
+    $stmt->bind_param('issss',$categoria,$titulo,$resumen,$texto,$tipo);
+    $stmt->execute();
+    $id = $stmt->insert_id;
+    $foto = $c->prepare('INSERT INTO FotosP (Idnoticia,Foton) VALUES (?,?)');
+    $foto->bind_param('is',$id,$argv[3]);
+    $foto->execute();
+}
+''', imagen)
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        puerto = sock.getsockname()[1]
+    registro = open(carpeta / 'servidor.log', 'ab')
+    servidor = subprocess.Popen([
+        'php', '-d', f'session.save_path={sesiones}', '-d', 'session.name=OV1PRUEBAS',
+        '-S', f'127.0.0.1:{puerto}', '-t', str(carpeta),
+    ], stdin=subprocess.DEVNULL, stdout=registro, stderr=registro, start_new_session=True)
+    registro.close()
+    url = f'http://localhost:{puerto}/ov1/'
+    for intento in range(50):
+        try:
+            with urllib.request.urlopen(url + 'index.php', timeout=2) as respuesta:
+                if respuesta.status == 200:
+                    break
+        except OSError:
+            time.sleep(0.1)
+    else:
+        raise RuntimeError(f'No arrancó el servidor. Revisar {carpeta}/servidor.log')
+    pruebas.comprobar(pruebas.php(pruebas.CONEXION + pruebas.HUELLA) == original,
+                     'Las seis tablas originales siguen intactas')
+    datos = dict(url=url, base=pruebas.BASE_PRUEBAS, usuario='pruebas', clave=clave,
+                 carpeta=str(carpeta), pid=servidor.pid)
+    (carpeta / 'acceso.json').write_text(json.dumps(datos, indent=2))
+    os.chmod(carpeta / 'acceso.json', 0o600)
+    print(json.dumps(datos, indent=2))
+
+
+if __name__ == '__main__':
+    main()

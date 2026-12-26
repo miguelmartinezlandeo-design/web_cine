@@ -33,7 +33,7 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 
 - Rama: `rediseno-moderno`.
 - **Paso 1:** completado; inventario y descripción inicial documentados en `AGENTS.md`.
-- **Paso 2:** pendiente; se abrió la portada en Chrome, pero aún falta revisar formularios, navegación y persistencia de extremo a extremo.
+- **Paso 2:** en curso. Web aislada preparada para revisión manual; login, formularios, detalle e imágenes de portada comprobados por HTTP. Falta revisión visual e interacciones completas.
 - **Paso 3:** completado y guardado en el commit `bb34d6f` (estabilización de filtros y accesos administrativos).
 - **Paso 4:** migración aplicada y altas validadas en una base aislada. La base habitual permanece sin migrar.
 - **Paso 5:** primera separación de creación de publicaciones validada por HTTP con MySQL aislado, desde ambas rutas.
@@ -90,3 +90,19 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 ## Siguiente acción
 
 Retomar el paso 2: completar la revisión funcional en navegador, incluyendo login, formularios, páginas destino y presentación de imágenes. Los pendientes de persistencia de los pasos 4 y 5 quedan verificados en aislamiento. La base habitual sigue sin migrar; cualquier puesta en uso allí debe abordarse por separado. El resto de Clean Architecture y los pasos 6 a 9 siguen pendientes según el plan.
+
+<!-- >>> Paso 2: instancia navegable preparada -->
+## Web aislada para continuar la revisión
+
+- URL: `http://localhost:54005/ov1/index.php`.
+- Login: `http://localhost:54005/ov1/usuario/usuario.php`.
+- Usuario ficticio: `pruebas`. La contraseña está en `/tmp/cinefilo-web-io25bqfb/acceso.json`; no se guarda en Git.
+- Carpeta: `/tmp/cinefilo-web-io25bqfb`; proceso inicial PHP: 7423.
+- Base nueva: `Noticias_pruebas_68193bd4553c`. Todas las tablas tienen estructura copiada, pero los usuarios y publicaciones son ficticios. Incluye 15 publicaciones con imágenes locales y la migración de tipo aplicada.
+- Login real verificado mediante cookie propia: redirige al panel. Ambos formularios, portada y detalle devuelven 200 sin errores PHP en el HTML; todas las imágenes de portada devuelven contenido de imagen.
+- Se compararon esquema y datos de las seis tablas principales originales durante la preparación: permanecen iguales.
+- Se mantiene el código de aplicación existente; solo se añadió el preparador y documentación. La web es una copia: los cambios posteriores del repositorio no se sincronizan automáticamente.
+- Pendiente: revisión visual manual, guardar nuevas publicaciones desde los formularios, revisar páginas de subnoticias, filtros y resto de interacciones del paso 2.
+- La base habitual sigue sin migrarse. La base anterior de integración también se conserva por separado.
+
+Continuar ahora usando esta URL de pruebas. Consultar `tests/README.md` para reiniciar el servidor o preparar otra instancia si se elimina la carpeta temporal.

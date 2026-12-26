@@ -109,3 +109,14 @@ Ejecutar `python3 tests/ProbarAltas.py` desde el proyecto. Requiere Python 3, PH
 La prueba copia solamente el esquema de seis tablas y utiliza datos ficticios. Aplica la migración, inicia un servidor PHP temporal en loopback y envía formularios multipart a ambos procesadores con una sesión de prueba. Comprueba seis altas, datos inválidos, ausencia de sesión, asociaciones de imágenes, conservación de NULL en una noticia anterior y rollback con limpieza del archivo. Compara el esquema y los datos originales de esas seis tablas antes y después.
 
 La base ficticia queda conservada para inspección; los archivos, sesiones y servidor temporales se eliminan. Por ello, las rutas de imágenes de esa base son evidencias de la prueba, no una demo visual persistente. Esta prueba no verifica el formulario de login, el renderizado ni las páginas destino de las redirecciones.
+
+<!-- >>> Paso 2: web local aislada para revisión manual -->
+## Web de pruebas navegable
+
+`python3 tests/PrepararWebPruebas.py` prepara una copia independiente del portal en `/tmp/cinefilo-web-<identificador>/ov1`, crea una base nueva con el esquema de todas las tablas y datos ficticios, aplica la migración si es necesaria y arranca PHP en un puerto libre de loopback. Las sesiones usan nombre y directorio propios. El código y la configuración de la instalación habitual no cambian.
+
+La cuenta de pruebas, contraseña aleatoria, URL y PID se muestran al terminar y se guardan en `acceso.json` dentro de esa carpeta temporal con permisos restringidos. No versionar ese archivo ni las credenciales generadas. La copia contiene 15 noticias ficticias con imágenes locales existentes. Los cambios realizados allí afectan únicamente a la copia y su base.
+
+La instancia preparada está en `http://localhost:54005/ov1/index.php`, con base `Noticias_pruebas_68193bd4553c` y carpeta `/tmp/cinefilo-web-io25bqfb`. Se verificaron por HTTP el login real, ambos formularios, portada, detalle e imágenes de portada. La revisión visual y las interacciones completas del paso 2 siguen pendientes.
+
+El servidor permanece abierto mientras viva su proceso. `/tmp` puede limpiarse al reiniciar el equipo; ejecutar el preparador de nuevo crea otra copia y otra base, sin borrar las anteriores. Instrucciones manuales en `tests/README.md`.

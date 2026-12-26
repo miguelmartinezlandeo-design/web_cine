@@ -1,0 +1,31 @@
+# Web de pruebas del paso 2
+
+<!-- >>> Acceso y recorrido manual del portal aislado -->
+La instancia actual está disponible en [Portada de pruebas](http://localhost:54005/ov1/index.php).
+
+1. Abre [Login](http://localhost:54005/ov1/usuario/usuario.php). Usa `pruebas` y la contraseña facilitada en el chat o en `/tmp/cinefilo-web-io25bqfb/acceso.json`.
+2. Revisa el panel y abre [Alta administrativa](http://localhost:54005/ov1/admin/grabar.php?categoria=1).
+3. Elige un tipo, añade una imagen JPG o PNG y completa título, resumen y texto. Guarda y comprueba la página de subnoticias.
+4. Repite desde [Alta alternativa](http://localhost:54005/ov1/app/paginas/grabar.php?categoria=1).
+5. Vuelve a la portada y comprueba que las noticias nuevas tengan imagen y detalle. Revisa también filtros, paginación y cierre de sesión.
+
+Solo se utiliza la base ficticia `Noticias_pruebas_68193bd4553c`. Esta copia contiene las mismas páginas del proyecto y no tiene un diseño nuevo. La validación automática por HTTP no sustituye revisar su aspecto y sus interacciones en el navegador.
+
+## Mantener o volver a preparar el entorno
+
+Si el servidor se cierra, pero existe la carpeta, ejecuta desde una terminal:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-io25bqfb/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:54005 -t /tmp/cinefilo-web-io25bqfb
+```
+
+Mantén esa terminal abierta. Si el puerto ya está ocupado, comprueba primero si la web sigue abierta; no arranques un segundo servidor sobre el mismo puerto.
+
+Para preparar una instancia nueva:
+
+```bash
+cd /var/www/html/ov1
+python3 tests/PrepararWebPruebas.py
+```
+
+Requiere PHP con mysqli, Python 3 y acceso MySQL con permiso de creación de bases. El script imprime la nueva URL y las credenciales ficticias. Cada ejecución crea otra base y carpeta; no borra las anteriores. Las carpetas de `/tmp` pueden desaparecer al reiniciar el equipo. Las cuentas y contraseñas originales no se copian a las tablas de prueba.
