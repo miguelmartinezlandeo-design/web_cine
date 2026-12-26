@@ -74,7 +74,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 - `Noticias.Idcategoria` referencia `Visualizacion.Idcategoria`. `Visualizacion.Idcategoria1` referencia `Categorias.Idcategoria`, que a su vez apunta a `Categoriaprincipal.Idcategoriap`.
 - `Visualizacion` contiene `Idcategoria`, `Idcategoria1` e `Idusuario`; no existe una columna `Visualizar`. Sus filas asignan categorías a usuarios y no representan si el contenido es noticia, evaluación o retrospectiva.
-- El paso 4 añade `Noticias.tipo_contenido` con los valores `noticia`, `evaluacion` y `retrospectiva`. La migración está en `database/migrations/001_add_tipo_contenido_to_noticias.sql` y queda pendiente de ejecución en la base de desarrollo.
+- El paso 4 añade `Noticias.tipo_contenido` con los valores `noticia`, `evaluacion` y `retrospectiva`. La migración está en `database/migrations/001_add_tipo_contenido_to_noticias.sql` y se ha ejecutado y validado en la base aislada `Noticias_pruebas_15bec78d7ae2`. La base habitual sigue sin migrar.
 - Los formularios de `app/paginas/grabar.php` y `admin/grabar.php` envían el tipo. Los dos procesadores validan el valor y resuelven el ID de `Visualizacion` a través de la categoría principal y el usuario de sesión.
 - Las publicaciones existentes conservan `tipo_contenido = NULL`: no se asigna un tipo histórico por el orden o la repetición de IDs de `Visualizacion`.
 
@@ -88,7 +88,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 ## Estado auditado y aspectos pendientes
 
-Revisión documental y de código disponible en la rama `rediseno-moderno`. Se consultó el esquema y datos mediante conexión MySQL de solo lectura; no se modificó la base de datos.
+Revisión documental y de código disponible en la rama `rediseno-moderno`. La base habitual se consultó sin modificarla. Se creó una base aislada para validar la migración y las altas HTTP con datos ficticios.
 
 - Los volcados y datos de despliegue no están versionados. La migración de tipo de publicación sí está versionada en `database/migrations/`. La base consultada contiene `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`.
 - Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
@@ -98,5 +98,14 @@ Revisión documental y de código disponible en la rama `rediseno-moderno`. Se c
 - El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
 - La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
 - No existe un esquema completo, un sistema general de migraciones, un conjunto de pruebas automatizadas ni manifiesto de dependencias. `tests/CrearPublicacionTest.php` cubre de forma aislada la validación del caso de uso; los flujos con MySQL aún requieren una base de desarrollo.
-- Paso 4: revisar y ejecutar en desarrollo `database/migrations/001_add_tipo_contenido_to_noticias.sql`; después crear una publicación de cada tipo desde ambas rutas. No aplicar la migración a una base de producción sin respaldo y revisión.
-- Paso 5: la creación de publicaciones ya usa el primer módulo con puerto y adaptador. Aplicar primero la migración del paso 4 en desarrollo y luego verificar las altas desde ambas entradas; extender las capas a otro flujo solo después de revisar este resultado.
+- Paso 4: migración y altas de los tres tipos verificadas en la base aislada. La base habitual no se ha migrado.
+- Paso 5: primer módulo con puerto y adaptador verificado mediante altas HTTP en ambas entradas, incluyendo rollback ante un fallo simulado de la foto. La revisión visual completa sigue dentro del paso 2.
+
+<!-- >>> Pruebas de integración de los pasos 4 y 5 -->
+## Repetir las pruebas de altas
+
+Ejecutar `python3 tests/ProbarAltas.py` desde el proyecto. Requiere Python 3, PHP CLI con mysqli y acceso al MySQL configurado con permiso para crear bases y triggers. Cada ejecución crea una base nueva `Noticias_pruebas_<identificador>`; nunca reutiliza ni elimina una base existente.
+
+La prueba copia solamente el esquema de seis tablas y utiliza datos ficticios. Aplica la migración, inicia un servidor PHP temporal en loopback y envía formularios multipart a ambos procesadores con una sesión de prueba. Comprueba seis altas, datos inválidos, ausencia de sesión, asociaciones de imágenes, conservación de NULL en una noticia anterior y rollback con limpieza del archivo. Compara el esquema y los datos originales de esas seis tablas antes y después.
+
+La base ficticia queda conservada para inspección; los archivos, sesiones y servidor temporales se eliminan. Por ello, las rutas de imágenes de esa base son evidencias de la prueba, no una demo visual persistente. Esta prueba no verifica el formulario de login, el renderizado ni las páginas destino de las redirecciones.

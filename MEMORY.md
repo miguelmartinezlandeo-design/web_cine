@@ -35,8 +35,8 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - **Paso 1:** completado; inventario y descripción inicial documentados en `AGENTS.md`.
 - **Paso 2:** pendiente; se abrió la portada en Chrome, pero aún falta revisar formularios, navegación y persistencia de extremo a extremo.
 - **Paso 3:** completado y guardado en el commit `bb34d6f` (estabilización de filtros y accesos administrativos).
-- **Paso 4:** preparado en el código y pendiente de validar contra la base local después de aplicar la migración.
-- **Paso 5:** primera separación implementada para el caso de uso de creación de publicaciones. Queda pendiente validarla junto con la migración del paso 4 en desarrollo.
+- **Paso 4:** migración aplicada y altas validadas en una base aislada. La base habitual permanece sin migrar.
+- **Paso 5:** primera separación de creación de publicaciones validada por HTTP con MySQL aislado, desde ambas rutas.
 
 ### Cambios del paso 4
 
@@ -45,7 +45,7 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - Procesadores `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` validan el tipo, comprueban la sesión y la carga de imagen, resuelven la categoría usando las relaciones reales de la base y guardan con consultas preparadas.
 - `.gitignore` permite versionar los SQL de `database/migrations/` y mantiene ignorado el resto de `database/`.
 - `AGENTS.md` ya describe el esquema observado y la migración.
-- La migración todavía no está aplicada a MySQL. Antes de probar altas hay que aplicarla en desarrollo y revisar las tres opciones en ambos formularios.
+- La migración ya está aplicada en la base aislada; las tres opciones se verificaron enviando formularios HTTP a ambas rutas. No se aplicó en la base habitual.
 
 <!-- >>> Paso 5: registrar cambios y validación pendiente -->
 ### Cambios del paso 5
@@ -55,9 +55,9 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - `app/contenido/puertos/RepositorioPublicaciones.php` define el contrato de persistencia.
 - `app/contenido/infraestructura/MySqlRepositorioPublicaciones.php` implementa el contrato, resuelve la categoría del usuario, guarda noticia e imagen con consultas preparadas y agrupa ambas inserciones en una transacción.
 - `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` conservan sus rutas, control de sesión, recepción de imagen y redirecciones. Ya no duplican consultas SQL para crear la publicación.
-- No se ha aplicado la migración ni se ha probado el alta contra MySQL. La ruta de creación necesita que el cambio del paso 4 esté aplicado primero.
+- El alta ya se comprobó contra MySQL en la base aislada con la migración aplicada. Para utilizar el alta en la instalación habitual sigue siendo necesario migrar esa base en una actuación posterior.
 
-### Pruebas realizadas
+### Pruebas anteriores (antes de preparar la base aislada)
 
 - `php tests/CrearPublicacionTest.php`: correcto. Verifica una creación válida y que se rechacen un tipo inválido y texto vacío usando un repositorio falso, sin escribir en MySQL.
 - `php -l` pasó en los seis archivos PHP nuevos/modificados del paso 5 y la prueba.
@@ -73,6 +73,20 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 - `Visualizacion.Idcategoria1` apunta a `Categorias.Idcategoria`; `Categorias.Idcategoriap` enlaza con `Categoriaprincipal`.
 - Las filas disponibles observadas pertenecen al usuario 1 y algunas categorías aparecen repetidas con distintos IDs de visualización. Por eso se selecciona una fila de la categoría principal asignada al usuario, sin atribuir un significado adicional a esas repeticiones.
 
+<!-- >>> Resultado de la integración de los pasos 4 y 5 -->
+## Validación de altas completada
+
+- Base creada: `Noticias_pruebas_15bec78d7ae2`, con esquema de seis tablas y datos ficticios; no se copiaron usuarios ni noticias reales.
+- Migración aplicada; una noticia ficticia insertada antes de migrar conserva `tipo_contenido = NULL`.
+- Seis altas correctas: los tres tipos desde `admin/grabarnuevo1.php` y desde `app/procesar/grabarnuevo1.php`.
+- Se verificaron HTTP 302 y destino de redirección, autor, tipo, categoría relacionada e imagen subida y asociada.
+- Ambas rutas rechazaron tipo inválido, texto vacío, categoría inexistente y ausencia de imagen; también exigieron sesión.
+- Un trigger temporal simuló fallo de inserción de foto: ambas rutas respondieron HTTP 500, hicieron rollback y eliminaron el archivo. El trigger se retiró al terminar.
+- Resultado final: siete noticias ficticias (una anterior y seis altas), seis fotos; sin registros parciales ni archivos huérfanos durante la prueba.
+- Huella de esquema y datos de las seis tablas originales idéntica antes y después.
+- Prueba reproducible: `python3 tests/ProbarAltas.py`. Cada ejecución conserva una base nueva y elimina servidor, sesiones y archivos temporales. Las imágenes ya no están disponibles para visualizar las filas conservadas.
+- Se utilizó una sesión ficticia preparada para la prueba. No se probó el login ni se siguieron las redirecciones hasta las páginas de subnoticias. Tampoco se verificó el aspecto visual.
+
 ## Siguiente acción
 
-Preparar una base aislada de pruebas, aplicar allí `database/migrations/001_add_tipo_contenido_to_noticias.sql` y probar las altas desde ambas rutas. Conectar Opera Browser Connector para revisar visualmente el flujo. Después volver al paso 2 y terminar la revisión funcional antes de diseñar cambios visuales.
+Retomar el paso 2: completar la revisión funcional en navegador, incluyendo login, formularios, páginas destino y presentación de imágenes. Los pendientes de persistencia de los pasos 4 y 5 quedan verificados en aislamiento. La base habitual sigue sin migrar; cualquier puesta en uso allí debe abordarse por separado. El resto de Clean Architecture y los pasos 6 a 9 siguen pendientes según el plan.
