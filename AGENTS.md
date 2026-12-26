@@ -123,3 +123,6 @@ El servidor permanece abierto mientras viva su proceso. `/tmp` puede limpiarse a
 
 <!-- >>> Paso 2: comprobación en navegador -->
 Se completaron recorridos con Chromium automatizado: login, formularios de alta de ambas rutas, subida de imagen, guardado, redirección a subnoticias y apertura del detalle desde la portada. Las publicaciones ficticias 152 y 153 quedan en la base de pruebas. Capturas y alcance registrados en MEMORY.md. La revisión de todas las interacciones del paso 2 continúa pendiente.
+
+<!-- >>> Paso 2: resultado de interacciones en ventana visible -->
+Se verificó en Chromium con ventana gráfica el recorrido básico pendiente: guardar una subnoticia con imagen desde administración, filtros de las tres categorías, paginación y conservación de categoría, comentario persistente, like persistente y cierre de sesión con bloqueo de acceso posterior. Los registros de subnoticia, comentario y voto se comprobaron en la base aislada. No se capturaron errores JavaScript de página en ese recorrido. MEMORY.md registra capturas y límites de cobertura; esto no constituye una auditoría completa de todas las funciones o roles.

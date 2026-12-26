@@ -33,7 +33,7 @@ El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias
 
 - Rama: `rediseno-moderno`.
 - **Paso 1:** completado; inventario y descripción inicial documentados en `AGENTS.md`.
-- **Paso 2:** en curso. Web aislada preparada para revisión manual; login, formularios, detalle e imágenes de portada comprobados por HTTP. Falta revisión visual e interacciones completas.
+- **Paso 2:** recorrido básico solicitado verificado en Chromium con ventana visible: login, altas, subnoticia con imagen, filtros, paginación, comentarios, like y cierre de sesión. El alcance verificado y los límites se detallan al final.
 - **Paso 3:** completado y guardado en el commit `bb34d6f` (estabilización de filtros y accesos administrativos).
 - **Paso 4:** migración aplicada y altas validadas en una base aislada. La base habitual permanece sin migrar.
 - **Paso 5:** primera separación de creación de publicaciones validada por HTTP con MySQL aislado, desde ambas rutas.
@@ -119,3 +119,24 @@ Se usó Chromium instalado en el equipo, automatizado en modo headless con Playw
 - Un primer intento de carga falló por el aislamiento de archivos de Chromium Snap. Se repitió pasando los bytes de la imagen al navegador; los recorridos completos posteriores terminaron correctamente.
 - Capturas locales: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/recorrido-web/`.
 - No se modificó código de la aplicación ni la base habitual. Aún no se completó el paso 2: quedan subnoticias (guardado), filtros/paginación, cierre de sesión y las interacciones públicas.
+
+<!-- >>> Paso 2: subnoticias e interacciones en Chromium con ventana visible -->
+## Resultado del recorrido visible
+
+Se abrió Chromium con interfaz gráfica usando WSLg (`DISPLAY=:0`) y se controló mediante Playwright conectado al navegador local. La ventana se dejó abierta en `http://localhost:54005/ov1/mostrarnoticia.php?id=MTUy`, con la sesión cerrada y el comentario visible. Solo se utilizaron la copia y la base de pruebas.
+
+Resultados:
+
+- Login: correcto.
+- Subnoticia con imagen, desde administración: guardada (ID 134) para la noticia 152. Se comprobó su título, texto e imagen en el detalle público y su asociación en MySQL.
+- Filtros Terror, Comedia y Ficción: navegación correcta, parámetro `menubar` correspondiente y publicaciones visibles.
+- Paginación general: Siguiente cambia a `sigue=2` y muestra un conjunto diferente de enlaces; Anterior permite volver.
+- Paginación con Terror: conserva `menubar=1` en ambos sentidos. La muestra contiene pocas noticias en esa categoría, por lo que la segunda página puede quedar vacía; no se ha cambiado ese comportamiento.
+- Comentario: enviado desde el formulario, respuesta JSON correcta, visible inmediatamente y después de recargar; registro confirmado en MySQL.
+- Like: incrementó de 0 a 1 y conservó el valor al recargar; MySQL confirma un voto y `me_gusta=1`.
+- Cierre de sesión: confirmación aceptada; al volver a subnoticias, la aplicación redirige fuera de la página privada.
+- Ningún error JavaScript de página capturado durante este recorrido.
+
+Capturas y resultado de las siete comprobaciones: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso2-visible/`.
+
+El recorrido básico pedido del paso 2 queda comprobado. No equivale a una auditoría exhaustiva: no se probaron en esta ejecución subnoticias por la ruta alternativa, vídeos, respuestas/reacciones, todos los límites de comentarios/votos, edición/borrado ni vista móvil. La base habitual sigue sin migrarse. No se modificó código de la aplicación para estas comprobaciones.

@@ -29,3 +29,10 @@ python3 tests/PrepararWebPruebas.py
 ```
 
 Requiere PHP con mysqli, Python 3 y acceso MySQL con permiso de creación de bases. El script imprime la nueva URL y las credenciales ficticias. Cada ejecución crea otra base y carpeta; no borra las anteriores. Las carpetas de `/tmp` pueden desaparecer al reiniciar el equipo. Las cuentas y contraseñas originales no se copian a las tablas de prueba.
+
+<!-- >>> Recorrido completado en navegador visible -->
+## Resultado de la revisión básica
+
+El recorrido de login, alta, subnoticia con imagen, filtros, paginación, comentario, like y cierre de sesión se comprobó en Chromium visible sobre esta copia. Puedes ver la noticia y su comentario en [Resultado de pruebas](http://localhost:54005/ov1/mostrarnoticia.php?id=MTUy). El comentario y el voto permanecen guardados; repetirlos puede activar las restricciones existentes de duplicados.
+
+La ventana se dejó abierta con la sesión cerrada. Es Chromium ejecutado mediante WSLg; sus acciones se automatizaron con Playwright. Las capturas son de esa ventana real. El entorno de pruebas continúa separado de la instalación habitual. Las comprobaciones detalladas y las funciones aún no cubiertas figuran al final de MEMORY.md.
