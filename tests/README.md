@@ -114,3 +114,23 @@ Para reiniciar la misma copia si existe su carpeta:
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-47hg0cz9/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:53013 -t /tmp/cinefilo-web-47hg0cz9
 ```
+
+<!-- >>> Fase 7.6: recorrido de integración del catálogo -->
+## Verificación conjunta del paso 7
+
+La copia resultante está en [catálogo](http://localhost:57191/ov1/catalogo.php), base `Noticias_pruebas_f33ff36fa69d`. La [película ID 7](http://localhost:57191/ov1/obra.php?id=7) y la [serie ID 8](http://localhost:57191/ov1/obra.php?id=8) fueron creadas y editadas durante el recorrido.
+
+Para repetir, preparar una copia nueva, disponer de Playwright para Python y Chromium con ventana visible, y utilizar el `acceso.json` que imprime el preparador:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarPaso7.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/paso7-capturas
+```
+
+La prueba exige una instalación recién creada con las muestras iniciales. Valida la identidad de la base aislada, crea y corrige datos ficticios a través de la web, compara la huella de todas las tablas originales y deja abierto Chromium al finalizar. Opción `--chromium` para indicar otro ejecutable de Chromium. Las capturas, registro de navegador y resultados JSON se guardan en la carpeta indicada. Los resultados detallados figuran en [AUDITORIA.md](../AUDITORIA.md).
+
+La copia actual se puede reiniciar si sigue disponible su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-xne09i73/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:57191 -t /tmp/cinefilo-web-xne09i73
+```

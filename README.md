@@ -63,6 +63,8 @@ python3 tests/PrepararWebPruebas.py
 
 Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web aplica ambas migraciones, añade obras ficticias con medios de muestra y abre un servidor PHP local con URL y cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
 
+La verificación conjunta del catálogo se puede repetir con `tests/VerificarPaso7.py` en una copia web nueva, utilizando Playwright y Chromium visible. Las instrucciones están en la [guía de pruebas](tests/README.md).
+
 ## Documentación y planificación
 
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.

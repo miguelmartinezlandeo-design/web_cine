@@ -16,8 +16,8 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.5 validadas, siguiente 7.6 |
-| 8 | Verificación de flujos completos y permisos | Pendiente |
+| 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
+| 8 | Verificación de flujos completos y permisos | Siguiente paso |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -71,10 +71,17 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - `admin/criticas.php` ofrece aprobación/rechazo con filtro de estado y permiso Responsable de todos los géneros de la obra. CSRF, permisos y comprobación de versión antes de moderar.
 - 13 comprobaciones aisladas y 11 recorridos de Chromium visible correctos. MySQL confirmó una única crítica editada de 7/10 aprobada y una nueva de 6/10 rechazada; la obra 1 obtuvo 8/10 con dos aprobadas. Copia actual: [ficha de pruebas](http://localhost:53013/ov1/obra.php?id=1), base `Noticias_pruebas_a429ca357412`. Detalles en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Fase 7.6
+## Resultado de la fase 7.6 — Verificación conjunta
 
-1. Verificar de forma integrada el catálogo, fichas, administración de obras y críticas con los roles y datos de prueba.
-2. Documentar las incidencias y cerrar el paso 7 antes de la verificación integral del paso 8.
-3. Continuar con el diseño final del paso 9 cuando se valide la funcionalidad.
+- 13 grupos de comprobaciones en Chromium visible correctos, desde filtros y fichas hasta alta editorial, administración, críticas, moderación y sesión. Catálogo y ficha comprobados a 390 px reales. Las pruebas PHP aisladas también pasaron.
+- Corregidos el póster con prefijo `/ov1`, el aviso por invitación inexistente y el acceso JavaScript a un formulario ausente. No hubo errores JavaScript ni avisos PHP durante el recorrido final.
+- MySQL confirmó las relaciones y valoraciones de las obras ficticias 7 y 8. Huella de todas las tablas originales idéntica antes y después. Copia actual: [ficha de pruebas](http://localhost:57191/ov1/obra.php?id=7), base `Noticias_pruebas_f33ff36fa69d`.
+- Prueba integrada reproducible en `tests/VerificarPaso7.py`; evidencias y alcance en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Paso 8
+
+1. Revisar de extremo a extremo los roles, permisos y flujos completos de las funcionalidades existentes y nuevas, incluidos los pendientes del paso 2.
+2. Retomar edición y carga de vídeos en subnoticias, comentarios/votos y sus límites, reacciones, borrados y comprobaciones de seguridad. La reproducción externa de YouTube aún requiere verificación.
+3. Validar en el entorno de pruebas las incidencias corregidas y cerrar el paso 8. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

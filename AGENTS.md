@@ -39,5 +39,6 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Críticas y moderación: `php tests/CriticasTest.php`.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio, medios de muestra y ambas migraciones).
+- Recorrido integrado del paso 7: `python3 tests/VerificarPaso7.py <acceso.json> --salida <carpeta>`, con Playwright y Chromium visible, en una copia recién creada.
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.
 - Registrar resultados reales, incidencias y pasos pendientes en los documentos correspondientes.

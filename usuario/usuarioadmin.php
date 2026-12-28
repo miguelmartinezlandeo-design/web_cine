@@ -97,7 +97,8 @@ if($_SERVER["REQUEST_METHOD"]=="POST"){
 
                                         Código invitación actual:
 
-                                        <strong><?= $codigo['codigo'] ?></strong>
+                                        <!-- >>> La base de pruebas puede no tener una invitación activa -->
+                                        <strong><?= htmlspecialchars($codigo['codigo'] ?? 'Sin código activo', ENT_QUOTES, 'UTF-8') ?></strong>
 
                                         </div>
                                         <form method="post">

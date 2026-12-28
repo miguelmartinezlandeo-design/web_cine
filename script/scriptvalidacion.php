@@ -51,6 +51,8 @@ function comprobar(){
 document.addEventListener("DOMContentLoaded", function(){
 
                 const form = document.getElementById("formSubnoticia");
+                // >>> El formulario principal de noticias no incluye subnoticias.
+                if (!form) return;
 
                 form.addEventListener("submit", function(e){
 

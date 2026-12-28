@@ -2,6 +2,7 @@
 // >>> Entrada pública del catálogo y validación de los filtros
 require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/app/obras/cargar.php';
+require_once __DIR__ . '/app/vistas/medios_obra.php';
 
 use App\Obras\Aplicacion\ListarGeneros;
 use App\Obras\Aplicacion\ListarObras;
@@ -99,8 +100,9 @@ try {
         <div class="catalogo-lista">
             <?php foreach ($obras as $obra): ?>
                 <article class="catalogo-obra" data-idobra="<?= $obra->id ?>" data-tipo="<?= escaparCatalogo($obra->tipo) ?>">
-                    <?php if ($obra->poster): ?>
-                        <?php $poster = preg_match('~^https?://~i', $obra->poster) ? $obra->poster : BASE_URL . ltrim($obra->poster, '/'); ?>
+                    <?php // >>> Usar la misma ruta de póster que la ficha individual.
+                    $poster = urlMedioObra($obra->poster); ?>
+                    <?php if ($poster !== null): ?>
                         <img src="<?= escaparCatalogo($poster) ?>" alt="Póster de <?= escaparCatalogo($obra->titulo) ?>" loading="lazy">
                     <?php else: ?>
                         <div class="catalogo-sin-poster">Sin póster</div>

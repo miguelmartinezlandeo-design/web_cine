@@ -459,3 +459,34 @@ Nueva copia `http://localhost:53013/ov1/obra.php?id=1`, base `Noticias_pruebas_a
 - Sin errores JavaScript de página durante el recorrido. `php tests/CriticasTest.php` pasó 13 comprobaciones aisladas. Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/criticas-7.5/`.
 
 La moderación de críticas se limita al catálogo. Los comentarios y likes de las noticias mantienen sus flujos propios. La siguiente fase 7.6 revisará la integración de los nuevos módulos.
+
+<!-- >>> Fase 7.6: verificación conjunta de funcionalidades del paso 7 -->
+## Recorrido integrado en Chromium visible
+
+Se creó una copia nueva con `tests/PrepararWebPruebas.py`, base `Noticias_pruebas_f33ff36fa69d`, carpeta `/tmp/cinefilo-web-xne09i73` y URL `http://localhost:57191/ov1/`. La prueba [VerificarPaso7.py](tests/VerificarPaso7.py) automatizó los recorridos en una ventana Chromium real. Se añadió temporalmente una categoría ficticia sin obras para probar el resultado vacío y se retiró al terminar.
+
+### Correcciones realizadas durante la revisión
+
+| Archivo | Incidencia y corrección |
+| --- | --- |
+| `catalogo.php` | El catálogo añadía un segundo prefijo `/ov1` al póster que ya contenía esa ruta. Reutiliza `urlMedioObra`, igual que la ficha. |
+| `usuario/usuarioadmin.php` | Sin invitación activa, el panel accedía a un registro nulo. Ahora presenta «Sin código activo» y escapa el código. |
+| `script/scriptvalidacion.php` | La validación compartida intentaba registrar eventos en un formulario ausente en el alta principal. Se añadió una comprobación antes de acceder al formulario. |
+
+### Resultado
+
+Los 13 grupos de comprobaciones de Chromium finalizaron correctamente:
+
+- Catálogo: once combinaciones de filtros, incluidos género sin tipo y resultado vacío, limpieza, parámetros inválidos y obra inexistente.
+- Ficha pública: datos, póster cargado, reproducción del vídeo ficticio, enlaces y críticas aprobadas.
+- Alta editorial: creación de una evaluación con imagen y redirección correcta a subnoticias. La publicación 152 se relacionó con el catálogo.
+- Administración: altas y edición de película y serie; filtros actualizados, póster con prefijo `/ov1`, géneros, temporadas y noticias compartidas. Se comprobó rollback ante noticia inexistente y CSRF inválido.
+- Críticas: retorno tras login, valoración pendiente sin efecto público, rechazo de puntuación inválida y acceso administrativo de lector. Se comprobó versión antigua de moderación (409), aprobación de la versión revisada, rechazo y privacidad de la crítica propia.
+- Permisos: responsable parcial limitado a sus géneros, sesión anónima redirigida.
+- Comprobación visual: catálogo y ficha a ancho real de 390 px con CDP, sin desbordamiento horizontal.
+- No se capturaron errores JavaScript de página ni se observaron avisos PHP en el registro del servidor durante esta ejecución.
+- MySQL: obra 7 con géneros Comedia y Ficción, obra 8 con Comedia; ambas enlazan noticias 3 y 152. El usuario 2 tiene una única crítica de 9 aprobada en obra 7 y una única crítica de 7 rechazada en obra 8. La huella de todas las tablas originales se comparó antes y después y coincide.
+
+También pasaron `CrearPublicacionTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, las pruebas aisladas de `CatalogoObrasTest.php` y la comprobación de sintaxis de los PHP modificados. Resultados y capturas en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso7-integral/`. La ventana se dejó abierta en la ficha de la película nueva.
+
+El paso 7 queda cerrado. Las pruebas se circunscriben al catálogo nuevo y su conexión con el flujo de alta editorial. La comprobación de reproducción externa de YouTube, edición y subida de vídeos en subnoticias, restantes interacciones de noticias, borrados y la auditoría general de permisos se mantienen para el paso 8. La instalación habitual conserva su esquema anterior a las migraciones.
