@@ -35,6 +35,6 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Integración de altas: `python3 tests/ProbarAltas.py`.
 - Casos de uso del catálogo: `php tests/CatalogoObrasTest.php`; añadir el nombre de una base de pruebas del paso 6 para comprobar MySQL en solo lectura.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
-- Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio y ambas migraciones).
+- Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio, medios de muestra y ambas migraciones).
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.
 - Registrar resultados reales, incidencias y pasos pendientes en los documentos correspondientes.

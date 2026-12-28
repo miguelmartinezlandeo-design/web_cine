@@ -1,5 +1,5 @@
 <?php
-// >>> Caso de uso: consultar una ficha y sus géneros
+// >>> Caso de uso: consultar una ficha, sus géneros y publicaciones
 namespace App\Obras\Aplicacion;
 
 use App\Obras\Dominio\Obra;
@@ -12,7 +12,7 @@ final class ConsultarObra
     {
     }
 
-    /** @return array{obra: Obra, generos: array}|null */
+    /** @return array{obra: Obra, generos: array, publicaciones: array}|null */
     public function ejecutar(int $id): ?array
     {
         if ($id <= 0) {
@@ -26,6 +26,7 @@ final class ConsultarObra
         return [
             'obra' => $obra,
             'generos' => $this->repositorio->listarGeneros($id),
+            'publicaciones' => $this->repositorio->listarPublicaciones($id),
         ];
     }
 }

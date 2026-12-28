@@ -35,3 +35,22 @@
 .catalogo-datos h2 { font-size: 1.2rem; margin: 6px 0; }
 .catalogo-datos p { margin: 6px 0; }
 .catalogo-tipo { color: #555; font-size: .9rem; }
+
+/* >>> Ficha individual, con los estilos básicos del catálogo */
+.catalogo-obra h2 a, .ficha-obra a { color: #001f5b; }
+.ficha-volver { display: inline-block; margin-bottom: 16px; }
+.ficha-resumen { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 20px; }
+.ficha-poster { width: 100%; max-height: 320px; object-fit: contain; }
+.ficha-datos { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; margin: 0; }
+.ficha-datos dt { font-weight: bold; }
+.ficha-datos dd { margin: 0; overflow-wrap: anywhere; }
+.ficha-obra h1, .ficha-obra h2 { overflow-wrap: anywhere; }
+.ficha-trailer, .ficha-publicaciones { margin-top: 24px; }
+.ficha-trailer iframe, .ficha-trailer video { display: block; width: 100%; max-width: 720px; aspect-ratio: 16/9; border: 0; background: #111; }
+.ficha-publicaciones ul { list-style: none; padding: 0; }
+.ficha-publicaciones li { padding: 12px; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+.ficha-publicaciones p { margin: 5px 0; }
+@media (max-width: 580px) {
+    .ficha-resumen { grid-template-columns: 1fr; }
+    .ficha-poster { max-width: 210px; }
+}

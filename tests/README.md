@@ -70,3 +70,18 @@ php -d session.save_path=/tmp/cinefilo-web-0auwhbxh/sesiones -d session.name=OV1
 ```
 
 La cuenta y URL se guardan en `/tmp/cinefilo-web-0auwhbxh/acceso.json`. Las pruebas de Chromium y sus resultados están documentados en [AUDITORIA.md](../AUDITORIA.md).
+
+<!-- >>> Fase 7.3: fichas y medios de muestra -->
+## Fichas individuales en la copia actual
+
+La última web está en [Catálogo](http://localhost:55087/ov1/catalogo.php). Abrir [La última señal](http://localhost:55087/ov1/obra.php?id=1) para comprobar el póster, tráiler local ficticio y noticias relacionadas. [Vecinos imposibles](http://localhost:55087/ov1/obra.php?id=5) muestra datos de una serie y una publicación compartida con otra obra.
+
+`tests/recursos/` contiene un póster gráfico de muestra y un vídeo WebM original corto, sin audio. `python3 tests/PrepararWebPruebas.py` copia estos medios a la nueva web de pruebas y los asocia a la película ficticia. La reproducción y las publicaciones se verificaron en Chromium visible. Las pruebas del caso de uso y del adaptador también cubren los vínculos y la preparación de URLs de tráiler mediante `php tests/CatalogoObrasTest.php` y su variante con base aislada.
+
+Para reiniciar esta copia si existe su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-_kei688q/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:55087 -t /tmp/cinefilo-web-_kei688q
+```
+
+La URL y la cuenta ficticia están en `/tmp/cinefilo-web-_kei688q/acceso.json`.

@@ -107,7 +107,8 @@ try {
                     <?php endif; ?>
                     <div class="catalogo-datos">
                         <p class="catalogo-tipo"><?= $obra->tipo === TipoObra::SERIE ? 'Serie' : 'Película' ?><?php if ($obra->fechaEstreno): ?> · <?= escaparCatalogo(substr($obra->fechaEstreno, 0, 4)) ?><?php endif; ?></p>
-                        <h2><?= escaparCatalogo($obra->titulo) ?></h2>
+                        <!-- >>> Abrir la ficha individual de la obra -->
+                        <h2><a href="obra.php?id=<?= $obra->id ?>"><?= escaparCatalogo($obra->titulo) ?></a></h2>
                         <p><?= escaparCatalogo($obra->sinopsis) ?></p>
                     </div>
                 </article>

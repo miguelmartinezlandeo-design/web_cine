@@ -16,7 +16,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | 7.1 y 7.2 validadas, siguiente 7.3 |
+| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.3 validadas, siguiente 7.4 |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -53,10 +53,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Nueva [web de pruebas del catálogo](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. El preparador web ahora incluye las migraciones 001 y 002 y los datos ficticios del catálogo.
 - Chromium visible comprobó el acceso desde portada, diez combinaciones de filtros, recarga, limpieza y cinco entradas inválidas (HTTP 400). Las seis tablas originales verificadas durante la preparación conservaron datos y estructura. Capturas y alcance en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Fase 7.3
+## Resultado de la fase 7.3 — Fichas individuales
 
-1. Implementar la ficha individual de obra con sus géneros, datos, tráiler y publicaciones relacionadas; conectar las tarjetas con esa ficha.
-2. Fase 7.4: crear y editar obras desde administración. Fase 7.5: críticas, puntuaciones y moderación.
+- Nueva página `obra.php?id=...`, enlazada desde el catálogo. Muestra datos, géneros, póster, tráiler y publicaciones relacionadas. `ConsultarObra` recupera también los vínculos de `NoticiasObras` mediante su puerto y adaptador.
+- Web de pruebas actual: [ficha de La última señal](http://localhost:55087/ov1/obra.php?id=1), base `Noticias_pruebas_98c7df0cf810`. Póster y vídeo silencioso ficticios generados para la copia.
+- Chromium visible verificó ficha de película y serie, reproducción local, enlaces a noticias, ausencia de medios/publicaciones y errores HTTP 400/404. Pruebas del catálogo y MySQL correctas. Conversión de enlaces YouTube verificada sin reproducir contenido externo. Evidencias en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Fase 7.4
+
+1. Añadir casos de uso y adaptador para crear y editar obras, asignar géneros, asociar publicaciones y gestionar los datos de sus fichas desde administración.
+2. Fase 7.5: críticas, puntuaciones y moderación.
 3. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

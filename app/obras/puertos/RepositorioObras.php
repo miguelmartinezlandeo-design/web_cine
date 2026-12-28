@@ -13,4 +13,7 @@ interface RepositorioObras
 
     /** @return array<int, array{id: int, nombre: string}> */
     public function listarGeneros(?int $idObra = null): array;
+
+    /** @return array<int, array{id: int, titulo: string, resumen: ?string, tipo: ?string, fecha: string}> */
+    public function listarPublicaciones(int $idObra): array;
 }

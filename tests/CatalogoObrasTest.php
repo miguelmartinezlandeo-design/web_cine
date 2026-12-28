@@ -56,6 +56,11 @@ final class RepositorioObrasFalso implements RepositorioObras
         $this->llamadas++;
         return [];
     }
+    public function listarPublicaciones(int $idObra): array
+    {
+        $this->llamadas++;
+        return [];
+    }
 }
 
 $falso = new RepositorioObrasFalso();
@@ -69,6 +74,17 @@ rechazar(fn() => $consultar->ejecutar(-1), 'Rechaza un identificador de obra inv
 comprobar($falso->llamadas === 1, 'Los datos inválidos no llegan al repositorio');
 comprobar($consultar->ejecutar(99) === null, 'Una obra inexistente devuelve null');
 comprobar($falso->llamadas === 2, 'No consulta géneros de una obra inexistente');
+
+// >>> Comprobar la preparación de medios sin acceder a servicios externos.
+define('BASE_URL', '/ov1/');
+require_once __DIR__ . '/../app/vistas/medios_obra.php';
+comprobar(prepararTrailerObra('imagen/pruebas/trailer-prueba.webm') === ['tipo' => 'video', 'url' => '/ov1/imagen/pruebas/trailer-prueba.webm'], 'Tráiler local WebM');
+comprobar(prepararTrailerObra('https://www.youtube.com/watch?v=DEMO1234567') === ['tipo' => 'youtube', 'url' => 'https://www.youtube-nocookie.com/embed/DEMO1234567'], 'Conversión segura a iframe YouTube');
+comprobar(prepararTrailerObra('https://youtu.be/DEMO1234567') === ['tipo' => 'youtube', 'url' => 'https://www.youtube-nocookie.com/embed/DEMO1234567'], 'Enlace corto YouTube');
+comprobar(prepararTrailerObra('https://youtube.com.ejemplo.test/watch?v=DEMO1234567') === null, 'Rechaza un origen que imita YouTube');
+comprobar(prepararTrailerObra('javascript:alert(1)') === null, 'Rechaza protocolo no permitido');
+comprobar(prepararTrailerObra('imagen/../secreto.mp4') === null, 'Rechaza rutas locales fuera de imagen');
+comprobar(prepararTrailerObra(null) === null, 'Tráiler ausente');
 
 if (!isset($argv[1])) {
     echo "Pruebas de aplicación completadas. Indica una base de pruebas para comprobar MySQL.\n";
@@ -126,6 +142,17 @@ try {
     comprobar($ficha['obra']->tipo === 'serie' && $ficha['obra']->temporadas === 2, 'Ficha de serie con temporadas');
     comprobar($ficha['obra']->poster === null && $ficha['obra']->trailer === null, 'Conserva los medios opcionales sin valor');
     comprobar($consultar->ejecutar(999) === null, 'Obra inexistente en MySQL');
+    // >>> Publicaciones relacionadas sin mezclar obras ni noticias generales
+    $publicaciones = $consultar->ejecutar(1)['publicaciones'];
+    $ids = array_column($publicaciones, 'id');
+    sort($ids);
+    comprobar($ids === [1, 2], 'La película muestra solo sus dos publicaciones relacionadas');
+    $tipos = array_column($publicaciones, 'tipo');
+    sort($tipos);
+    comprobar($tipos === ['evaluacion', 'noticia'], 'Conserva el tipo editorial de cada publicación');
+    comprobar(array_column($consultar->ejecutar(2)['publicaciones'], 'id') === [3], 'Publicación vinculada a película');
+    comprobar(array_column($consultar->ejecutar(5)['publicaciones'], 'id') === [3], 'La misma publicación vinculada a una serie');
+    comprobar($consultar->ejecutar(4)['publicaciones'] === [], 'Serie sin publicaciones relacionadas devuelve lista vacía');
 } finally {
     $conn->rollback();
     $conn->close();

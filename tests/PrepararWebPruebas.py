@@ -23,6 +23,11 @@ def main():
     # Copiar código y recursos, excluyendo credenciales, datos y Git.
     shutil.copytree(pruebas.PROYECTO, sitio, ignore=shutil.ignore_patterns(
         '.git', 'database', 'tests', 'db_credentials*.php', '*.log', '__pycache__', '.codex', '.agents'))
+    # >>> Incorporar medios ficticios de la ficha solo en la copia web
+    recursos = sitio / 'imagen' / 'pruebas'
+    recursos.mkdir(parents=True, exist_ok=True)
+    for nombre in ['poster-prueba.png', 'trailer-prueba.webm']:
+        shutil.copyfile(pruebas.PROYECTO / 'tests' / 'recursos' / nombre, recursos / nombre)
     clave = secrets.token_urlsafe(15)
     pruebas.php(pruebas.CONEXION + '''
 $destino = $argv[2];
@@ -67,6 +72,8 @@ chmod($argv[3].'/php/db_credentials.php', 0600);
     imagen = imagenes[0].relative_to(sitio).as_posix()
     pruebas.php(pruebas.CONEXION + '''
 $c->select_db($argv[2]);
+// >>> Medios locales de ejemplo, no asociados a obras reales.
+$c->query("UPDATE Obras SET poster='imagen/pruebas/poster-prueba.png', trailer='imagen/pruebas/trailer-prueba.webm' WHERE Idobra=1");
 // >>> Asociar una imagen de muestra a las publicaciones del catálogo.
 $stmtFoto = $c->prepare('INSERT INTO FotosP (Idnoticia,Foton) VALUES (?,?)');
 foreach ([1, 2, 3, 4] as $id) {

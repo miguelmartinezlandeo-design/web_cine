@@ -71,6 +71,34 @@ final class MySqlRepositorioObras implements RepositorioObras
         return $generos;
     }
 
+    // >>> Publicaciones vinculadas a la ficha mediante NoticiasObras
+    public function listarPublicaciones(int $idObra): array
+    {
+        $consulta = $this->conexion->prepare(
+            'SELECT n.Idnoticia, n.Titulo, n.Descrititulo, n.tipo_contenido, n.Fecha
+             FROM Noticias n
+             JOIN NoticiasObras no ON n.Idnoticia = no.Idnoticia
+             WHERE no.Idobra = ?
+             ORDER BY n.Fecha DESC, n.Idnoticia DESC'
+        );
+        $consulta->bind_param('i', $idObra);
+        $consulta->execute();
+        $resultado = $consulta->get_result();
+        $publicaciones = [];
+        while ($fila = $resultado->fetch_assoc()) {
+            $publicaciones[] = [
+                'id' => (int) $fila['Idnoticia'],
+                'titulo' => $fila['Titulo'],
+                'resumen' => $fila['Descrititulo'],
+                'tipo' => $fila['tipo_contenido'],
+                'fecha' => $fila['Fecha'],
+            ];
+        }
+        $consulta->close();
+
+        return $publicaciones;
+    }
+
     // >>> Traducir las columnas de MySQL al modelo de dominio
     private function convertirObra(array $fila): Obra
     {

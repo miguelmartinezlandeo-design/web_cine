@@ -397,3 +397,18 @@ El preparador web incluye ambas migraciones y las muestras de `tests/datos_obras
 Se verificaron los identificadores exactos de las obras, el acceso desde portada, la selección retenida al recargar, la limpieza de filtros y cinco consultas inválidas (tipo editorial, género inexistente, arrays en parámetros y género negativo), todas con HTTP 400. No se capturaron errores JavaScript de página durante el recorrido. Los PHP pasaron la comprobación de sintaxis. El estado sin coincidencias está implementado, aunque las seis parejas existentes de tipo y género tienen resultados con estas muestras. Las fichas individuales y sus enlaces pertenecen a la fase 7.3. Los pósteres ficticios están vacíos y se muestran como «Sin póster».
 
 Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/catalogo-7.2/`. Chromium quedó abierto en Series de terror.
+
+<!-- >>> Fase 7.3: ficha individual y publicaciones relacionadas -->
+## Ficha pública de una obra
+
+`obra.php` recibe un identificador positivo, consulta `ConsultarObra` por medio del repositorio y presenta los datos disponibles de película o serie, géneros, póster, sinopsis, tráiler y publicaciones relacionadas. El título de cada tarjeta del catálogo enlaza a su ficha. Las publicaciones se obtienen mediante una consulta preparada de `NoticiasObras` y `Noticias`, y enlazan con el detalle editorial existente mediante los identificadores codificados. Los casos sin obra responden 404, los identificadores inválidos 400 y los errores MySQL 503.
+
+La aplicación amplía `ConsultarObra` y el contrato `RepositorioObras` con la lectura de publicaciones. `app/vistas/medios_obra.php` prepara archivos locales dentro de `imagen/`, URLs de vídeo HTTP(S) y enlaces a dominios conocidos de YouTube. Las URLs de YouTube válidas se convierten al reproductor de `youtube-nocookie.com`; las extensiones de vídeo admitidas para reproducción directa son MP4, WebM y OGG. Los datos se escapan para HTML. Los estilos añadidos se limitan a `.ficha-obra` y los enlaces de tarjetas del catálogo.
+
+### Resultado de verificación
+
+- `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73`: 36 comprobaciones correctas (14 aisladas y de medios, 22 MySQL de solo lectura). Se verificaron las publicaciones de cada obra, tipos editoriales, publicación compartida y lista vacía. Se comprobó la conversión de enlaces YouTube y el rechazo de protocolos/orígenes inválidos, sin reproducción de un vídeo externo.
+- Web aislada nueva: `http://localhost:55087/ov1/obra.php?id=1`, base `Noticias_pruebas_98c7df0cf810`. El preparador copió el póster y el WebM ficticios de `tests/recursos/` exclusivamente a la copia. Las seis tablas de la base original verificadas por el preparador permanecieron idénticas.
+- Chromium visible: ficha de película abierta desde el catálogo filtrado, dos géneros, duración, sinopsis, estreno, director y póster cargado; reproducción WebM con avance real del tiempo; dos publicaciones relacionadas y apertura del detalle editorial; ficha de serie con temporadas, duración por episodio y tráiler ausente; publicación compartida y aviso de lista vacía; HTTP 400 y 404 para entradas no válidas e inexistentes; retorno al catálogo.
+- Ningún error JavaScript de página capturado. Las capturas y resultados están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/ficha-7.3/`.
+- Pendiente para fases 7.4 y 7.5: gestión de obras y sus relaciones en administración, críticas, puntuación media y moderación. La reproducción externa de YouTube requiere un enlace real disponible, y queda sin verificación de reproducción en este recorrido.
