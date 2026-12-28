@@ -16,7 +16,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.3 validadas, siguiente 7.4 |
+| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.4 validadas, siguiente 7.5 |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -59,10 +59,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Web de pruebas actual: [ficha de La última señal](http://localhost:55087/ov1/obra.php?id=1), base `Noticias_pruebas_98c7df0cf810`. Póster y vídeo silencioso ficticios generados para la copia.
 - Chromium visible verificó ficha de película y serie, reproducción local, enlaces a noticias, ausencia de medios/publicaciones y errores HTTP 400/404. Pruebas del catálogo y MySQL correctas. Conversión de enlaces YouTube verificada sin reproducir contenido externo. Evidencias en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Fase 7.4
+## Resultado de la fase 7.4 — Administración del catálogo
 
-1. Añadir casos de uso y adaptador para crear y editar obras, asignar géneros, asociar publicaciones y gestionar los datos de sus fichas desde administración.
-2. Fase 7.5: críticas, puntuaciones y moderación.
+- `admin/obras.php` permite crear y editar películas/series, sus datos, rutas de medios, géneros y publicaciones relacionadas. Acceso desde ambos paneles. `GuardarObra`, `RepositorioGestionObras` y su adaptador aplican las reglas y guardan todo en una transacción.
+- Permisos: `Responsable` de todos los géneros anteriores y nuevos. CSRF por sesión, comprobación al guardar y rollback ante referencias inválidas. Las publicaciones existentes pueden vincularse sin editar sus datos.
+- Chromium visible verificó altas y ediciones de película y serie, fichas públicas, rollback, CSRF y accesos no autorizados. Prueba aislada del caso de uso: 11 comprobaciones correctas. Copia actual: [administración de obras](http://localhost:53349/ov1/admin/obras.php), base `Noticias_pruebas_1ae0859748aa`.
+
+## Siguiente acción — Fase 7.5
+
+1. Implementar críticas y valoraciones del público registrado mediante casos de uso, puerto y adaptador MySQL.
+2. Mostrar críticas aprobadas y puntuación media en las fichas, permitir actualizar una crítica por usuario y obra e incorporar moderación administrativa.
 3. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

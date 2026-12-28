@@ -13,6 +13,11 @@ INSERT INTO Categorias (Idcategoria, nombre, descripcion, Idcategoriap) VALUES
 INSERT INTO Visualizacion (Idcategoria, Idcategoria1, Idusuario) VALUES
     (1, 1, 1), (2, 2, 1), (3, 3, 1);
 
+-- >>> Permisos ficticios para probar la administración del catálogo
+INSERT INTO Privilegios (Idusuario, privilegio, Idcategoria) VALUES
+    (1, 'Responsable', 1), (1, 'Responsable', 2), (1, 'Responsable', 3),
+    (2, 'CrearNoticia', 1), (3, 'Responsable', 2);
+
 INSERT INTO Obras (Idobra, titulo, tipo, sinopsis, fecha_estreno, director, duracion, temporadas) VALUES
     (1, 'La última señal', 'pelicula', 'Una señal misteriosa llega desde una estación abandonada.', '2025-03-10', 'Dirección ficticia A', 98, NULL),
     (2, 'Risas de medianoche', 'pelicula', 'Una noche de aventuras y situaciones absurdas.', '2025-05-21', NULL, 105, NULL),

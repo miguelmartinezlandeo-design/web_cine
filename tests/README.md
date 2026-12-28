@@ -85,3 +85,16 @@ php -d session.save_path=/tmp/cinefilo-web-_kei688q/sesiones -d session.name=OV1
 ```
 
 La URL y la cuenta ficticia están en `/tmp/cinefilo-web-_kei688q/acceso.json`.
+
+<!-- >>> Fase 7.4: prueba del mantenimiento de obras -->
+## Administración del catálogo en la copia actual
+
+[Administrar películas y series](http://localhost:53349/ov1/admin/obras.php) en la base `Noticias_pruebas_1ae0859748aa`. Iniciar sesión con `pruebas` para administrar los tres géneros. Las cuentas `lector_ficticio` (solo CrearNoticia) y `ana_ficticia` (Responsable de Comedia) usan la misma contraseña ficticia de esta copia, guardada dentro de `/tmp/cinefilo-web-yd349dq_/acceso.json`.
+
+Las obras creadas durante la prueba están en [película ID 7](http://localhost:53349/ov1/obra.php?id=7) y [serie ID 8](http://localhost:53349/ov1/obra.php?id=8). Se comprobaron alta, edición, vínculos y permisos, incluida la reversión de datos si se envía una relación inexistente. Para probar reglas de negocio sin base de datos ejecutar `php tests/GestionObrasTest.php`.
+
+Para preparar una copia nueva con las cuentas ficticias, ejecutar `python3 tests/PrepararWebPruebas.py`. Para reiniciar la misma copia, si existe su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-yd349dq_/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:53349 -t /tmp/cinefilo-web-yd349dq_
+```

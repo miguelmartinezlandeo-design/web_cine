@@ -17,7 +17,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Definir puertos para las dependencias externas y sus adaptadores en infraestructura. Los módulos actuales están en `app/contenido/` y `app/obras/`.
 - Conservar las entradas web de usuario y administración y reutilizar las reglas comunes.
 - Mantener las rutas públicas y contratos existentes salvo que el cambio solicitado requiera modificarlos.
-- Usar consultas preparadas para los datos de entrada y comprobar la sesión y los permisos en cada endpoint de escritura.
+- Usar consultas preparadas, sesión, permisos y protección CSRF en las nuevas escrituras. Para administrar obras se exige `Responsable` de todos los géneros anteriores y nuevos; guardar datos y relaciones en una transacción.
 - Mantener el diseño actual durante las fases funcionales. Los ajustes de portada se limitan a `index.php` y `estilo/index-modern.css` bajo `.portada`, salvo petición expresa.
 
 ## Base de datos y seguridad
@@ -34,6 +34,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Prueba del caso de uso: `php tests/CrearPublicacionTest.php`.
 - Integración de altas: `python3 tests/ProbarAltas.py`.
 - Casos de uso del catálogo: `php tests/CatalogoObrasTest.php`; añadir el nombre de una base de pruebas del paso 6 para comprobar MySQL en solo lectura.
+- Gestión de obras: `php tests/GestionObrasTest.php`.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio, medios de muestra y ambas migraciones).
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.

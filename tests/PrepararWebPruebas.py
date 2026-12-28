@@ -57,6 +57,10 @@ $hash = password_hash($argv[4], PASSWORD_DEFAULT);
 $stmt = $c->prepare("UPDATE Usuarios SET Alias='pruebas', contrasena=? WHERE Idusuario=1");
 $stmt->bind_param('s', $hash);
 $stmt->execute();
+// >>> Cuentas ficticias para verificar permisos, con la misma clave de pruebas.
+$stmt = $c->prepare("UPDATE Usuarios SET contrasena=? WHERE Idusuario IN (2,3)");
+$stmt->bind_param('s', $hash);
+$stmt->execute();
 // Escribir credenciales únicamente en la copia temporal.
 $config = "<?php\\n// >>> Conexión exclusiva de la web de pruebas\\n";
 foreach (['servername'=>$servername,'username'=>$username,'password'=>$password,'database'=>$destino] as $nombre=>$valor) {

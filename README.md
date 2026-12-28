@@ -10,23 +10,23 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Inicio de sesión, registro por invitación y gestión de contenido.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
-El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. La gestión editorial del catálogo y las críticas llegarán en las siguientes fases. El diseño visual final forma parte de una fase posterior.
+El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Las críticas llegarán en la fase siguiente. El diseño visual final forma parte de una fase posterior.
 
 ## Tecnologías y arquitectura
 
-PHP 8.1 o superior con `mysqli`, MySQL, HTML, CSS y JavaScript. Se sirve localmente con Apache y puede probarse con el servidor integrado de PHP. No requiere un framework ni Composer.
+PHP 8.1 o superior con `mysqli` y `mbstring`, MySQL, HTML, CSS y JavaScript. Se sirve localmente con Apache y puede probarse con el servidor integrado de PHP. No requiere un framework ni Composer.
 
-Se está adoptando Clean Architecture de forma gradual. Se han separado los casos de uso de creación de publicaciones y de lectura del catálogo (listado, filtros, géneros y ficha), con puertos y adaptadores MySQL.
+Se está adoptando Clean Architecture de forma gradual. Se han separado los casos de uso de creación de publicaciones y del catálogo (listado, filtros, ficha, alta y edición), con puertos y adaptadores MySQL.
 
 ```text
 ov1/
 ├── app/
 │   ├── contenido/           # Creación de publicaciones por capas
-│   ├── obras/              # Lectura del catálogo por capas
+│   ├── obras/              # Catálogo y gestión de obras por capas
 │   ├── paginas/            # Páginas de la aplicación
 │   ├── procesar/           # Procesadores web
 │   └── vistas/             # Vistas compartidas
-├── admin/                  # Gestión editorial
+├── admin/                  # Gestión editorial y administración del catálogo
 ├── usuario/                # Cuenta, login y registro
 ├── php/                    # Configuración y utilidades
 ├── js/                     # Interacciones en navegador
@@ -40,7 +40,7 @@ La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros c
 
 ## Preparación local
 
-1. Disponer de Apache, PHP con la extensión `mysqli` y MySQL.
+1. Disponer de Apache, PHP con las extensiones `mysqli` y `mbstring` y MySQL.
 2. Servir este directorio como `/ov1` (por ejemplo, `/var/www/html/ov1`).
 3. Copiar la plantilla `php/db_credentials.example.php` a `php/db_credentials.php` y configurar la conexión local.
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
@@ -55,6 +55,7 @@ php tests/CrearPublicacionTest.php
 python3 tests/ProbarAltas.py
 php tests/ProbarModeloObras.php
 php tests/CatalogoObrasTest.php
+php tests/GestionObrasTest.php
 python3 tests/PrepararWebPruebas.py
 ```
 

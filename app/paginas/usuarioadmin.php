@@ -32,6 +32,9 @@ $query = mysqli_query($conn,$menu);
         <?php echo $_SESSION['nombre']." ".$_SESSION['apellido']; ?>
         </p>
 
+        <!-- >>> Acceso al mantenimiento de películas y series -->
+        <p><a href="<?= BASE_URL ?>admin/obras.php">Administrar películas y series</a></p>
+
                     <form method="post">
 
                             <h3>Mantenimiento</h3>

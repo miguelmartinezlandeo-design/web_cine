@@ -412,3 +412,26 @@ La aplicación amplía `ConsultarObra` y el contrato `RepositorioObras` con la l
 - Chromium visible: ficha de película abierta desde el catálogo filtrado, dos géneros, duración, sinopsis, estreno, director y póster cargado; reproducción WebM con avance real del tiempo; dos publicaciones relacionadas y apertura del detalle editorial; ficha de serie con temporadas, duración por episodio y tráiler ausente; publicación compartida y aviso de lista vacía; HTTP 400 y 404 para entradas no válidas e inexistentes; retorno al catálogo.
 - Ningún error JavaScript de página capturado. Las capturas y resultados están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/ficha-7.3/`.
 - Pendiente para fases 7.4 y 7.5: gestión de obras y sus relaciones en administración, críticas, puntuación media y moderación. La reproducción externa de YouTube requiere un enlace real disponible, y queda sin verificación de reproducción en este recorrido.
+
+<!-- >>> Fase 7.4: administración de películas y series -->
+## Gestión administrativa del catálogo
+
+`admin/obras.php` incorpora un formulario compartido de alta y edición, enlazado desde `usuario/usuarioadmin.php` y `app/paginas/usuarioadmin.php`. Permite configurar título, tipo, sinopsis, estreno, director, duración, temporadas, rutas/URLs de póster y tráiler, géneros y noticias relacionadas. Para póster y vídeo admite rutas o enlaces existentes; la subida de archivos desde ese formulario no se incorporó en esta fase. Se mantiene la cabecera y el estilo básico del portal.
+
+- `GuardarObra` valida los datos de negocio, límites, fecha, duración, temporadas, género obligatorio e identificadores, y deduplica selecciones.
+- `RepositorioGestionObras` y `MySqlRepositorioGestionObras` separan los permisos y las escrituras de la página web. Todas las operaciones de datos y los vínculos se guardan en una transacción. Se bloquean los permisos utilizados y la obra editada durante el guardado; los errores revierten los cambios. Las críticas y las publicaciones originales permanecen al reemplazar los vínculos.
+- Se exige sesión, token CSRF y el privilegio `Responsable` en todos los géneros actuales y seleccionados. Se puede relacionar cualquier publicación existente sin editarla. Los responsables parciales solo pueden editar obras cuyos géneros controlan. Una cuenta con solo `CrearNoticia` no administra el catálogo.
+- Muestras: usuario 1 responsable de los tres géneros, usuario 2 solo `CrearNoticia`, usuario 3 responsable únicamente de Comedia. La copia web asigna a estas cuentas una contraseña ficticia conocida por el entorno de pruebas.
+
+### Resultado en Chromium visible y MySQL
+
+Nueva copia `http://localhost:53349/ov1/admin/obras.php`, base `Noticias_pruebas_1ae0859748aa`, carpeta `/tmp/cinefilo-web-yd349dq_`. Se verificaron nueve recorridos: acceso anónimo redirigido, alta y edición de película, alta y edición de serie, rollback ante noticia inexistente, rechazo de CSRF inválido, bloqueo de una cuenta sin permiso Responsable y bloqueo de géneros ajenos para responsable parcial. No se capturaron errores JavaScript de página.
+
+| Obra ficticia | Estado final | Géneros | Noticias |
+| --- | --- | --- | --- |
+| 7 | Película administrativa editada, 92 min, sin temporadas | Comedia, Ficción | 2 |
+| 8 | Serie administrativa editada, 42 min, 3 temporadas | Comedia | 1, 3 |
+
+Se confirmó por consulta directa que quedaron 19 publicaciones y 6 críticas de muestra intactas en número. El preparador verificó que las seis tablas principales originales conservaron estructura y datos. `php tests/GestionObrasTest.php` pasó 11 comprobaciones aisladas, incluida validación previa a la escritura. Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/admin-obras-7.4/`.
+
+Queda la fase 7.5 de críticas y puntuaciones, y la revisión integral de permisos de otras funcionalidades existentes del paso 8.
