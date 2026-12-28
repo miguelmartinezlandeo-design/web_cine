@@ -14,14 +14,15 @@ El modelo MySQL del catálogo de películas y series, sus géneros, publicacione
 
 ## Tecnologías y arquitectura
 
-PHP con `mysqli`, MySQL, HTML, CSS y JavaScript. Se sirve localmente con Apache y puede probarse con el servidor integrado de PHP. No requiere un framework ni Composer.
+PHP 8.1 o superior con `mysqli`, MySQL, HTML, CSS y JavaScript. Se sirve localmente con Apache y puede probarse con el servidor integrado de PHP. No requiere un framework ni Composer.
 
-Se está adoptando Clean Architecture de forma gradual. El primer caso de uso separado es la creación de publicaciones.
+Se está adoptando Clean Architecture de forma gradual. Se han separado los casos de uso de creación de publicaciones y de lectura del catálogo (listado, filtros, géneros y ficha), con puertos y adaptadores MySQL.
 
 ```text
 ov1/
 ├── app/
-│   ├── contenido/           # Dominio, aplicación, puertos e infraestructura
+│   ├── contenido/           # Creación de publicaciones por capas
+│   ├── obras/              # Lectura del catálogo por capas
 │   ├── paginas/            # Páginas de la aplicación
 │   ├── procesar/           # Procesadores web
 │   └── vistas/             # Vistas compartidas
@@ -53,10 +54,11 @@ Las migraciones `001_add_tipo_contenido_to_noticias.sql` y `002_crear_obras_y_cr
 php tests/CrearPublicacionTest.php
 python3 tests/ProbarAltas.py
 php tests/ProbarModeloObras.php
+php tests/CatalogoObrasTest.php
 python3 tests/PrepararWebPruebas.py
 ```
 
-Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web abre un servidor PHP local e indica la URL y la cuenta de pruebas. Consultar la [guía de pruebas](tests/README.md).
+Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web abre un servidor PHP local e indica la URL y la cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
 
 ## Documentación y planificación
 

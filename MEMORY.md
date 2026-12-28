@@ -16,7 +16,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | Siguiente paso |
+| 7 | Implementación de las nuevas funcionalidades | 7.1 validada, siguiente 7.2 |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -42,12 +42,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Seis obras (tres películas y tres series), ocho relaciones de género, cuatro relaciones de publicaciones y seis críticas. Los filtros de tipo y género, claves foráneas, puntuaciones y promedio de aprobadas pasaron las pruebas.
 - Repetir con `php tests/ProbarModeloObras.php`. El resultado detallado está en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Paso 7
+## Resultado de la fase 7.1 — Arquitectura del catálogo
 
-1. Preparar los casos de uso del catálogo y sus puertos y adaptadores MySQL.
-2. Añadir a la web los filtros combinables de película/serie y género, fichas de obras y sus publicaciones relacionadas.
-3. Implementar la creación y edición del catálogo en administración y las críticas y puntuaciones del público registrado.
-4. Validar estos recorridos en una copia web con la migración aplicada y continuar con el paso 8.
+- Nuevo módulo `app/obras/` con entidad `Obra`, `TipoObra`, puerto `RepositorioObras`, casos `ListarObras`, `ListarGeneros`, `ConsultarObra` y adaptador `MySqlRepositorioObras`.
+- `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73` pasó 24 comprobaciones (7 aisladas, 17 con MySQL en modo lectura). Detalles en [AUDITORIA.md](AUDITORIA.md).
 
+## Siguiente acción — Fase 7.2
+
+1. Incorporar el catálogo y los filtros combinables película/serie y género a la web de pruebas reutilizando `ListarObras` y `ListarGeneros`.
+2. Fase 7.3: ficha individual y publicaciones relacionadas.
+3. Fase 7.4: crear y editar obras desde administración. Fase 7.5: críticas, puntuaciones y moderación.
+4. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

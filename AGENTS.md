@@ -14,7 +14,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 
 - Escribir código directo, sencillo y fácil de entender. Usar nombres claros y comentarios de sección `// >>> Título` o `<!-- >>> Título -->` en las zonas nuevas o modificadas.
 - Introducir Clean Architecture gradualmente, por caso de uso. Mantener el dominio y la aplicación independientes de MySQL, HTTP y las vistas.
-- Definir puertos para las dependencias externas y sus adaptadores en infraestructura. El módulo inicial está en `app/contenido/`.
+- Definir puertos para las dependencias externas y sus adaptadores en infraestructura. Los módulos actuales están en `app/contenido/` y `app/obras/`.
 - Conservar las entradas web de usuario y administración y reutilizar las reglas comunes.
 - Mantener las rutas públicas y contratos existentes salvo que el cambio solicitado requiera modificarlos.
 - Usar consultas preparadas para los datos de entrada y comprobar la sesión y los permisos en cada endpoint de escritura.
@@ -33,6 +33,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Revisar la sintaxis de PHP con `php -l archivo.php` y el diff con `git diff --check`.
 - Prueba del caso de uso: `php tests/CrearPublicacionTest.php`.
 - Integración de altas: `python3 tests/ProbarAltas.py`.
+- Casos de uso del catálogo: `php tests/CatalogoObrasTest.php`; añadir el nombre de una base de pruebas del paso 6 para comprobar MySQL en solo lectura.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py`.
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.

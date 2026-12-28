@@ -347,3 +347,27 @@ WHERE o.tipo = 'serie' AND oc.Idcategoriap = 1;
 ```
 
 Para la web se usarán parámetros preparados y los identificadores reales de sus categorías. Si se seleccionan varios géneros, se podrá usar `SELECT DISTINCT` para evitar repetir una obra.
+
+<!-- >>> Fase 7.1: arquitectura de lectura del catálogo -->
+## Módulo de obras y comprobación de sus casos de uso
+
+La fase 7.1 incorpora un módulo de lectura independiente de las páginas PHP existentes:
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `app/obras/dominio/Obra.php` | Datos de la ficha como entidad con propiedades de solo lectura |
+| `app/obras/dominio/TipoObra.php` | Valores válidos película y serie |
+| `app/obras/puertos/RepositorioObras.php` | Contrato del repositorio de consultas |
+| `app/obras/aplicacion/ListarObras.php` | Validar filtros y listar obras |
+| `app/obras/aplicacion/ListarGeneros.php` | Obtener las categorías disponibles |
+| `app/obras/aplicacion/ConsultarObra.php` | Consultar una ficha y sus géneros, o devolver null |
+| `app/obras/infraestructura/MySqlRepositorioObras.php` | Ejecutar consultas preparadas y convertir datos de MySQL al dominio |
+| `app/obras/cargar.php` | Cargar las clases sin Composer |
+
+Los filtros son opcionales e independientes. El caso de uso utiliza null para cualquier tipo o género. Los tipos editoriales (`noticia`, etc.) no son tipos de obra. Un identificador inválido se rechaza antes del acceso a la persistencia. El adaptador usa EXISTS para evitar obras repetidas y conserva los valores opcionales NULL. Las categorías proceden de `Categoriaprincipal` y se ordenan por nombre.
+
+### Resultado
+
+`php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73` finalizó correctamente. La prueba hizo siete comprobaciones con repositorio falso y diecisiete mediante el adaptador real: catálogo completo, tipo o género por separado, seis filtros combinados, resultados vacíos, géneros, ficha de película y serie, múltiples géneros, medios opcionales y obra inexistente. Se abrió directamente la base aislada con una transacción de solo lectura. Los PHP pasaron la revisión de sintaxis.
+
+La fase 7.2 conectará estos casos de uso a la interfaz. Las relaciones con publicaciones y las críticas de la ficha se implementarán en sus fases correspondientes.

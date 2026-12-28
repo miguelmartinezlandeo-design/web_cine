@@ -47,3 +47,13 @@ php tests/ProbarModeloObras.php
 ```
 
 Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta y 002, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
+
+<!-- >>> Fase 7.1: pruebas de los casos de uso y del adaptador -->
+## Prueba de arquitectura del catálogo
+
+```bash
+php tests/CatalogoObrasTest.php
+php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73
+```
+
+La primera orden usa un repositorio falso y comprueba la validación. La segunda añade pruebas reales de lectura en la base de muestras del paso 6. Si ya no existe esa base, ejecutar `php tests/ProbarModeloObras.php` y usar el nuevo nombre que imprime. El script valida que se seleccione una base aislada y usa una transacción de solo lectura. La fase 7.2 conectará las consultas al catálogo visible.
