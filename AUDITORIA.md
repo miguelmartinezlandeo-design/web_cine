@@ -569,3 +569,21 @@ También se subieron archivos OGG y OGV con códec Theora. Chromium devolvió `c
 `php tests/MediosSubnoticiaTest.php` pasó 17 comprobaciones. También pasaron la sintaxis PHP, las comprobaciones JavaScript con Node, las pruebas PHP existentes y el renderizado por CLI. La base aislada fue `Noticias_pruebas_d905f873a2d7`; el preparador confirmó que las seis tablas originales no cambiaron. Captura del aviso: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/aviso-incompatibilidad.png`; el resto de capturas está en el mismo directorio.
 
 La fase 8.3 queda verificada. El siguiente trabajo es la fase 8.4: comentarios, respuestas, reacciones, likes y restricciones. La compatibilidad OGG/OGV se conserva como limitación observada para la revisión integral de 8.6.
+
+<!-- >>> Fase 8.4: comentarios, respuestas, reacciones y likes -->
+## Verificación de interacciones de noticias
+
+`tests/VerificarInteracciones.py` ejecutó 38 comprobaciones HTTP y MySQL con cuatro workers sobre una copia aislada recién preparada: base `Noticias_pruebas_ca9974d099e9`, carpeta `/tmp/cinefilo-web-9xvqq3f1` y [portal local](http://localhost:46519/ov1/). Por instrucción del usuario, no se abrió Chromium visible en esta fase; la observación conjunta en navegador queda para 8.6.
+
+Se comprobaron comentarios y respuestas, campos y valores inválidos, CSRF, clientes con cookies distintas desde la misma IP, límite de tres comentarios, concurrencia de comentarios/votos/reacciones, permisos de administración y borrado con limpieza de sus relaciones. Se confirmó que las fechas de datos preexistentes permanecieron intactas. El preparador corroboró que las seis tablas originales no cambiaron.
+
+La protección anónima se basa en IP y cookie según las reglas vigentes. Una cookie distinta identifica otro navegador/almacenamiento, pero no prueba que sea otra persona ni bloquea acciones coordinadas desde clientes distintos. La prueba y sus datos ficticios no cambian esta limitación de producto.
+
+Para repetir con una copia nueva:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarInteracciones.py /tmp/cinefilo-web-<identificador>/acceso.json
+```
+
+La fase 8.4 queda verificada por HTTP y MySQL. Sigue la fase 8.5, revisión de seguridad y consistencia ante errores. La prueba conjunta en navegador corresponde a 8.6.

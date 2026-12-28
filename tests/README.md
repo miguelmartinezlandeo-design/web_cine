@@ -178,3 +178,15 @@ php -d session.save_path=/tmp/cinefilo-web-l54ug50f/sesiones -d session.name=OV1
 Ejecuta `php tests/MediosSubnoticiaTest.php` para comprobar los tipos de medio, las URL de YouTube, formatos de archivo y validaciones. Pasaron 17 comprobaciones. La verificación integrada en Chromium y MySQL aislado se documenta en [AUDITORIA.md](../AUDITORIA.md); la copia usada fue `Noticias_pruebas_d905f873a2d7`.
 
 En Chromium visible, el MP4 H.264 sintético se reprodujo. Los archivos OGG/OGV Theora se subieron y respondieron HTTP 200 como `video/ogg`, pero `canPlayType` quedó vacío; no se reprodujeron y se comprobó el enlace alternativo de descarga (HTTP 200). La revisión continúa con la fase 8.4; esta limitación se conserva para el recorrido integral de 8.6.
+
+<!-- >>> Fase 8.4: pruebas de interacciones por HTTP y MySQL -->
+## Interacciones de noticias — fase 8.4
+
+Reproduce las comprobaciones sobre una copia aislada nueva:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarInteracciones.py /tmp/cinefilo-web-<identificador>/acceso.json
+```
+
+La herramienta acepta solo la base de pruebas creada por el preparador y ejecuta 38 comprobaciones HTTP/MySQL con cuatro workers. Cubre comentarios, respuestas, validaciones, CSRF, cookies distintas desde una IP, límites, concurrencia, permisos, borrado y limpieza. Por instrucción del usuario, este recorrido no abre Chromium visible; la prueba conjunta en navegador está prevista para 8.6. Una cookie distinta no demuestra que haya una persona distinta ni impide abuso coordinado. Resultados y límites están en [AUDITORIA.md](../AUDITORIA.md).

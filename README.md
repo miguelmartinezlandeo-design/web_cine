@@ -68,6 +68,8 @@ La verificación conjunta del catálogo se puede repetir con `tests/VerificarPas
 
 Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.py` y las de mantenimiento editorial con `tests/VerificarMantenimiento.py` en copias web nuevas.
 
+La fase 8.4 se comprobó con 38 verificaciones HTTP y MySQL en cuatro workers usando `tests/VerificarInteracciones.py`; esta fase no abrió un navegador visible. El recorrido conjunto del portal en navegador queda para la fase 8.6. Consulta la [guía de pruebas](tests/README.md) para repetir las comprobaciones.
+
 ## Documentación y planificación
 
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.

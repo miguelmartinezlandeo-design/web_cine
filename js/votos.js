@@ -1,33 +1,27 @@
-import { post } from './api.js?v=2';
+import { post } from './api.js?v=3';
 
-export function initVotos(){
-
-    document.addEventListener("click", async function(e){
-
-        const boton = e.target.closest(".votos-form button");
-        if(!boton) return;
-
-        const data = await fetch('/ov1/app/procesar/votar.php',{
-            method:'POST',
-            headers:{
-                'Content-Type':'application/x-www-form-urlencoded'
-            },
-            body:`id=${boton.dataset.id}&tipo=${boton.dataset.tipo}`
-        }).then(res=>res.json());
-
-        if(data.status==='ok'){
-
-            document.getElementById('likes-count').innerText = data.likes;
-            document.getElementById('dislikes-count').innerText = data.dislikes;
-
-            document.querySelectorAll('.votos-form button')
-                .forEach(b=>b.disabled=true);
+// >>> Bloquear los botones durante la petición y comunicar el resultado.
+export function initVotos() {
+    document.addEventListener('click', async (event) => {
+        const boton = event.target.closest('.votos-form button');
+        if (!boton || boton.disabled) return;
+        const botones = document.querySelectorAll('.votos-form button');
+        botones.forEach(elemento => elemento.disabled = true);
+        let conservarBloqueo = false;
+        try {
+            const data = await post('/ov1/app/procesar/votar.php', { id: boton.dataset.id, tipo: boton.dataset.tipo });
+            if (data.status === 'ok') {
+                document.getElementById('likes-count').textContent = data.likes;
+                document.getElementById('dislikes-count').textContent = data.dislikes;
+                conservarBloqueo = true;
+            } else if (data.status === 'ya_voto') {
+                conservarBloqueo = true;
+                alert(data.msg || 'Ya has votado.');
+            } else alert(data.msg || 'No se pudo registrar el voto.');
+        } catch (error) {
+            alert('No se pudo registrar el voto. Inténtalo de nuevo.');
+        } finally {
+            if (!conservarBloqueo) botones.forEach(elemento => elemento.disabled = false);
         }
-
-        if(data.status==='ya_voto'){
-            alert("Ya has votado 😉");
-        }
-
     });
-
 }

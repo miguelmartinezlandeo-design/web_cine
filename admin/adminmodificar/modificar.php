@@ -18,6 +18,78 @@ $idUsuario = exigirSesionPortal();
 $categoria = (int) ($_GET['categoria'] ?? 0);
 $noticiaSeleccionada = (int) ($_GET['noticia'] ?? 0);
 exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+
+// >>> Eliminar comentarios y sus respuestas junto con todas sus reacciones
+function eliminarArbolComentarioEditorial(mysqli $conn, int $noticia, int $idComentario, int $usuario, string $accion): void
+{
+    $conn->begin_transaction();
+    try {
+        // >>> Bloquear y volver a validar la noticia antes de sus comentarios
+        $permiso = $conn->prepare("SELECT n.Idnoticia FROM Noticias n
+            JOIN Visualizacion v ON v.Idcategoria=n.Idcategoria
+            JOIN Categorias c ON c.Idcategoria=v.Idcategoria1
+            JOIN Privilegios p ON p.Idcategoria=c.Idcategoriap AND p.Idusuario=n.Idusuario
+            WHERE n.Idnoticia=? AND n.Idusuario=?
+              AND p.privilegio IN ('CrearNoticia','Responsable') FOR UPDATE");
+        if (!$permiso) throw new RuntimeException('No se pudo revisar el permiso editorial.');
+        $permiso->bind_param('ii', $noticia, $usuario);
+        if (!$permiso->execute() || !$permiso->get_result()->fetch_assoc()) {
+            throw new DomainException('El permiso editorial ya no está vigente.');
+        }
+        $permiso->close();
+
+        $consulta = $conn->prepare("SELECT c.id, c.parent_id, padre.id AS padre_id, padre.parent_id AS padre_parent_id
+            FROM comentarios_noticias c
+            LEFT JOIN comentarios_noticias padre ON padre.id=c.parent_id AND padre.Idnoticia=c.Idnoticia
+            WHERE c.id=? AND c.Idnoticia=? FOR UPDATE");
+        if (!$consulta) throw new RuntimeException('No se pudo revisar el comentario.');
+        $consulta->bind_param('ii', $idComentario, $noticia);
+        if (!$consulta->execute()) throw new RuntimeException('No se pudo revisar el comentario.');
+        $comentario = $consulta->get_result()->fetch_assoc();
+        $consulta->close();
+        if (!$comentario) throw new DomainException('El comentario no pertenece a esta noticia.');
+
+        $esRespuesta = $comentario['parent_id'] !== null;
+        if (($accion === 'eliminar_completo' && $esRespuesta) || ($accion === 'eliminar_respuesta' && !$esRespuesta)) {
+            throw new DomainException('El tipo de comentario no coincide con la acción.');
+        }
+        if ($esRespuesta && ($comentario['padre_id'] === null || $comentario['padre_parent_id'] !== null)) {
+            throw new DomainException('La respuesta no pertenece a un comentario principal válido.');
+        }
+
+        // >>> Reunir los descendientes para que ninguna respuesta quede huérfana
+        $ids = [(int) $comentario['id']];
+        for ($indice = 0; $indice < count($ids); $indice++) {
+            $hijos = $conn->prepare('SELECT id FROM comentarios_noticias WHERE parent_id=? AND Idnoticia=? FOR UPDATE');
+            if (!$hijos) throw new RuntimeException('No se pudieron revisar las respuestas.');
+            $hijos->bind_param('ii', $ids[$indice], $noticia);
+            if (!$hijos->execute()) throw new RuntimeException('No se pudieron revisar las respuestas.');
+            $filas = $hijos->get_result()->fetch_all(MYSQLI_ASSOC);
+            $hijos->close();
+            foreach ($filas as $fila) {
+                $idHijo = (int) $fila['id'];
+                if (!in_array($idHijo, $ids, true)) $ids[] = $idHijo;
+            }
+        }
+
+        $borrarReacciones = $conn->prepare('DELETE FROM reacciones_comentarios WHERE Idcomentario=?');
+        $borrarComentario = $conn->prepare('DELETE FROM comentarios_noticias WHERE id=? AND Idnoticia=?');
+        if (!$borrarReacciones || !$borrarComentario) throw new RuntimeException('No se pudieron preparar los borrados.');
+        foreach ($ids as $id) {
+            $borrarReacciones->bind_param('i', $id);
+            if (!$borrarReacciones->execute()) throw new RuntimeException('No se pudieron borrar las reacciones.');
+            $borrarComentario->bind_param('ii', $id, $noticia);
+            if (!$borrarComentario->execute()) throw new RuntimeException('No se pudo borrar el comentario.');
+        }
+        $borrarReacciones->close();
+        $borrarComentario->close();
+        $conn->commit();
+    } catch (Throwable $error) {
+        $conn->rollback();
+        throw $error;
+    }
+}
+
 if ($noticiaSeleccionada > 0) {
     exigirNoticiaEditable($conn, $idUsuario, $noticiaSeleccionada, $categoria);
 }
@@ -44,6 +116,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     exigirNoticiaEditable($conn, $idUsuario, $noticiaObjetivo, $categoria);
     $retornoEdicion = BASE_URL . 'admin/adminmodificar/modificar.php?categoria=' . $categoria . '&noticia=' . $noticiaObjetivo;
+    // >>> Borrado confirmado de comentario o respuesta, validando noticia y nivel
+    if (in_array($accion, ['eliminar_respuesta', 'eliminar_completo'], true)) {
+        try {
+            eliminarArbolComentarioEditorial($conn, $noticiaObjetivo, (int) ($_POST['idcom'] ?? 0), $idUsuario, $accion);
+            $_SESSION['mensaje'] = $accion === 'eliminar_completo'
+                ? 'Comentario y respuestas eliminados.' : 'Respuesta y sus respuestas eliminadas.';
+        } catch (Throwable $error) {
+            $_SESSION['mensaje_error'] = 'No se pudo eliminar el comentario. Recarga la página e inténtalo de nuevo.';
+            error_log($error->getMessage());
+        }
+        header('Location: ' . $retornoEdicion, true, 303);
+        exit;
+    }
 }
 /* 🔒 Seguridad: solo el dueño */
 $stmtNoticias = $conn->prepare("
@@ -114,103 +199,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($accion, ['actualizar_noti
     exit;
 }
 
-if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
-
-                                        $id = intval($_POST['idcom']);
-
-                                        /* 🔒 Verificar que el comentario pertenece a una noticia del usuario */
-                                        $stmt = $conn->prepare("
-                                            SELECT n.Idusuario FROM comentarios_noticias c
-                                            JOIN Noticias n ON n.Idnoticia = c.Idnoticia
-                                            WHERE c.id=?
-                                        ");
-                                        $stmt->bind_param("i", $id);
-                                        $stmt->execute();
-                                        $row = $stmt->get_result()->fetch_assoc();
-
-                                        if(!$row || $row['Idusuario'] != $_SESSION['id']){
-                                            header("Location: ".BASE_URL."index.php");
-                                            exit;
-                                        }
-
-                                        // eliminar reacciones
-                                        mysqli_query($conn,"
-                                            DELETE FROM reacciones_comentarios
-                                            WHERE Idcomentario='$id'
-                                        ");
-
-                                        // eliminar comentario
-                                        mysqli_query($conn,"
-                                            DELETE FROM comentarios_noticias
-                                            WHERE id='$id'
-                                        ");
-
-                                        $_SESSION['mensaje'] = "Respuesta eliminada 🗑";
-
-                                        header("Location: " . $retornoEdicion);
-                                        exit;
-                                    }
-//=========================================================================
-
-                                if(isset($_POST['accion']) && $_POST['accion']=='eliminar_completo'){
-
-                                    $id = intval($_POST['idcom']);
-
-                                    /* 🔒 Verificar que el comentario pertenece a una noticia del usuario */
-                                    $stmt = $conn->prepare("
-                                        SELECT n.Idusuario FROM comentarios_noticias c
-                                        JOIN Noticias n ON n.Idnoticia = c.Idnoticia
-                                        WHERE c.id=?
-                                    ");
-                                    $stmt->bind_param("i", $id);
-                                    $stmt->execute();
-                                    $row = $stmt->get_result()->fetch_assoc();
-
-                                    if(!$row || $row['Idusuario'] != $_SESSION['id']){
-                                        header("Location: ".BASE_URL."index.php");
-                                        exit;
-                                    }
-
-                                    // eliminar reacciones del comentario principal
-                                    mysqli_query($conn,"
-                                        DELETE FROM reacciones_comentarios
-                                        WHERE Idcomentario='$id'
-                                    ");
-
-                                    // obtener respuestas
-                                    $res = mysqli_query($conn,"
-                                        SELECT id FROM comentarios_noticias
-                                        WHERE parent_id='$id'
-                                    ");
-
-                                    while($r = mysqli_fetch_assoc($res)){
-
-                                        mysqli_query($conn,"
-                                            DELETE FROM reacciones_comentarios
-                                            WHERE Idcomentario='".$r['id']."'
-                                        ");
-                                    }
-
-                                    // eliminar respuestas
-                                    mysqli_query($conn,"
-                                        DELETE FROM comentarios_noticias
-                                        WHERE parent_id='$id'
-                                    ");
-
-                                    // eliminar comentario principal
-                                    mysqli_query($conn,"
-                                        DELETE FROM comentarios_noticias
-                                        WHERE id='$id'
-                                    ");
-
-                                    $_SESSION['mensaje'] = "Comentario completo eliminado 🗑";
-
-                                    header("Location: " . $retornoEdicion);
-                                    exit;
-                                }
-
-
-                                            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
                                             header("Cache-Control: post-check=0, pre-check=0", false);
                                             header("Pragma: no-cache");
 ?>
@@ -521,8 +510,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
 
                                         <div style="border:1px solid #ccc;padding:10px;margin:10px 0;">
 
-                                        <strong><?= $com['nombre'] ?></strong>
-                                        <p><?= $com['comentario'] ?></p>
+                                        <strong><?= htmlspecialchars($com['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
+                                        <p><?= nl2br(htmlspecialchars($com['comentario'] ?? '', ENT_QUOTES, 'UTF-8')) ?></p>
 
                                         <form method="POST" style="display:inline;">
                                             <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
@@ -544,8 +533,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
                                         ?>
                                                 <div style="margin-left:40px;border-left:3px solid #ddd;padding-left:10px;">
 
-                                                    <strong><?= $resp['nombre'] ?></strong>
-                                                    <p><?= $resp['comentario'] ?></p>
+                                                    <strong><?= htmlspecialchars($resp['nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
+                                                    <p><?= nl2br(htmlspecialchars($resp['comentario'] ?? '', ENT_QUOTES, 'UTF-8')) ?></p>
 
                                                     <form method="POST" style="display:inline;">
                                                         <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">

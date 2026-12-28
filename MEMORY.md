@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | 8.1, 8.2 y 8.3 verificadas, sigue 8.4 |
+| 8 | Verificación de flujos completos y permisos | 8.1 a 8.4 verificadas; sigue 8.5 |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -104,10 +104,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Base aislada `Noticias_pruebas_d905f873a2d7`, [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). El preparador confirmó que las seis tablas originales no cambiaron. Pasaron 17 comprobaciones en `php tests/MediosSubnoticiaTest.php`.
 - Captura del aviso: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/aviso-incompatibilidad.png`.
 
+## Resultado de la fase 8.4 — interacciones de noticias
+
+- `tests/VerificarInteracciones.py` pasó 38 comprobaciones HTTP y MySQL con cuatro workers sobre la copia `Noticias_pruebas_ca9974d099e9` (`/tmp/cinefilo-web-9xvqq3f1`, [portal de pruebas](http://localhost:46519/ov1/)). Por instrucción del usuario, esta fase no usó navegador visible; queda pendiente la prueba conjunta de navegador para 8.6.
+- Se verificaron comentarios y respuestas, validaciones y CSRF, clientes con cookies distintas desde la misma IP, límite de tres, concurrencia de comentarios/votos/reacciones, permisos y borrado con limpieza. Se conservaron las fechas preexistentes y el preparador confirmó que seis tablas originales no cambiaron.
+- Las restricciones anónimas combinan IP y cookie según el flujo existente; una cookie distinta no garantiza que sea una persona distinta ni evita abuso coordinado. Evidencias y cobertura en [AUDITORIA.md](AUDITORIA.md).
+
 ## Siguientes acciones
 
-1. Continuar con 8.4 (comentarios, respuestas, reacciones, likes y restricciones).
-2. En 8.5 revisar seguridad y consistencia ante errores; en 8.6 hacer el recorrido integral. Mantener OGG/OGV como limitación de reproducción en Chromium y comprobar en esa fase cualquier cambio del reproductor.
+1. Continuar con 8.5: revisar seguridad y consistencia ante errores.
+2. En 8.6 hacer el recorrido integral, incluyendo la prueba conjunta en navegador y la limitación OGG/OGV observada en Chromium.
 3. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

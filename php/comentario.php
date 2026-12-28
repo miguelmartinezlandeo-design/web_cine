@@ -24,7 +24,8 @@ function renderComentario($conn, $comentario){
 
         $respuestas = mysqli_query($conn,"
             SELECT * FROM comentarios_noticias
-            WHERE parent_id='".$comentario['id']."'
+            WHERE parent_id='".(int)$comentario['id']."'
+            AND Idnoticia='".(int)$comentario['Idnoticia']."'
             AND estado='aprobado'
             ORDER BY fecha ASC
         ");

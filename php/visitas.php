@@ -1,41 +1,37 @@
 <?php
-function controlarVisitas($conn,$id,$ip){
+// >>> Contar una visita por IP o cookie sin alterar la fecha de publicación.
+function controlarVisitas(mysqli $conn, int $id, string $ip, string $cookieId): int
+{
+    $conn->begin_transaction();
+    try {
+        $noticia = $conn->prepare('SELECT visitas FROM Noticias WHERE Idnoticia=? FOR UPDATE');
+        $noticia->bind_param('i', $id);
+        $noticia->execute();
+        $datos = $noticia->get_result()->fetch_assoc();
+        $noticia->close();
+        if (!$datos) throw new RuntimeException('Noticia no encontrada.');
 
-/* Crear cookie única si no existe */
-if(!isset($_COOKIE['usuario_unico'])){
-    $cookie_id = uniqid('user_', true);
-    setcookie('usuario_unico', $cookie_id, time() + (86400 * 30), "/"); // 30 días
-} else {
-    $cookie_id = $_COOKIE['usuario_unico'];
-}
-
-/* Verificar si ya visitó esta noticia */
-$check = mysqli_query($conn, "
-    SELECT id FROM visitas_noticias 
-    WHERE Idnoticia='$id' 
-    AND (ip='$ip' OR cookie_id='$cookie_id')
-");
-
-// Control visitas
-if(mysqli_num_rows($check) == 0){
-
-    mysqli_query($conn, "
-        INSERT INTO visitas_noticias (Idnoticia, ip, cookie_id)
-        VALUES ('$id','$ip','$cookie_id')
-    ");
-
-    mysqli_query($conn, "
-        UPDATE Noticias 
-        SET visitas = visitas + 1 
-        WHERE Idnoticia='$id'
-    ");
-}
-
-    /* DEVOLVER visitas actualizadas */
-    $result = mysqli_query($conn, "
-        SELECT visitas FROM Noticias 
-        WHERE Idnoticia='$id'
-    ");
-    $data = mysqli_fetch_assoc($result);
-    return $data['visitas'];
+        $consulta = $conn->prepare('SELECT id FROM visitas_noticias WHERE Idnoticia=? AND (ip=? OR cookie_id=?) LIMIT 1');
+        $consulta->bind_param('iss', $id, $ip, $cookieId);
+        $consulta->execute();
+        $existe = $consulta->get_result()->num_rows > 0;
+        $consulta->close();
+        $visitas = (int) $datos['visitas'];
+        if (!$existe) {
+            $insercion = $conn->prepare('INSERT INTO visitas_noticias (Idnoticia, ip, cookie_id) VALUES (?, ?, ?)');
+            $insercion->bind_param('iss', $id, $ip, $cookieId);
+            $insercion->execute();
+            $insercion->close();
+            $actualizar = $conn->prepare('UPDATE Noticias SET visitas=visitas+1, Fecha=Fecha WHERE Idnoticia=?');
+            $actualizar->bind_param('i', $id);
+            $actualizar->execute();
+            $actualizar->close();
+            $visitas++;
+        }
+        $conn->commit();
+        return $visitas;
+    } catch (Throwable $error) {
+        $conn->rollback();
+        throw $error;
+    }
 }

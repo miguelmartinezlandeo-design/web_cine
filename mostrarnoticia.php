@@ -5,6 +5,11 @@ require_once 'php/comentario.php';
 require_once 'php/media.php';
 require_once 'app/vistas/medios_obra.php';
 require_once 'php/visitas.php';
+require_once ROOT_PATH . 'php/interacciones_noticias.php';
+// >>> Sesión e identidad antes de enviar HTML o cookies.
+iniciarSesionPortal();
+$visitante = visitantePortal();
+$csrfInteracciones = tokenPortal();
 /* ===============================
    1. Obtener ID seguro
 ================================= */
@@ -28,12 +33,15 @@ if (!$noticia) {
     exit;
 }
 
+// >>> Registrar la visita antes de mostrar la noticia.
+$visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['cookie_id']);
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="csrf-interacciones" content="<?= htmlspecialchars($csrfInteracciones, ENT_QUOTES, 'UTF-8') ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?php echo htmlspecialchars($noticia['Titulo']); ?></title>
 <link href="estilo/estilo1.css" rel="stylesheet">
@@ -78,10 +86,6 @@ if($foto_p = mysqli_fetch_array($res_f)){
         <img src='".htmlspecialchars(urlMedioObra($foto_p['Foton']) ?? '', ENT_QUOTES, 'UTF-8')."' alt='Portada'>
           </div>";
 }
-
-$ip = $_SERVER['REMOTE_ADDR'];
-
-$visitas_actuales = controlarVisitas($conn,$id,$ip);
 
 echo "<div class='contador-visitas'>
 👁 ".$visitas_actuales." visitas
@@ -178,7 +182,8 @@ while($sub = mysqli_fetch_array($res_sub)){
 				require_once 'app/vistas/pie.php'; 
 				?>
 </div>
-<input type="text" id="id-noticia" value="<?= $id ?>">
+<!-- >>> Identificador interno usado por las respuestas. -->
+<input type="hidden" id="id-noticia" value="<?= $id ?>">
 <script type="module" src="js/core.js?v=<?= filemtime(ROOT_PATH.'js/core.js') ?>"></script>
 </body>
 </html>
