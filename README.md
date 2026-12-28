@@ -10,19 +10,20 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Inicio de sesión, registro por invitación y gestión de contenido.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
-El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Las críticas llegarán en la fase siguiente. El diseño visual final forma parte de una fase posterior.
+El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Los usuarios registrados pueden escribir y actualizar una crítica por obra; los responsables aprueban o rechazan las críticas y las fichas calculan el promedio público de las aprobadas. El diseño visual final forma parte de una fase posterior.
 
 ## Tecnologías y arquitectura
 
 PHP 8.1 o superior con `mysqli` y `mbstring`, MySQL, HTML, CSS y JavaScript. Se sirve localmente con Apache y puede probarse con el servidor integrado de PHP. No requiere un framework ni Composer.
 
-Se está adoptando Clean Architecture de forma gradual. Se han separado los casos de uso de creación de publicaciones y del catálogo (listado, filtros, ficha, alta y edición), con puertos y adaptadores MySQL.
+Se está adoptando Clean Architecture de forma gradual. Se han separado los casos de uso de creación de publicaciones y del catálogo (listado, filtros, ficha, alta y edición) y de las críticas (consulta, guardado y moderación), con puertos y adaptadores MySQL.
 
 ```text
 ov1/
 ├── app/
 │   ├── contenido/           # Creación de publicaciones por capas
 │   ├── obras/              # Catálogo y gestión de obras por capas
+│   ├── criticas/           # Valoraciones y moderación por capas
 │   ├── paginas/            # Páginas de la aplicación
 │   ├── procesar/           # Procesadores web
 │   └── vistas/             # Vistas compartidas
@@ -56,6 +57,7 @@ python3 tests/ProbarAltas.py
 php tests/ProbarModeloObras.php
 php tests/CatalogoObrasTest.php
 php tests/GestionObrasTest.php
+php tests/CriticasTest.php
 python3 tests/PrepararWebPruebas.py
 ```
 

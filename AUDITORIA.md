@@ -435,3 +435,27 @@ Nueva copia `http://localhost:53349/ov1/admin/obras.php`, base `Noticias_pruebas
 Se confirmó por consulta directa que quedaron 19 publicaciones y 6 críticas de muestra intactas en número. El preparador verificó que las seis tablas principales originales conservaron estructura y datos. `php tests/GestionObrasTest.php` pasó 11 comprobaciones aisladas, incluida validación previa a la escritura. Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/admin-obras-7.4/`.
 
 Queda la fase 7.5 de críticas y puntuaciones, y la revisión integral de permisos de otras funcionalidades existentes del paso 8.
+
+<!-- >>> Fase 7.5: críticas, puntuaciones y moderación -->
+## Valoraciones del público en las fichas
+
+`app/criticas/` incluye la entidad `Critica`, `EstadoCritica`, `RepositorioCriticas`, los casos `ConsultarCriticas`, `GuardarCritica`, `ModerarCritica` y el adaptador `MySqlRepositorioCriticas`. Se reutiliza la tabla `Criticas` de la migración 002. El caso de consulta calcula media y total exclusivamente a partir de las críticas aprobadas; si no existen, la media es NULL. Los visitantes ven solo las aprobadas y los autores registrados pueden consultar su propia crítica incluso si está pendiente o rechazada.
+
+`obra.php` incluye el promedio, las opiniones públicas y un formulario privado. `app/procesar/guardarcritica.php` exige sesión y token CSRF, obtiene el autor exclusivamente de la sesión y valida la puntuación 1–10 y los datos. El índice único permite actualizar de forma atómica la crítica del mismo usuario y obra; toda edición requiere nueva aprobación. Se limita el título a 150 caracteres y la opinión opcional a 2000 caracteres. Desde el login iniciado en la ficha se vuelve a esa obra.
+
+`admin/criticas.php` permite filtrar por estado y aprobar/rechazar. Se exige el privilegio Responsable de todos los géneros de la obra, con comprobación final dentro de una transacción. La moderación bloquea la obra y la crítica durante el guardado y compara una huella de la versión revisada para evitar aprobar una edición posterior del autor. Una versión antigua devuelve HTTP 409. Se permite rechazar una crítica antes aprobada y volver a aprobar una rechazada.
+
+### Resultado en Chromium visible
+
+Nueva copia `http://localhost:53013/ov1/obra.php?id=1`, base `Noticias_pruebas_a429ca357412`, carpeta `/tmp/cinefilo-web-47hg0cz9`. El preparador confirmó la huella intacta de las seis tablas principales originales durante la preparación.
+
+- Visitante anónimo: solo aprobadas, promedio 8,5 con dos valoraciones y obras sin aprobadas sin puntuación.
+- Login desde ficha: retorno correcto y recuperación de la crítica propia.
+- Editar la crítica de 8 a 10 la vuelve pendiente y la media pasa a 9; una edición posterior a 7 invalida una versión antigua del moderador (HTTP 409).
+- Aprobación por responsable: crítica de 7 publicada, promedio 8 con dos aprobadas.
+- Alta nueva de puntuación 6 en obra 2: pendiente, fuera del promedio. Responsable parcial de Comedia aprueba esa obra y la media es 6, y al rechazarla desaparece la nota pública. El autor sigue viendo su estado rechazado de forma privada.
+- Se bloquearon puntuación 11, CSRF inválido, moderación por lector y moderación de obra de géneros ajenos por responsable parcial. Visitante anónimo redirigido al login desde moderación.
+- Verificación MySQL: el usuario 2 conserva una sola crítica por obra, con puntuación 7 aprobada para obra 1 y puntuación 6 rechazada para obra 2. La media aprobada para obra 1 es 8, con dos críticas.
+- Sin errores JavaScript de página durante el recorrido. `php tests/CriticasTest.php` pasó 13 comprobaciones aisladas. Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/criticas-7.5/`.
+
+La moderación de críticas se limita al catálogo. Los comentarios y likes de las noticias mantienen sus flujos propios. La siguiente fase 7.6 revisará la integración de los nuevos módulos.

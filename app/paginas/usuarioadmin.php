@@ -34,6 +34,8 @@ $query = mysqli_query($conn,$menu);
 
         <!-- >>> Acceso al mantenimiento de películas y series -->
         <p><a href="<?= BASE_URL ?>admin/obras.php">Administrar películas y series</a></p>
+        <!-- >>> Acceso a la moderación de críticas -->
+        <p><a href="<?= BASE_URL ?>admin/criticas.php">Moderar críticas del público</a></p>
 
                     <form method="post">
 

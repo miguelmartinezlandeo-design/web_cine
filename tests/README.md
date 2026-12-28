@@ -98,3 +98,19 @@ Para preparar una copia nueva con las cuentas ficticias, ejecutar `python3 tests
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-yd349dq_/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:53349 -t /tmp/cinefilo-web-yd349dq_
 ```
+
+<!-- >>> Fase 7.5: prueba de críticas y moderación -->
+## Críticas y valoración pública
+
+Última copia: [ficha de La última señal](http://localhost:53013/ov1/obra.php?id=1) y [panel de moderación](http://localhost:53013/ov1/admin/criticas.php), base `Noticias_pruebas_a429ca357412`.
+
+- `lector_ficticio` puede crear o actualizar su crítica y ver su estado; no puede moderar.
+- `pruebas` puede moderar obras de los tres géneros y `ana_ficticia` únicamente las que controla por su permiso de Comedia. La contraseña ficticia común está en `/tmp/cinefilo-web-47hg0cz9/acceso.json`.
+- Tras las pruebas, la obra 1 tiene una media aprobada de 8 con dos valoraciones, y la obra 2 una crítica rechazada que solo ve su autor. Para iniciar otra copia con muestras originales ejecutar `python3 tests/PrepararWebPruebas.py`.
+- Ejecutar `php tests/CriticasTest.php` para comprobar los casos de uso sin MySQL. El recorrido visible está registrado en [AUDITORIA.md](../AUDITORIA.md).
+
+Para reiniciar la misma copia si existe su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-47hg0cz9/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:53013 -t /tmp/cinefilo-web-47hg0cz9
+```

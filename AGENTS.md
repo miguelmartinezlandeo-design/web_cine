@@ -14,7 +14,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 
 - Escribir código directo, sencillo y fácil de entender. Usar nombres claros y comentarios de sección `// >>> Título` o `<!-- >>> Título -->` en las zonas nuevas o modificadas.
 - Introducir Clean Architecture gradualmente, por caso de uso. Mantener el dominio y la aplicación independientes de MySQL, HTTP y las vistas.
-- Definir puertos para las dependencias externas y sus adaptadores en infraestructura. Los módulos actuales están en `app/contenido/` y `app/obras/`.
+- Definir puertos para las dependencias externas y sus adaptadores en infraestructura. Los módulos actuales están en `app/contenido/`, `app/obras/` y `app/criticas/`.
 - Conservar las entradas web de usuario y administración y reutilizar las reglas comunes.
 - Mantener las rutas públicas y contratos existentes salvo que el cambio solicitado requiera modificarlos.
 - Usar consultas preparadas, sesión, permisos y protección CSRF en las nuevas escrituras. Para administrar obras se exige `Responsable` de todos los géneros anteriores y nuevos; guardar datos y relaciones en una transacción.
@@ -24,6 +24,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 
 - Mantener `Visualizacion` como relación entre usuario y categoría. El tipo de publicación se guarda en `Noticias.tipo_contenido`.
 - Distinguir `Obras.tipo` (película o serie), los géneros en `ObrasCategorias` y el tipo editorial en `Noticias.tipo_contenido`. Una crítica por usuario y obra, con puntuación del 1 al 10.
+- Una crítica nueva o editada queda pendiente. Solo las aprobadas forman el promedio público. Moderar requiere Responsable de todos los géneros de la obra y la versión de crítica revisada.
 - Versionar las migraciones SQL en `database/migrations/` y aplicar primero los cambios en una base aislada.
 - Requerir autorización explícita y acceso adecuado para migrar o escribir en la base habitual.
 - Guardar las credenciales locales fuera de Git. Excluir sesiones, datos privados, volcados reales y archivos temporales.
@@ -35,6 +36,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Integración de altas: `python3 tests/ProbarAltas.py`.
 - Casos de uso del catálogo: `php tests/CatalogoObrasTest.php`; añadir el nombre de una base de pruebas del paso 6 para comprobar MySQL en solo lectura.
 - Gestión de obras: `php tests/GestionObrasTest.php`.
+- Críticas y moderación: `php tests/CriticasTest.php`.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio, medios de muestra y ambas migraciones).
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.

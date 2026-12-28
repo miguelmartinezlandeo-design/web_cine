@@ -6,6 +6,9 @@ require_once '../php/config.php';
 
 $error="";
 
+// >>> Volver a una ficha concreta cuando el login se inició desde sus críticas
+$obraDestino = is_string($_GET['obra'] ?? null) ? filter_var($_GET['obra'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]) : false;
+
 $conn = mysqli_connect($servername, $username, $password, $database);
 
 if($_SERVER["REQUEST_METHOD"]==="POST"){
@@ -31,7 +34,11 @@ if($_SERVER["REQUEST_METHOD"]==="POST"){
                                                     $_SESSION['apellido'] = $fila['Apellidos'];
 
                                 
-                                  header("Location: usuarioadmin.php");
+                                  if ($obraDestino !== false) {
+                                      header("Location: " . BASE_URL . "obra.php?id=" . $obraDestino . "#criticas");
+                                  } else {
+                                      header("Location: usuarioadmin.php");
+                                  }
                                 exit;
 
                             }else{

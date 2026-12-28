@@ -65,3 +65,13 @@
 .admin-obra-opcion { display: block; padding: 6px; overflow-wrap: anywhere; }
 .admin-obra-publicaciones { max-height: 250px; overflow-y: auto; }
 .admin-obra-form button { padding: 10px 16px; background: #001f5b; color: white; border: 0; border-radius: 6px; cursor: pointer; justify-self: start; font: inherit; }
+
+/* >>> Puntuaciones, formulario de críticas y moderación del catálogo */
+.ficha-puntuacion { margin: 16px 0; color: #001f5b; }
+.ficha-criticas { margin-top: 24px; }
+.critica-publica { margin: 12px 0; padding: 12px; border: 1px solid #ddd; border-radius: 6px; overflow-wrap: anywhere; }
+.critica-publica h4, .critica-publica h2 { margin: 6px 0; }
+.critica-publica p { margin: 6px 0; }
+.moderacion-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.moderacion-acciones button { padding: 8px 14px; border: 1px solid #001f5b; border-radius: 6px; color: #001f5b; background: white; font: inherit; cursor: pointer; }
+.moderacion-acciones button:disabled { opacity: .5; cursor: default; }

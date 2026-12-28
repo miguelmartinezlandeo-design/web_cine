@@ -16,7 +16,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.4 validadas, siguiente 7.5 |
+| 7 | Implementación de las nuevas funcionalidades | 7.1 a 7.5 validadas, siguiente 7.6 |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -65,10 +65,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Permisos: `Responsable` de todos los géneros anteriores y nuevos. CSRF por sesión, comprobación al guardar y rollback ante referencias inválidas. Las publicaciones existentes pueden vincularse sin editar sus datos.
 - Chromium visible verificó altas y ediciones de película y serie, fichas públicas, rollback, CSRF y accesos no autorizados. Prueba aislada del caso de uso: 11 comprobaciones correctas. Copia actual: [administración de obras](http://localhost:53349/ov1/admin/obras.php), base `Noticias_pruebas_1ae0859748aa`.
 
-## Siguiente acción — Fase 7.5
+## Resultado de la fase 7.5 — Críticas, valoración y moderación
 
-1. Implementar críticas y valoraciones del público registrado mediante casos de uso, puerto y adaptador MySQL.
-2. Mostrar críticas aprobadas y puntuación media en las fichas, permitir actualizar una crítica por usuario y obra e incorporar moderación administrativa.
-3. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
+- Módulo `app/criticas/` con entidad, estados, casos de consulta/guardado/moderación, puerto y adaptador MySQL. Las fichas muestran críticas aprobadas y su promedio. El usuario registrado puede crear/actualizar una única crítica de 1 a 10 por obra; se guarda como pendiente.
+- `admin/criticas.php` ofrece aprobación/rechazo con filtro de estado y permiso Responsable de todos los géneros de la obra. CSRF, permisos y comprobación de versión antes de moderar.
+- 13 comprobaciones aisladas y 11 recorridos de Chromium visible correctos. MySQL confirmó una única crítica editada de 7/10 aprobada y una nueva de 6/10 rechazada; la obra 1 obtuvo 8/10 con dos aprobadas. Copia actual: [ficha de pruebas](http://localhost:53013/ov1/obra.php?id=1), base `Noticias_pruebas_a429ca357412`. Detalles en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Fase 7.6
+
+1. Verificar de forma integrada el catálogo, fichas, administración de obras y críticas con los roles y datos de prueba.
+2. Documentar las incidencias y cerrar el paso 7 antes de la verificación integral del paso 8.
+3. Continuar con el diseño final del paso 9 cuando se valide la funcionalidad.
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.
