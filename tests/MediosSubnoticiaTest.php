@@ -53,6 +53,9 @@ foreach (['mp4', 'webm', 'ogg', 'ogv'] as $extension) {
     comprobar(str_contains($html, '<video controls') && str_contains($html, 'src="/ov1/' . $ruta . '"'), 'Vídeo local: ' . $extension);
 }
 
+$html = htmlMedio('imagen/fotoserieypelis/clip.ogv?dato=1&b=2');
+comprobar(str_contains($html, 'role="status" hidden') && str_contains($html, 'href="/ov1/imagen/fotoserieypelis/clip.ogv?dato=1&amp;b=2" download'), 'Alternativa de descarga segura ante un error de reproducción');
+
 $html = htmlMedio('https://ejemplo.test/imagen.png?a=1&b=2', 'Foto "de prueba"');
 comprobar(str_contains($html, '<img src="https://ejemplo.test/imagen.png?a=1&amp;b=2"'), 'Imagen con URL absoluta escapada');
 comprobar(str_contains($html, 'alt="Foto &quot;de prueba&quot;"'), 'Escapar la descripción multimedia');

@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | 8.1 y 8.2 verificadas, siguiente 8.3 |
+| 8 | Verificación de flujos completos y permisos | 8.1, 8.2 y 8.3 verificadas, sigue 8.4 |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -99,13 +99,15 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Pasaron la sintaxis PHP, comprobaciones JavaScript con Node, pruebas PHP existentes y la comprobación de renderizado por CLI.
 - Chromium visible comprobó alta de imagen PNG y vídeo WebM desde administración, y YouTube desde la segunda ruta. Imagen cargada y WebM reproducido con avance de `currentTime`; el iframe usa `youtube-nocookie` y el ID esperado, sin reproducir YouTube externo.
 - Se rechazaron URL inválida y archivo falso con extensión WebM. Se comprobó edición de imagen a vídeo, borrado desde el editor, limpieza del archivo y persistencia de relaciones en MySQL. No se capturaron errores JavaScript.
-- Base aislada `Noticias_pruebas_d905f873a2d7`, [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). El preparador confirmó que las seis tablas originales no cambiaron. Pasaron 16 comprobaciones en `php tests/MediosSubnoticiaTest.php`.
-- MP4 y OGG no se reprodujeron en este recorrido. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/`.
+- MP4 sintético H.264 se subió, persistió y reprodujo en Chromium visible. El aviso de incompatibilidad quedó oculto durante la reproducción.
+- OGG y OGV Theora se subieron, pero Chromium informó tipo no reproducible y no los reprodujo. El servidor respondió HTTP 200 con `video/ogg`; el enlace de descarga alternativo también respondió HTTP 200 para ambos.
+- Base aislada `Noticias_pruebas_d905f873a2d7`, [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). El preparador confirmó que las seis tablas originales no cambiaron. Pasaron 17 comprobaciones en `php tests/MediosSubnoticiaTest.php`.
+- Captura del aviso: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/aviso-incompatibilidad.png`.
 
 ## Siguientes acciones
 
-1. En fase 8.6, cubrir los formatos MP4 y OGG, que no se reprodujeron en esta fase, y repetir el recorrido integrado si hay cambios en medios.
-2. Continuar con 8.4 (comentarios, respuestas, reacciones, likes y restricciones), después 8.5 (seguridad y consistencia ante errores) y 8.6 (recorrido integral del paso 8).
+1. Continuar con 8.4 (comentarios, respuestas, reacciones, likes y restricciones).
+2. En 8.5 revisar seguridad y consistencia ante errores; en 8.6 hacer el recorrido integral. Mantener OGG/OGV como limitación de reproducción en Chromium y comprobar en esa fase cualquier cambio del reproductor.
 3. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

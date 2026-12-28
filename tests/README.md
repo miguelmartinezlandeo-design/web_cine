@@ -175,4 +175,6 @@ php -d session.save_path=/tmp/cinefilo-web-l54ug50f/sesiones -d session.name=OV1
 <!-- >>> Pruebas unitarias de medios de subnoticias -->
 ## Medios de subnoticias — fase 8.3
 
-Ejecuta `php tests/MediosSubnoticiaTest.php` para comprobar los tipos de medio, las URL de YouTube, formatos de archivo y validaciones. Pasaron 16 comprobaciones. La verificación integrada en Chromium y MySQL aislado se documenta en [AUDITORIA.md](../AUDITORIA.md); la copia usada fue `Noticias_pruebas_d905f873a2d7`.
+Ejecuta `php tests/MediosSubnoticiaTest.php` para comprobar los tipos de medio, las URL de YouTube, formatos de archivo y validaciones. Pasaron 17 comprobaciones. La verificación integrada en Chromium y MySQL aislado se documenta en [AUDITORIA.md](../AUDITORIA.md); la copia usada fue `Noticias_pruebas_d905f873a2d7`.
+
+En Chromium visible, el MP4 H.264 sintético se reprodujo. Los archivos OGG/OGV Theora se subieron y respondieron HTTP 200 como `video/ogg`, pero `canPlayType` quedó vacío; no se reprodujeron y se comprobó el enlace alternativo de descarga (HTTP 200). La revisión continúa con la fase 8.4; esta limitación se conserva para el recorrido integral de 8.6.

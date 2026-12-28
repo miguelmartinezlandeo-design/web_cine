@@ -14,8 +14,13 @@ function renderMedia(?string $item, string $descripcion = ''): void
                 . 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
                 . 'referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe></div>';
         } else {
-            echo '<div class="video-responsive"><video controls playsinline preload="metadata" aria-label="' . $titulo . '">'
-                . '<source src="' . $url . '">Tu navegador no puede reproducir este vídeo.</video></div>';
+            // >>> Mostrar una alternativa si el navegador no reconoce el códec o falla la carga.
+            $mostrarError = "this.closest('.video-responsive').querySelector('.video-error').hidden = false";
+            echo '<div class="video-responsive"><video controls playsinline preload="metadata" aria-label="' . $titulo . '" '
+                . 'onerror="' . $mostrarError . '"><source src="' . $url . '" onerror="' . $mostrarError . '">'
+                . 'Tu navegador no puede reproducir este vídeo.</video>'
+                . '<p class="video-error" role="status" hidden>Este navegador no ha podido reproducir el vídeo. '
+                . '<a href="' . $url . '" download>Descargar vídeo</a></p></div>';
         }
         return;
     }

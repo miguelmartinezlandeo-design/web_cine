@@ -549,7 +549,7 @@ Nueva copia `http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categ
 
 La noticia ficticia 152 se eliminó exclusivamente en la copia. Se comprobaron también los registros de Notas, Comentarios, votos, visitas, reacciones y vínculos con Obras. La comprobación de limpieza final confirmó que una URL externa no elimina un archivo local y que un archivo local sin referencias sí se retira. No se capturaron errores JavaScript ni avisos PHP durante el recorrido; el registro contiene únicamente el fallo de MySQL simulado de forma intencional. Las pruebas PHP aisladas anteriores continúan pasando. El preparador corroboró que las seis tablas principales originales conservaron estructura y datos.
 
-Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/editorial-8.2/`. Prueba reproducible: `tests/VerificarMantenimiento.py`. Se comprobó la ordenación mediante botones; el arrastre dependiente de la biblioteca no se probó en este recorrido. La ampliación de formatos de vídeo, el renderizado de vídeos externos y sus pruebas se mantienen para 8.3.
+Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/editorial-8.2/`. Prueba reproducible: `tests/VerificarMantenimiento.py`. Se comprobó la ordenación mediante botones; el arrastre dependiente de la biblioteca no se probó en este recorrido. La ampliación y verificación de medios de subnoticias se documenta en la fase 8.3.
 
 <!-- >>> Fase 8.3: medios de subnoticias y verificación integrada -->
 ## Medios de subnoticias
@@ -562,6 +562,10 @@ La copia aislada `Noticias_pruebas_d905f873a2d7` se abrió en Chromium visible e
 
 Se rechazaron una URL inválida y un archivo falso con extensión WebM. La edición de imagen a vídeo quedó guardada; el borrado desde el editor quitó la relación y limpió el archivo. Las consultas a MySQL confirmaron las altas, edición y borrado. No se capturaron errores JavaScript. El preparador confirmó que las seis tablas originales no cambiaron.
 
-`php tests/MediosSubnoticiaTest.php` pasó 16 comprobaciones. También habían pasado la sintaxis PHP, las comprobaciones JavaScript con Node, las pruebas PHP existentes y el renderizado por CLI. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/`.
+Se añadió una comprobación con MP4 H.264 sintético: el archivo se subió, se guardó en la base aislada y se reprodujo en Chromium visible. El aviso de incompatibilidad permaneció oculto mientras el MP4 podía reproducirse.
 
-No se reprodujeron MP4 ni OGG en este recorrido. Queda pendiente comprobar esos formatos en una futura verificación integral y registrar el resultado antes de cerrar el paso 8.
+También se subieron archivos OGG y OGV con códec Theora. Chromium devolvió `canPlayType` vacío y no reprodujo estos archivos. El servidor sí respondió HTTP 200 con tipo `video/ogg`; el enlace de descarga alternativo respondió HTTP 200 para ambos. La interfaz ofrece esa descarga cuando el navegador no puede reproducir el archivo. Esto deja documentada una limitación del soporte de reproducción en el navegador; no se atribuye el fallo a una subida o respuesta HTTP incorrecta.
+
+`php tests/MediosSubnoticiaTest.php` pasó 17 comprobaciones. También pasaron la sintaxis PHP, las comprobaciones JavaScript con Node, las pruebas PHP existentes y el renderizado por CLI. La base aislada fue `Noticias_pruebas_d905f873a2d7`; el preparador confirmó que las seis tablas originales no cambiaron. Captura del aviso: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/aviso-incompatibilidad.png`; el resto de capturas está en el mismo directorio.
+
+La fase 8.3 queda verificada. El siguiente trabajo es la fase 8.4: comentarios, respuestas, reacciones, likes y restricciones. La compatibilidad OGG/OGV se conserva como limitación observada para la revisión integral de 8.6.
