@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | Siguiente paso |
+| 8 | Verificación de flujos completos y permisos | 8.1 verificada, siguiente 8.2 |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -78,10 +78,18 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - MySQL confirmó las relaciones y valoraciones de las obras ficticias 7 y 8. Huella de todas las tablas originales idéntica antes y después. Copia actual: [ficha de pruebas](http://localhost:57191/ov1/obra.php?id=7), base `Noticias_pruebas_f33ff36fa69d`.
 - Prueba integrada reproducible en `tests/VerificarPaso7.py`; evidencias y alcance en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Paso 8
+## Resultado de la fase 8.1 — Usuarios, sesiones y permisos
 
-1. Revisar de extremo a extremo los roles, permisos y flujos completos de las funcionalidades existentes y nuevas, incluidos los pendientes del paso 2.
-2. Retomar edición y carga de vídeos en subnoticias, comentarios/votos y sus límites, reacciones, borrados y comprobaciones de seguridad. La reproducción externa de YouTube aún requiere verificación.
-3. Validar en el entorno de pruebas las incidencias corregidas y cerrar el paso 8. Después abordar el diseño final (paso 9).
+- Autenticación común en `php/acceso.php`, panel común en `app/vistas/panel_usuario.php`, cookies HttpOnly/SameSite, regeneración de sesión al autenticar y cierre con eliminación de cookie. Registro con invitación activa, alias no duplicado y sin asignación automática de permisos.
+- Escritura editorial requiere `CrearNoticia` o `Responsable` y asignación de categoría para el alta. Editar, ordenar o borrar exige autoría y permiso vigente. Las nuevas escrituras protegidas usan CSRF. Solo responsables gestionan invitaciones.
+- Chromium visible: 11 grupos correctos, incluidos login de ambas rutas, cierre de sesión, registro, roles, altas autorizadas e intentos de acceso ajeno. Las seis altas HTTP anteriores también pasaron. Base de pruebas `Noticias_pruebas_d4a42f4fc0e0`, [panel](http://localhost:35777/ov1/usuario/usuarioadmin.php). Evidencias en [AUDITORIA.md](AUDITORIA.md).
+- **Antes de desplegar:** conciliar `Privilegios` con `Visualizacion` en la base habitual. Sus tres permisos registrados carecen de asignación correspondiente y el autor histórico con asignaciones no tiene esos permisos. No se concedieron roles ni se modificaron datos de esa base.
+
+## Siguiente acción — Fase 8.2
+
+1. Verificar edición, ordenación y borrado de noticias y subnoticias, con sus relaciones y archivos, en la copia de pruebas.
+2. Fase 8.3: imágenes, vídeos locales y YouTube. Fase 8.4: comentarios, respuestas, reacciones, likes y restricciones.
+3. Fase 8.5: revisión de seguridad, validaciones y consistencia ante errores. Fase 8.6: prueba integral y cierre del paso 8.
+4. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

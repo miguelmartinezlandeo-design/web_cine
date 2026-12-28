@@ -1,14 +1,5 @@
-
 <?php
-    if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-    
-
-            if(!isset($_SESSION['usuario'])){
-                            
-                            header("Location:". BASE_URL ."usuario/usuario.php");
-                            exit;
-            }
-    }
-    include ROOT_PATH . 'app/vistas/cabecera.php';
+// >>> Comprobar la sesión antes de mostrar cualquier vista privada.
+exigirSesionPortal();
+include ROOT_PATH . 'app/vistas/cabecera.php';
 ?>

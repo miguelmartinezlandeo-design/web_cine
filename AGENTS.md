@@ -17,7 +17,8 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Definir puertos para las dependencias externas y sus adaptadores en infraestructura. Los módulos actuales están en `app/contenido/`, `app/obras/` y `app/criticas/`.
 - Conservar las entradas web de usuario y administración y reutilizar las reglas comunes.
 - Mantener las rutas públicas y contratos existentes salvo que el cambio solicitado requiera modificarlos.
-- Usar consultas preparadas, sesión, permisos y protección CSRF en las nuevas escrituras. Para administrar obras se exige `Responsable` de todos los géneros anteriores y nuevos; guardar datos y relaciones en una transacción.
+- Usar las funciones de sesión y acceso de `php/acceso.php` para las entradas editoriales. Crear noticias exige `CrearNoticia` o `Responsable` con asignación en `Visualizacion`; editar exige autoría y permiso vigente. Solo responsables gestionan invitaciones.
+- Usar consultas preparadas, sesión, permisos y protección CSRF en las escrituras administrativas. Para administrar obras se exige `Responsable` de todos los géneros anteriores y nuevos; guardar datos y relaciones en una transacción.
 - Mantener el diseño actual durante las fases funcionales. Los ajustes de portada se limitan a `index.php` y `estilo/index-modern.css` bajo `.portada`, salvo petición expresa.
 
 ## Base de datos y seguridad
@@ -39,6 +40,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Críticas y moderación: `php tests/CriticasTest.php`.
 - Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py` (incluye el catálogo ficticio, medios de muestra y ambas migraciones).
+- Accesos y roles: `python3 tests/VerificarAccesos.py <acceso.json> --salida <carpeta>` con Playwright, Chromium visible y copia nueva.
 - Recorrido integrado del paso 7: `python3 tests/VerificarPaso7.py <acceso.json> --salida <carpeta>`, con Playwright y Chromium visible, en una copia recién creada.
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.
 - Registrar resultados reales, incidencias y pasos pendientes en los documentos correspondientes.

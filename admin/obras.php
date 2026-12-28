@@ -1,7 +1,8 @@
 <?php
 // >>> Entrada administrativa para altas y edición del catálogo
-session_start();
+
 require_once __DIR__ . '/../php/config.php';
+iniciarSesionPortal();
 require_once __DIR__ . '/../app/obras/cargar.php';
 require_once __DIR__ . '/../app/vistas/medios_obra.php';
 

@@ -1,8 +1,9 @@
 <?php
 
 require_once '../php/config.php';
+iniciarSesionPortal();
 define('EN_ADMIN', true);
-session_start();
+
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
@@ -10,7 +11,9 @@ if(empty($_SESSION['id'])){
     header("Location: " . BASE_URL . "index.php");
     exit;
 }
-$id = isset($_GET['id']) ? (int) base64_decode($_GET['id']) : 0;
+$id = is_string($_GET['id'] ?? null) ? (int) base64_decode($_GET['id'], true) : 0;
+// >>> Comprobar el autor y el permiso antes de mostrar la subnoticia.
+exigirNoticiaEditable($conn, (int) $_SESSION['id'], $id);
 
 /* NOTICIA */
 $sqlnoticia="SELECT * FROM Noticias WHERE Idnoticia=$id";
@@ -55,6 +58,7 @@ $foto=mysqli_fetch_assoc($resfoto);
         method="post"
         action="grabarnuevosubnoticia1.php" >
 
+            <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
             <input type="hidden" name="id" value="<?php echo base64_encode($id); ?>">
 
             <label>Subtítulo</label>

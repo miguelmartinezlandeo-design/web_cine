@@ -76,7 +76,8 @@ final class MySqlRepositorioPublicaciones implements RepositorioPublicaciones
             'SELECT v.Idcategoria
              FROM Visualizacion v
              JOIN Categorias c ON c.Idcategoria = v.Idcategoria1
-             WHERE c.Idcategoriap = ? AND v.Idusuario = ?
+             JOIN Privilegios p ON p.Idcategoria = c.Idcategoriap AND p.Idusuario = v.Idusuario
+             WHERE c.Idcategoriap = ? AND v.Idusuario = ? AND p.privilegio IN (\'CrearNoticia\', \'Responsable\')
              ORDER BY v.Idcategoria
              LIMIT 1'
         );

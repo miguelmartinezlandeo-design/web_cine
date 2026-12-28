@@ -1,24 +1,49 @@
 <?php
-session_start();
+
 
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
 require_once __DIR__ . '/../../php/config.php';
+iniciarSesionPortal();
 define('EN_ADMIN', true);
 
 if(empty($_SESSION['id'])){
     header("Location: " . BASE_URL . "index.php");
     exit;
 }
-include (__DIR__ . '/../../app/vistas/layout_privado_cabezera.php');
 
-$categoria = isset($_GET['categoria']) ? (int) $_GET['categoria'] : 0;
-$noticiaSeleccionada = isset($_GET['noticia']) ? (int) $_GET['noticia'] : 0;
-
-if(!$categoria){
-      header("Location: ". BASE_URL ."usuarioadmin.php");
-    exit;
+// >>> Comprobar categoría, autoría y token antes de cualquier modificación.
+$idUsuario = exigirSesionPortal();
+$categoria = (int) ($_GET['categoria'] ?? 0);
+$noticiaSeleccionada = (int) ($_GET['noticia'] ?? 0);
+exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+if ($noticiaSeleccionada > 0) {
+    exigirNoticiaEditable($conn, $idUsuario, $noticiaSeleccionada, $categoria);
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    exigirTokenPortal($_POST['csrf'] ?? null);
+    $accion = $_POST['accion'] ?? '';
+    switch ($accion) {
+        case 'actualizar_noticia':
+        case 'crear_sub':
+        case 'eliminar_noticia':
+            $noticiaObjetivo = (int) ($_POST['idnoticia'] ?? 0);
+            break;
+        case 'actualizar_sub':
+        case 'eliminar_sub':
+            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'sub', (int) ($_POST['idsub'] ?? 0));
+            break;
+        case 'eliminar_respuesta':
+        case 'eliminar_completo':
+            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'comentario', (int) ($_POST['idcom'] ?? 0));
+            break;
+        default:
+            http_response_code(400);
+            exit('Acción no válida.');
+    }
+    exigirNoticiaEditable($conn, $idUsuario, $noticiaObjetivo, $categoria);
+    $retornoEdicion = BASE_URL . 'admin/adminmodificar/modificar.php?categoria=' . $categoria . '&noticia=' . $noticiaObjetivo;
 }
 /* 🔒 Seguridad: solo el dueño */
 $stmtNoticias = $conn->prepare("
@@ -148,7 +173,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='actualizar_sub'){
 
                                 if(!in_array($ext, $extPermitidas)){
                                     $_SESSION['mensaje_error'] = "Formato de archivo no permitido";
-                                    header("Location: ".$_SERVER['HTTP_REFERER']);
+                                    header("Location: " . $retornoEdicion);
                                     exit;
                                 }
 
@@ -176,7 +201,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='actualizar_sub'){
                                         } else {
 
                                             $_SESSION['mensaje_error'] = "❌ El enlace de YouTube no es válido";
-                                            header("Location: ".$_SERVER['HTTP_REFERER']);
+                                            header("Location: " . $retornoEdicion);
                                             exit;
                                         }
                                     }
@@ -190,7 +215,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='actualizar_sub'){
                                 ");
                             }
                             $_SESSION['mensaje'] = "Subnoticia actualizada correctamente ✅";
-                            header("Location: ".$_SERVER['HTTP_REFERER']);
+                            header("Location: " . $retornoEdicion);
                             exit;
 }
 
@@ -220,7 +245,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                 WHERE Idsubnoticias='$idsub'
                             ");
                             $_SESSION['mensaje'] = "Subnoticia eliminada correctamente 🗑";
-                            header("Location: ".$_SERVER['HTTP_REFERER']);
+                            header("Location: " . $retornoEdicion);
                             exit;
 }
 
@@ -264,7 +289,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
 
                                             if(!in_array($ext, $extPermitidas)){
                                                 $_SESSION['mensaje_error'] = "Formato de archivo no permitido";
-                                                header("Location: ".$_SERVER['HTTP_REFERER']);
+                                                header("Location: " . $retornoEdicion);
                                                 exit;
                                             }
 
@@ -301,7 +326,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
 
                                         $_SESSION['mensaje'] = "Subnoticia creada correctamente ✅";
 
-                                        header("Location: ".$_SERVER['HTTP_REFERER']);
+                                        header("Location: " . $retornoEdicion);
                                         exit;
                                     }
 
@@ -461,7 +486,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
 
                                         $_SESSION['mensaje'] = "Respuesta eliminada 🗑";
 
-                                        header("Location: ".$_SERVER['HTTP_REFERER']);
+                                        header("Location: " . $retornoEdicion);
                                         exit;
                                     }
 //=========================================================================
@@ -519,7 +544,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
 
                                     $_SESSION['mensaje'] = "Comentario completo eliminado 🗑";
 
-                                    header("Location: ".$_SERVER['HTTP_REFERER']);
+                                    header("Location: " . $retornoEdicion);
                                     exit;
                                 }
 
@@ -529,6 +554,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                             header("Pragma: no-cache");
 ?>
 
+<?php include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php'; ?>
 <html>
     <head>
     <link href="../../estilo/admin.css" rel="stylesheet">
@@ -659,6 +685,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                 <form method="POST"
                                                     enctype="multipart/form-data">
 
+                                                    <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
                                                     <input type="hidden" name="accion" value="actualizar_noticia">
                                                     <input type="hidden" name="idnoticia"
                                                     value="<?= $noticia['Idnoticia'] ?>">
@@ -698,7 +725,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                             <form method="POST" 
                                                                 onsubmit="return confirm('¿Eliminar noticia completa?')">
 
-                                                                <input type="hidden" name="accion" value="eliminar_noticia">
+                                                                <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                                                    <input type="hidden" name="accion" value="eliminar_noticia">
                                                                 <input type="hidden" name="idnoticia" value="<?= $noticia['Idnoticia'] ?>">
 
                                                                 <button class="btn-eliminar">
@@ -734,7 +762,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                         data-id="<?= $sub['Idsubnoticias'] ?>"
                                                         method="POST"
                                                         enctype="multipart/form-data">
-                                    <input type="hidden" name="accion" value="actualizar_sub">
+                                    <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                                                    <input type="hidden" name="accion" value="actualizar_sub">
                                     <input type="hidden" name="idsub" value="<?= $sub['Idsubnoticias'] ?>">
 
                                     <label>Título</label>
@@ -817,7 +846,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
 
                                             <form method="POST" enctype="multipart/form-data">
 
-                                                <input type="hidden" name="accion" value="crear_sub">
+                                                <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                                                    <input type="hidden" name="accion" value="crear_sub">
                                                 <input type="hidden" name="idnoticia" value="<?= $noticiaSeleccionada ?>">
 
                                                 <label>Título</label>
@@ -862,7 +892,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                         <p><?= $com['comentario'] ?></p>
 
                                         <form method="POST" style="display:inline;">
-                                            <input type="hidden" name="accion" value="eliminar_completo">
+                                            <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                                                    <input type="hidden" name="accion" value="eliminar_completo">
                                             <input type="hidden" name="idcom" value="<?= $com['id'] ?>">
                                             <button onclick="return confirm('¿Eliminar comentario y todas sus respuestas?')">
                                                 Eliminar comentario completo
@@ -884,7 +915,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                     <p><?= $resp['comentario'] ?></p>
 
                                                     <form method="POST" style="display:inline;">
-                                                        <input type="hidden" name="accion" value="eliminar_respuesta">
+                                                        <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                                                    <input type="hidden" name="accion" value="eliminar_respuesta">
                                                         <input type="hidden" name="idcom" value="<?= $resp['id'] ?>">
                                                         <button onclick="return confirm('¿Eliminar esta respuesta?')">
                                                             Eliminar respuesta
@@ -914,7 +946,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                 baseUrl: "<?= BASE_URL ?>",
                                 usuario: <?= json_encode($_SESSION['id'] ?? null) ?>,
                                 noticia: <?= json_encode($noticiaSeleccionada ?? null) ?>,
-                                categoria: <?= json_encode($categoria ?? null) ?>
+                                categoria: <?= json_encode($categoria ?? null) ?>,
+                                csrf: <?= json_encode(tokenPortal()) ?>
                             };
 
                             <?php

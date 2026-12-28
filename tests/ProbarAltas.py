@@ -57,7 +57,7 @@ IMAGEN = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQ
 def enviar(url, tipo='noticia', texto='Texto ficticio', categoria='11', sesion=True, imagen=True):
     limite = 'Prueba' + uuid.uuid4().hex
     partes = []
-    for nombre, valor in dict(categoria=categoria, tipo_contenido=tipo, titulo='Prueba de alta', subtitulo='Resumen ficticio', textoarea=texto).items():
+    for nombre, valor in dict(csrf='tokenpruebaaltas', categoria=categoria, tipo_contenido=tipo, titulo='Prueba de alta', subtitulo='Resumen ficticio', textoarea=texto).items():
         partes.append(f'--{limite}\r\nContent-Disposition: form-data; name="{nombre}"\r\n\r\n{valor}\r\n'.encode())
     if imagen:
         partes.append(f'--{limite}\r\nContent-Disposition: form-data; name="imagen"; filename="prueba.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + IMAGEN + b'\r\n')
@@ -85,7 +85,7 @@ def main():
 $destino = $argv[2];
 $c->query("CREATE DATABASE `$destino` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
 $estructuras = [];
-foreach (['Usuarios','Categoriaprincipal','Categorias','Visualizacion','Noticias','FotosP'] as $tabla) {
+foreach (['Usuarios','Categoriaprincipal','Categorias','Visualizacion','Privilegios','Noticias','FotosP'] as $tabla) {
     $estructuras[] = $c->query("SHOW CREATE TABLE `$tabla`")->fetch_row()[1];
 }
 $c->select_db($destino);
@@ -94,6 +94,7 @@ $c->query("INSERT INTO Usuarios (Idusuario,Apellidos,Nombre,Alias,contrasena) VA
 $c->query("INSERT INTO Categoriaprincipal (Idcategoriap,nombre) VALUES (11,'Categoria ficticia')");
 $c->query("INSERT INTO Categorias (Idcategoria,nombre,descripcion,Idcategoriap) VALUES (21,'Subcategoria ficticia','Prueba',11)");
 $c->query("INSERT INTO Visualizacion (Idcategoria,Idcategoria1,Idusuario) VALUES (31,21,1)");
+$c->query("INSERT INTO Privilegios (Idusuario,privilegio,Idcategoria) VALUES (1,'Responsable',11)");
 $c->query("INSERT INTO Noticias (Idcategoria,Titulo,Descrititulo,Texto,Idusuario) VALUES (31,'Anterior a migracion','Prueba','Texto ficticio',1)");
 $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
 ''')
@@ -105,7 +106,7 @@ $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_conten
         sitio = raiz / 'ov1'
         sesiones = raiz / 'sesiones'
         sesiones.mkdir()
-        for archivo in ['php/config.php', 'php/db_credentials.php', 'admin/grabarnuevo1.php', 'app/procesar/grabarnuevo1.php']:
+        for archivo in ['php/config.php', 'php/acceso.php', 'php/db_credentials.php', 'admin/grabarnuevo1.php', 'app/procesar/grabarnuevo1.php']:
             destino = sitio / archivo
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROYECTO / archivo, destino)
@@ -116,7 +117,7 @@ $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_conten
         shutil.copytree(PROYECTO / 'app/contenido', sitio / 'app/contenido')
         fotos = sitio / 'imagen/fotoserieypelis'
         fotos.mkdir(parents=True)
-        php('session_save_path($argv[3]); session_id("sesionpruebaaltas"); session_start(); $_SESSION=["id"=>1,"usuario"=>"prueba"]; session_write_close();', str(sesiones))
+        php('session_save_path($argv[3]); session_id("sesionpruebaaltas"); session_start(); $_SESSION=["id"=>1,"usuario"=>"prueba","csrf_portal"=>"tokenpruebaaltas"]; session_write_close();', str(sesiones))
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
             puerto = sock.getsockname()[1]
@@ -138,8 +139,9 @@ $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_conten
                     fila = json.loads(php(conexion_pruebas + '$r=$c->query("SELECT n.tipo_contenido,n.Idcategoria,n.Idusuario,f.Foton FROM Noticias n JOIN FotosP f ON f.Idnoticia=n.Idnoticia WHERE n.Idnoticia=".(int)$argv[3]); echo json_encode($r->fetch_assoc());', str(identificador)))
                     comprobar(fila['tipo_contenido'] == tipo and int(fila['Idcategoria']) == 31 and int(fila['Idusuario']) == 1, 'Tipo, categoría relacionada y autor correctos')
                     comprobar((sitio / fila['Foton'].lstrip('/')).read_bytes() == IMAGEN, 'Imagen guardada y asociada correctamente')
-                for parametros in [dict(tipo='invalido'), dict(texto=''), dict(categoria='999'), dict(imagen=False)]:
+                for parametros in [dict(tipo='invalido'), dict(texto=''), dict(imagen=False)]:
                     comprobar(enviar(url, **parametros)[0] == 400, f'{ruta}: rechaza {parametros}')
+                comprobar(enviar(url, categoria='999')[0] == 403, f'{ruta}: rechaza categoría no autorizada')
                 comprobar(enviar(url, sesion=False)[0] == 302, f'{ruta}: exige sesión')
             php(conexion_pruebas + "$c->query(\"CREATE TRIGGER fallo_foto BEFORE INSERT ON FotosP FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Fallo simulado de prueba'\");")
             for ruta in ['admin/grabarnuevo1.php', 'app/procesar/grabarnuevo1.php']:

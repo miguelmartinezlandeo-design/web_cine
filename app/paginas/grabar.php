@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__ . '/../../php/config.php';
-include __DIR__ . '/../vistas/layout_privado_cabezera.php';
+$idUsuario = exigirSesionPortal();
 $categoria = (int) ($_GET['categoria'] ?? 0);
+exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php';
 ?>
 <h2>Nueva noticia</h2>
 			<p>
@@ -17,7 +19,8 @@ Usuario:
 					method="post"
 					onsubmit="return comprobar()">
 
-						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
+						<input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                        <input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
 						<!-- >>> Tipo de publicación -->
 						<label>Tipo de publicación</label><br><br>

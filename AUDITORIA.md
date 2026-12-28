@@ -490,3 +490,34 @@ Los 13 grupos de comprobaciones de Chromium finalizaron correctamente:
 También pasaron `CrearPublicacionTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, las pruebas aisladas de `CatalogoObrasTest.php` y la comprobación de sintaxis de los PHP modificados. Resultados y capturas en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso7-integral/`. La ventana se dejó abierta en la ficha de la película nueva.
 
 El paso 7 queda cerrado. Las pruebas se circunscriben al catálogo nuevo y su conexión con el flujo de alta editorial. La comprobación de reproducción externa de YouTube, edición y subida de vídeos en subnoticias, restantes interacciones de noticias, borrados y la auditoría general de permisos se mantienen para el paso 8. La instalación habitual conserva su esquema anterior a las migraciones.
+
+<!-- >>> Fase 8.1: sesiones, usuarios y permisos editoriales -->
+## Revisión de accesos y roles
+
+La revisión detectó que las rutas antiguas confiaban principalmente en la sesión o en la asignación `Visualizacion`; algunas operaciones de edición de fotos y subnoticias no verificaban la autoría de todos los identificadores enviados. El panel de invitaciones no verificaba el rol. El registro aceptaba comparaciones de invitación y campos insuficientemente validados, y no comprobaba alias duplicados.
+
+### Cambios
+
+- `php/acceso.php` reúne inicio de sesión estricto con cookie HttpOnly, SameSite=Lax y Secure cuando hay HTTPS; autenticación con consulta preparada, regeneración del identificador y reinicio de los datos de sesión al autenticar. `logout/logout.php` destruye la sesión y elimina su cookie. Ambos formularios de login utilizan una misma autenticación y token CSRF.
+- `app/vistas/panel_usuario.php` comparte la vista de ambos paneles, limita las categorías editoriales y las opciones de catálogo al rol pertinente, muestra/genera invitaciones exclusivamente para responsables y comprueba el CSRF. El layout privado comprueba siempre la sesión.
+- Registro: invitación activa no vacía, comparación exacta, campos validados y comprobación de alias existente dentro de una transacción. Una cuenta nueva no recibe roles ni asignaciones automáticas. La contraseña se almacena con `password_hash`.
+- Alta editorial: ambas rutas verifican `Privilegios` (`CrearNoticia` o `Responsable`) y `Visualizacion` de la categoría, con token CSRF; el adaptador comprueba también el permiso. Para acceder y editar publicaciones existentes se exige autoría y permiso vigente. Las subnoticias y comentarios de administración deben pertenecer a la noticia autorizada. Las redirecciones tras edición se construyen internamente. La ordenación valida todos los elementos y la noticia común antes de actualizar en una transacción.
+- El catálogo y moderación conservan su política de responsable de todos los géneros. El inicio de sesión de esos endpoints utiliza la configuración común. Las interacciones públicas de las noticias se revisarán en 8.4.
+
+### Estado de la base habitual
+
+Una consulta de solo lectura confirmó tres registros en `Privilegios`: usuario 2 con CrearNoticia en categorías 1 y 3; usuario 3 Responsable en categoría 2. Ninguno tiene una asignación correspondiente en `Visualizacion`, y las asignaciones históricas observadas pertenecen al usuario 1, sin esos permisos. Por ello, **es necesario conciliar los permisos y las asignaciones antes de poner en uso estas correcciones en la base habitual**. No se otorgaron permisos ni se ejecutaron migraciones allí. En la copia ficticia se añadieron asignaciones coherentes para comprobar los roles. La política conserva la autoría existente; un responsable de categoría no puede editar directamente una noticia de otro autor.
+
+### Resultados de pruebas
+
+Base aislada `Noticias_pruebas_d4a42f4fc0e0`, carpeta `/tmp/cinefilo-web-88472a2f`, URL `http://localhost:35777/ov1/`. Chromium visible ejecutó 11 grupos de comprobaciones en dos recorridos:
+
+- Nueve rutas privadas bloquean al anónimo; login alternativo correcto, credenciales incorrectas y CSRF inválido rechazados, cookie HttpOnly/SameSite, regeneración y sesión anterior bloqueada al salir. Secure solo se activa en HTTPS; la copia utiliza HTTP local.
+- Responsable genera invitación; lector registra cuenta con código válido, se rechazan código incorrecto y alias duplicado. MySQL confirma una sola cuenta nueva con cero permisos y cero asignaciones. No se muestran opciones de administración a esa cuenta.
+- CrearNoticia permite crear y editar una noticia propia en su categoría, mientras se deniegan categorías ajenas, invitaciones, edición de noticias y subnoticias de otro autor, ordenación ajena y token inválido. Se comprobó también el rechazo de ambas rutas de alta de subnoticias ajenas y el borrado de comentarios ajenos.
+- Responsable parcial accede a las obras de su categoría y recibe 403 en las demás. La noticia 1, la subnoticia 134 y el comentario protegido se conservaron. La noticia 152 del autor de pruebas se editó correctamente. No se capturaron errores JavaScript ni se observaron avisos PHP durante el recorrido.
+- `python3 tests/ProbarAltas.py` volvió a pasar en `Noticias_pruebas_504110971b39`, incluidas seis altas, validaciones, rechazo de categoría no autorizada, rollback de foto y conservación de las seis tablas originales. El preparador web también comprobó esas tablas originales. Las pruebas PHP aisladas anteriores pasan; prueba reproducible de accesos en `tests/VerificarAccesos.py`.
+
+Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/accesos-8.1/`.
+
+Queda para 8.2 la comprobación funcional detallada de la edición, ordenación y borrados autorizados, archivos y relaciones; para 8.5, los casos de seguridad adicionales, incluidas condiciones concurrentes de registro y la revisión del mecanismo de cierre de sesión por GET heredado.

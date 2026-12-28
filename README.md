@@ -7,7 +7,7 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Portada con noticias, categorías y paginación.
 - Detalle de publicaciones con fotografías, subnoticias y medios.
 - Comentarios, respuestas, reacciones, likes y contador de visitas.
-- Inicio de sesión, registro por invitación y gestión de contenido.
+- Inicio de sesión, registro por invitación y gestión de contenido con permisos por categoría.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
 El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Los usuarios registrados pueden escribir y actualizar una crítica por obra; los responsables aprueban o rechazan las críticas y las fichas calculan el promedio público de las aprobadas. El diseño visual final forma parte de una fase posterior.
@@ -47,7 +47,7 @@ La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros c
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
 5. Abrir [el portal local](http://localhost/ov1/index.php).
 
-Las migraciones `001_add_tipo_contenido_to_noticias.sql` y `002_crear_obras_y_criticas.sql` están verificadas en bases de pruebas y pendientes en la base habitual. Para comprobar el catálogo, usar la prueba aislada del modelo.
+Las migraciones `001_add_tipo_contenido_to_noticias.sql` y `002_crear_obras_y_criticas.sql` están verificadas en bases de pruebas y pendientes en la base habitual. Antes de desplegar, revisar también que los permisos de `Privilegios` coincidan con las asignaciones editoriales de `Visualizacion`. Para comprobar el catálogo, usar la prueba aislada del modelo.
 
 ## Pruebas
 
@@ -64,6 +64,8 @@ python3 tests/PrepararWebPruebas.py
 Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web aplica ambas migraciones, añade obras ficticias con medios de muestra y abre un servidor PHP local con URL y cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
 
 La verificación conjunta del catálogo se puede repetir con `tests/VerificarPaso7.py` en una copia web nueva, utilizando Playwright y Chromium visible. Las instrucciones están en la [guía de pruebas](tests/README.md).
+
+Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.py` en una copia web nueva.
 
 ## Documentación y planificación
 

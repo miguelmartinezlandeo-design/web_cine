@@ -11,7 +11,7 @@ INSERT INTO Categorias (Idcategoria, nombre, descripcion, Idcategoriap) VALUES
     (2, 'Comedia', 'Género ficticio', 2),
     (3, 'Ficcion', 'Género ficticio', 3);
 INSERT INTO Visualizacion (Idcategoria, Idcategoria1, Idusuario) VALUES
-    (1, 1, 1), (2, 2, 1), (3, 3, 1);
+    (1, 1, 1), (2, 2, 1), (3, 3, 1), (4, 1, 2), (5, 2, 3);
 
 -- >>> Permisos ficticios para probar la administración del catálogo
 INSERT INTO Privilegios (Idusuario, privilegio, Idcategoria) VALUES

@@ -134,3 +134,22 @@ La copia actual se puede reiniciar si sigue disponible su carpeta:
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-xne09i73/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:57191 -t /tmp/cinefilo-web-xne09i73
 ```
+
+<!-- >>> Fase 8.1: verificación de accesos y permisos -->
+## Copia de pruebas de usuarios y roles
+
+[Panel de usuario](http://localhost:35777/ov1/usuario/usuarioadmin.php), base `Noticias_pruebas_d4a42f4fc0e0`. La cuenta `pruebas` es responsable de las tres categorías; `lector_ficticio` tiene CrearNoticia de Terror y su asignación; `ana_ficticia` es Responsable de Comedia y tiene la asignación correspondiente. Las credenciales ficticias se encuentran en `/tmp/cinefilo-web-88472a2f/acceso.json`.
+
+Para repetir, preparar una copia nueva, usar Playwright y Chromium visible y pasar el `acceso.json` generado:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarAccesos.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/accesos-capturas
+python3 tests/ProbarAltas.py
+```
+
+La prueba de accesos crea una invitación, un usuario ficticio y contenido en esa copia. Requiere una instancia nueva para evitar alias y contenido repetidos. Los resultados detallados figuran en [AUDITORIA.md](../AUDITORIA.md). Para reiniciar la última instancia si sigue su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-88472a2f/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:35777 -t /tmp/cinefilo-web-88472a2f
+```

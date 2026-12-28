@@ -1,45 +1,22 @@
 <?php
-session_start();
+
 
 require_once __DIR__ . '/../../php/config.php';
+iniciarSesionPortal();
 
 $error="";
 
-$conn = mysqli_connect($servername, $username, $password, $database);
-
-if($_SERVER["REQUEST_METHOD"]==="POST"){
-    $nombre = $_POST['usuario'] ?? '';
-    $password = $_POST['contrasena'] ?? '';
-
-                $stmt = $conn->prepare("SELECT * FROM Usuarios WHERE Alias=?");
-                $stmt->bind_param("s", $nombre);
-                $stmt->execute();
-                $resultado = $stmt->get_result();
-
-                    if($resultado && mysqli_num_rows($resultado)==1){
-                        $fila=mysqli_fetch_assoc($resultado);
-                        // Verificar contraseña segura
-                            if(password_verify($password,$fila['contrasena'])){
-
-                                  $fila['Alias']=$nombre;
-                                      session_regenerate_id(true);
-
-                                                    $_SESSION['id'] = $fila['Idusuario'];
-                                                    $_SESSION['usuario'] = $fila['Alias'];
-                                                    $_SESSION['nombre'] = $fila['Nombre'];
-                                                    $_SESSION['apellido'] = $fila['Apellidos'];
-
-                                
-                                  header("Location: " . BASE_URL . "app/paginas/usuarioadmin.php");
-                                exit;
-
-                            }else{
-                                $error="Usuario o contraseña incorrectos";
-                            }
-                    }else{
-                                $error="Usuario o contraseña incorrectos";
-                    }
-    
+// >>> Autenticación común, con regeneración de sesión y token de formulario.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!tokenPortalValido($_POST['csrf'] ?? null)) {
+        http_response_code(403);
+        $error = 'Solicitud no válida. Vuelve a iniciar sesión.';
+    } elseif (autenticarPortal($conn, $_POST['usuario'] ?? '', $_POST['contrasena'] ?? '')) {
+        header('Location: ' . BASE_URL . "app/paginas/usuarioadmin.php");
+        exit;
+    } else {
+        $error = 'Usuario o contraseña incorrectos';
+    }
 }
 ?>
 
@@ -66,6 +43,7 @@ if($_SERVER["REQUEST_METHOD"]==="POST"){
                             <?php endif; ?>
 
                                 <form method="post">
+                                    <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
                                     
                                       <label>  Usuario   : </label><br><input type="text" name="usuario" maxlength="30"><br>
                                       <label>  Contraseña   :</label><br><input type="password" name="contrasena" maxlength="50"><br>

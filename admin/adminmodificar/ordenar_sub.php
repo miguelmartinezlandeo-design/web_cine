@@ -1,47 +1,50 @@
 <?php
-session_start();
-
-require_once '../../php/config.php';
-
-if(empty($_SESSION['id'])){
-    header("HTTP/1.1 403 Forbidden");
-    echo json_encode(["status"=>"error","msg"=>"No autorizado"]);
-    exit;
+// >>> Ordenar subnoticias únicamente de una publicación autorizada
+require_once __DIR__ . '/../../php/config.php';
+iniciarSesionPortal();
+header('Content-Type: application/json');
+$idUsuario = usuarioPortal();
+if ($idUsuario === null || !tokenPortalValido($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    exit(json_encode(['status'=>'error','msg'=>'No autorizado']));
 }
-
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    echo json_encode(["status"=>"error","msg"=>"Método no permitido"]);
-    exit;
+    exit(json_encode(['status'=>'error','msg'=>'Método no permitido']));
 }
-
-$data = json_decode(file_get_contents("php://input"),true);
-if (!is_array($data)) {
+$datos = json_decode(file_get_contents('php://input'), true);
+if (!is_array($datos) || !$datos) {
     http_response_code(400);
-    echo json_encode(["status"=>"error","msg"=>"Datos no válidos"]);
-    exit;
+    exit(json_encode(['status'=>'error','msg'=>'Datos no válidos']));
 }
-
-$stmt = $conn->prepare("
-    UPDATE subnoticias s
-    JOIN Noticias n ON n.Idnoticia = s.Idnoticia
-    SET s.orden = ?
-    WHERE s.Idsubnoticias = ?
-      AND n.Idusuario = ?
-");
-
-foreach($data as $item){
-    if (!is_array($item) || !isset($item['orden'], $item['id']) || !is_numeric($item['orden']) || !is_numeric($item['id'])) {
+$noticia = null;
+foreach ($datos as $item) {
+    if (!is_array($item) || !isset($item['id'], $item['orden']) || !filter_var($item['id'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) || !filter_var($item['orden'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) {
         http_response_code(400);
-        echo json_encode(["status"=>"error","msg"=>"Elemento de orden no válido"]);
-        exit;
+        exit(json_encode(['status'=>'error','msg'=>'Orden no válido']));
     }
-
-    $orden = (int) $item['orden'];
-    $idSubnoticia = (int) $item['id'];
-    $idUsuario = (int) $_SESSION['id'];
-    $stmt->bind_param("iii", $orden, $idSubnoticia, $idUsuario);
-    $stmt->execute();
+    $padre = noticiaDeElementoPortal($conn, 'sub', (int) $item['id']);
+    if (!noticiaEditablePortal($conn, $idUsuario, $padre) || ($noticia !== null && $padre !== $noticia)) {
+        http_response_code(403);
+        exit(json_encode(['status'=>'error','msg'=>'No autorizado']));
+    }
+    $noticia = $padre;
 }
-
-echo json_encode(["status"=>"ok"]);
+$conn->begin_transaction();
+try {
+    $stmt = $conn->prepare('UPDATE subnoticias SET orden=? WHERE Idsubnoticias=? AND Idnoticia=?');
+    foreach ($datos as $item) {
+        $orden = (int) $item['orden'];
+        $id = (int) $item['id'];
+        $stmt->bind_param('iii', $orden, $id, $noticia);
+        $stmt->execute();
+    }
+    $stmt->close();
+    $conn->commit();
+} catch (Throwable $error) {
+    $conn->rollback();
+    error_log($error->getMessage());
+    http_response_code(500);
+    exit(json_encode(['status'=>'error','msg'=>'No se pudo guardar el orden']));
+}
+echo json_encode(['status'=>'ok']);

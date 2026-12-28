@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/acceso.php";
 					require_once __DIR__ . '/db_credentials.php';
 					//creamos conneccion
 					$conn = mysqli_connect($servername, $username, $password, $database);

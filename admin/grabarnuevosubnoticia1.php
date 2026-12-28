@@ -1,6 +1,7 @@
 <?php
-session_start();
+
 require_once '../php/config.php';
+iniciarSesionPortal();
 
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
@@ -10,12 +11,13 @@ if(empty($_SESSION['id'])){
     exit;
 }
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
-    exit("Método no permitido");
+    exit('Método no permitido');
 }
-
-$idx = (int) base64_decode($_POST['id'] ?? '', true);
+exigirTokenPortal($_POST['csrf'] ?? null);
+$idx = is_string($_POST['id'] ?? null) ? (int) base64_decode($_POST['id'], true) : 0;
+exigirNoticiaEditable($conn, (int) $_SESSION['id'], $idx);
 if ($idx <= 0) {
     http_response_code(400);
     exit("Noticia no válida");

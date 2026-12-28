@@ -1,6 +1,7 @@
 <?php
-session_start();
+
 require_once __DIR__ . '/../../php/config.php';
+iniciarSesionPortal();
 
 $conn = mysqli_connect($servername,$username,$password,$database);
 
@@ -9,7 +10,13 @@ if(empty($_SESSION['id'])){
     exit;
 }
 
-$idx = (int) base64_decode($_POST['id']);
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit('Método no permitido');
+}
+exigirTokenPortal($_POST['csrf'] ?? null);
+$idx = is_string($_POST['id'] ?? null) ? (int) base64_decode($_POST['id'], true) : 0;
+exigirNoticiaEditable($conn, (int) $_SESSION['id'], $idx);
 
 $stmt = $conn->prepare("SELECT Idusuario FROM Noticias WHERE Idnoticia=?");
 $stmt->bind_param("i", $idx);

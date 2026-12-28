@@ -1,7 +1,8 @@
 <?php
 // >>> Panel de moderación de críticas del catálogo
-session_start();
+
 require_once __DIR__ . '/../php/config.php';
+iniciarSesionPortal();
 require_once __DIR__ . '/../app/obras/cargar.php';
 require_once __DIR__ . '/../app/criticas/cargar.php';
 

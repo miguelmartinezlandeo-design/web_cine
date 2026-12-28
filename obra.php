@@ -1,7 +1,8 @@
 <?php
 // >>> Entrada pública de la ficha individual de una obra
-session_start();
+
 require_once __DIR__ . '/php/config.php';
+iniciarSesionPortal();
 require_once __DIR__ . '/app/obras/cargar.php';
 require_once __DIR__ . '/app/vistas/medios_obra.php';
 require_once __DIR__ . '/app/criticas/cargar.php';

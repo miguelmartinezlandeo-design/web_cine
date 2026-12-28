@@ -6,14 +6,10 @@ header("Pragma: no-cache");
 
 require_once '../php/config.php';
 define('EN_ADMIN', true);
-include (__DIR__ . '/../app/vistas/layout_privado_cabezera.php');
-
-if(empty($_SESSION['id'])){
-    header("Location: " . BASE_URL . "index.php");
-    exit;
-}
-
+$idUsuario = exigirSesionPortal();
 $categoria = (int) ($_GET['categoria'] ?? 0);
+exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php';
 
 ?>
 <html>
@@ -34,7 +30,8 @@ Usuario:
 					method="post"
 					onsubmit="return comprobar()">
 
-						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
+						<input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                        <input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
 						<!-- >>> Tipo de publicación -->
 						<label>Tipo de publicación</label><br><br>

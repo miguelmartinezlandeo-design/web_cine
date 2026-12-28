@@ -1,7 +1,8 @@
 <?php
 // >>> Entrada web del usuario para crear o actualizar su propia crítica
-session_start();
+
 require_once __DIR__ . '/../../php/config.php';
+iniciarSesionPortal();
 require_once __DIR__ . '/../criticas/cargar.php';
 
 use App\Criticas\Aplicacion\GuardarCritica;

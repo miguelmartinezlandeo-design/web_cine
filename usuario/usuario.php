@@ -1,7 +1,8 @@
 <?php
-session_start();
+
 
 require_once '../php/config.php';
+iniciarSesionPortal();
     
 
 $error="";
@@ -9,47 +10,22 @@ $error="";
 // >>> Volver a una ficha concreta cuando el login se inició desde sus críticas
 $obraDestino = is_string($_GET['obra'] ?? null) ? filter_var($_GET['obra'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]) : false;
 
-$conn = mysqli_connect($servername, $username, $password, $database);
-
-if($_SERVER["REQUEST_METHOD"]==="POST"){
-    $nombre = $_POST['usuario'] ?? '';
-    $password = $_POST['contrasena'] ?? '';
-
-                $stmt = $conn->prepare("SELECT * FROM Usuarios WHERE Alias=?");
-                $stmt->bind_param("s", $nombre);
-                $stmt->execute();
-                $resultado = $stmt->get_result();
-
-                    if($resultado && mysqli_num_rows($resultado)==1){
-                        $fila=mysqli_fetch_assoc($resultado);
-                        // Verificar contraseña segura
-                            if(password_verify($password,$fila['contrasena'])){
-
-                                  $fila['Alias']=$nombre;
-                                      session_regenerate_id(true);
-
-                                                    $_SESSION['id'] = $fila['Idusuario'];
-                                                    $_SESSION['usuario'] = $fila['Alias'];
-                                                    $_SESSION['nombre'] = $fila['Nombre'];
-                                                    $_SESSION['apellido'] = $fila['Apellidos'];
-
-                                
-                                  if ($obraDestino !== false) {
-                                      header("Location: " . BASE_URL . "obra.php?id=" . $obraDestino . "#criticas");
-                                  } else {
-                                      header("Location: usuarioadmin.php");
-                                  }
-                                exit;
-
-                            }else{
-                                $error="Usuario incorrectos";
-                            }
-                    }else{
-                                $error="Usuario o contraseña incorrectos";
-                    }
-    
+// >>> Autenticación común, con regeneración de sesión y token de formulario.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!tokenPortalValido($_POST['csrf'] ?? null)) {
+        http_response_code(403);
+        $error = 'Solicitud no válida. Vuelve a iniciar sesión.';
+    } elseif (autenticarPortal($conn, $_POST['usuario'] ?? '', $_POST['contrasena'] ?? '')) {
+        if ($obraDestino !== false) {
+            header('Location: ' . BASE_URL . 'obra.php?id=' . $obraDestino . '#criticas');
+            exit;
+        }
+        header('Location: ' . BASE_URL . "usuario/usuarioadmin.php");
+        exit;
+    } else {
+        $error = 'Usuario o contraseña incorrectos';
+    }
 }
- 
 ?>
 
 <!DOCTYPE html>
@@ -61,7 +37,7 @@ if($_SERVER["REQUEST_METHOD"]==="POST"){
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=6">
 
 <?php 
-include (__DIR__.'/../app/vistas/layout_privado_cabezera.php');?>
+include (__DIR__.'/../app/vistas/cabecera.php');?>
 </head>
 
 <body>
@@ -75,6 +51,7 @@ include (__DIR__.'/../app/vistas/layout_privado_cabezera.php');?>
                             <?php endif; ?>
 
                                 <form method="post">
+                                    <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
                                     
                                       <label>  Usuario   : </label><br><input type="text" name="usuario" maxlength="30"><br>
                                       <label>  Contraseña   :</label><br><input type="password" name="contrasena" maxlength="50"><br>

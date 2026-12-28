@@ -1,7 +1,8 @@
 <?php
 // >>> Entrada web de administración para crear una publicación
-session_start();
+
 require_once __DIR__ . '/../php/config.php';
+iniciarSesionPortal();
 require_once __DIR__ . '/../app/contenido/dominio/TipoPublicacion.php';
 require_once __DIR__ . '/../app/contenido/puertos/RepositorioPublicaciones.php';
 require_once __DIR__ . '/../app/contenido/aplicacion/CrearPublicacion.php';
@@ -21,7 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 // >>> Validar la solicitud y el archivo recibido
+exigirTokenPortal($_POST['csrf'] ?? null);
 $categoria = (int) ($_POST['categoria'] ?? 0);
+exigirCategoriaEditorial($conn, (int) $_SESSION['id'], $categoria);
 $tipoContenido = is_string($_POST['tipo_contenido'] ?? null) ? $_POST['tipo_contenido'] : '';
 $titulo = trim(is_string($_POST['titulo'] ?? null) ? $_POST['titulo'] : '');
 $subtitulo = trim(is_string($_POST['subtitulo'] ?? null) ? $_POST['subtitulo'] : '');
