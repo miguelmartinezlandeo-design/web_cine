@@ -28,9 +28,9 @@ if ($menubar == "" || $menubar == "0") {
 
     $offset = ($numero == "2") ? 7 : 0;
 
-    $phpnoticia  = "SELECT * FROM Noticias ORDER BY Fecha DESC LIMIT 7 OFFSET $offset";
+    $phpnoticia  = "SELECT * FROM Noticias ORDER BY Fecha DESC, Idnoticia DESC LIMIT 7 OFFSET $offset";
     $nuevo_offset = $offset + 7;
-    $phpnoticia1 = "SELECT * FROM Noticias ORDER BY Fecha DESC LIMIT 6 OFFSET $nuevo_offset";
+    $phpnoticia1 = "SELECT * FROM Noticias ORDER BY Fecha DESC, Idnoticia DESC LIMIT 6 OFFSET $nuevo_offset";
 
 } else {
 

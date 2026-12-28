@@ -2,7 +2,7 @@
 if(mysqli_num_rows($result) >= 1){
     // 1. PRIMERA NOTICIA (GRANDE)
     $row = mysqli_fetch_array($result);
-    $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia=" . $row['Idnoticia']);
+    $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia=" . $row['Idnoticia'] . ' ORDER BY IdFoto LIMIT 1');
     $foto = mysqli_fetch_array($res_f);
     $id_e = urlencode(base64_encode($row['Idnoticia']));
     $alt_principal = htmlspecialchars($row['Titulo']);
@@ -21,7 +21,7 @@ if(mysqli_num_rows($result) >= 1){
     // 2. LAS SIGUIENTES 6 NOTICIAS (GRILLA)
     echo "<div class='grilla-noticias'>"; // <-- CLAVE: Esta clase activa el Grid
     while($row = mysqli_fetch_array($result)){
-        $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia=" . $row['Idnoticia']);
+        $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia=" . $row['Idnoticia'] . ' ORDER BY IdFoto LIMIT 1');
         $foto = mysqli_fetch_array($res_f);
         $id_e = urlencode(base64_encode($row['Idnoticia']));
         $alt_tarjeta = htmlspecialchars($row['Titulo']);

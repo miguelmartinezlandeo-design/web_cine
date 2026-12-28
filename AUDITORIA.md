@@ -521,3 +521,32 @@ Base aislada `Noticias_pruebas_d4a42f4fc0e0`, carpeta `/tmp/cinefilo-web-88472a2
 Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/accesos-8.1/`.
 
 Queda para 8.2 la comprobación funcional detallada de la edición, ordenación y borrados autorizados, archivos y relaciones; para 8.5, los casos de seguridad adicionales, incluidas condiciones concurrentes de registro y la revisión del mecanismo de cierre de sesión por GET heredado.
+
+<!-- >>> Fase 8.2: mantenimiento transaccional de noticias y subnoticias -->
+## Edición, ordenación y eliminación editorial
+
+Se conservaron el criterio actual de orden de las noticias y el borrado definitivo confirmado. La portada general mantiene el orden por fecha y usa el identificador como desempate. El orden de las subnoticias usa posiciones positivas primero y, para las filas históricas sin posición, el identificador como desempate. El alta normaliza las posiciones existentes y añade al final; el borrado renumera las restantes. Las vistas de administración y detalle público aplican ese mismo criterio. El endpoint de ordenación exige una permutación completa y válida de una sola noticia autorizada. Los botones Subir/Bajar permiten ordenar aunque no se cargue Sortable; el arrastre sigue disponible cuando la biblioteca funciona.
+
+El nuevo `MantenimientoPublicaciones` y su puerto separan validación de persistencia. El adaptador `MySqlMantenimientoPublicaciones` bloquea la noticia y comprueba autoría y permiso antes de escribir en una transacción. Las tres rutas de alta de subnoticias reutilizan el mismo flujo. La edición de noticia permite modificar título, subtítulo, tipo editorial y texto, así como reemplazar su primera imagen; la de subnoticia mantiene su posición y cambia su medio principal si se solicita. Los demás medios permanecen asociados. Los datos antiguos sin tipo conservan esa posibilidad.
+
+El componente `ArchivosPublicacion` valida las imágenes antes de subirlas. Si falla el guardado, se descarta la imagen nueva. Después del commit, elimina únicamente archivos locales del directorio editorial que carecen de referencias en FotosP, Subnoticiafoto y, si existe el catálogo, en Obras.poster y Obras.trailer. Se protegen rutas externas, archivos compartidos, rutas fuera del directorio y enlaces simbólicos. El borrado definitivo elimina fotos, subnoticias, comentarios antiguos y actuales, reacciones, visitas, votos y notas. NoticiasObras usa su cascada; las obras y críticas permanecen.
+
+### Resultado en Chromium y MySQL
+
+Nueva copia `http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categoria=1&noticia=1`, base `Noticias_pruebas_9d00f4e0737b`, carpeta `/tmp/cinefilo-web-l54ug50f`.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Edición de noticia con imagen compartida | Se conserva el fichero para otras noticias |
+| Edición de título, subtítulo, tipo y foto exclusiva | Datos correctos; anterior eliminado después de confirmar |
+| Fallo simulado con trigger al actualizar FotosP | Rollback del texto y foto, sin archivos huérfanos |
+| Alta de tres subnoticias por las tres entradas | Todas al final, orden normalizado |
+| Ordenación por botones y recarga | Mismo orden en administración y detalle público |
+| Edición de subnoticia | Mantiene posición y reemplaza su archivo exclusivo |
+| Borrado de subnoticia | Elimina archivo exclusivo y relación; orden restante correcto |
+| Borrado de noticia con datos dependientes | Elimina relaciones y archivos exclusivos; obra, críticas e imagen compartida conservadas |
+| Acceso a noticia ajena | HTTP 403 |
+
+La noticia ficticia 152 se eliminó exclusivamente en la copia. Se comprobaron también los registros de Notas, Comentarios, votos, visitas, reacciones y vínculos con Obras. La comprobación de limpieza final confirmó que una URL externa no elimina un archivo local y que un archivo local sin referencias sí se retira. No se capturaron errores JavaScript ni avisos PHP durante el recorrido; el registro contiene únicamente el fallo de MySQL simulado de forma intencional. Las pruebas PHP aisladas anteriores continúan pasando. El preparador corroboró que las seis tablas principales originales conservaron estructura y datos.
+
+Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/editorial-8.2/`. Prueba reproducible: `tests/VerificarMantenimiento.py`. Se comprobó la ordenación mediante botones; el arrastre dependiente de la biblioteca no se probó en este recorrido. La ampliación de formatos de vídeo, el renderizado de vídeos externos y sus pruebas se mantienen para 8.3.

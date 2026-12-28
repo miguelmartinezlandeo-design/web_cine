@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | 8.1 verificada, siguiente 8.2 |
+| 8 | Verificación de flujos completos y permisos | 8.1 y 8.2 verificadas, siguiente 8.3 |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -85,10 +85,17 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Chromium visible: 11 grupos correctos, incluidos login de ambas rutas, cierre de sesión, registro, roles, altas autorizadas e intentos de acceso ajeno. Las seis altas HTTP anteriores también pasaron. Base de pruebas `Noticias_pruebas_d4a42f4fc0e0`, [panel](http://localhost:35777/ov1/usuario/usuarioadmin.php). Evidencias en [AUDITORIA.md](AUDITORIA.md).
 - **Antes de desplegar:** conciliar `Privilegios` con `Visualizacion` en la base habitual. Sus tres permisos registrados carecen de asignación correspondiente y el autor histórico con asignaciones no tiene esos permisos. No se concedieron roles ni se modificaron datos de esa base.
 
-## Siguiente acción — Fase 8.2
+## Resultado de la fase 8.2 — Mantenimiento editorial
 
-1. Verificar edición, ordenación y borrado de noticias y subnoticias, con sus relaciones y archivos, en la copia de pruebas.
-2. Fase 8.3: imágenes, vídeos locales y YouTube. Fase 8.4: comentarios, respuestas, reacciones, likes y restricciones.
+- Módulo de contenido ampliado con `MantenimientoPublicaciones`, su puerto y adaptador MySQL. Alta de subnoticias, edición, ordenación y borrado mantienen los datos relacionados en transacciones. La limpieza de archivos se realiza después del commit y solo sobre rutas editoriales locales sin referencias.
+- Orden manual de subnoticias común en administración y detalle público; las nuevas van al final. Botones Subir/Bajar disponibles sin la biblioteca de arrastre. Las noticias mantienen su criterio previo de orden. Borrado definitivo con confirmación; conserva obras y críticas.
+- Nueve grupos de pruebas correctos en Chromium visible, con comprobación directa de MySQL y archivos. Rollback simulado de una foto conservó los datos y medios anteriores. Copia actual: [panel de edición](http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categoria=1&noticia=1), base `Noticias_pruebas_9d00f4e0737b`.
+- Prueba reproducible `tests/VerificarMantenimiento.py`. La edición de subnoticias y la consistencia del orden quedaron verificadas. Detalles en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Fase 8.3
+
+1. Revisar imágenes, reproducción de vídeo local y YouTube en las subnoticias, incluido el soporte de formatos y su presentación.
+2. Fase 8.4: comentarios, respuestas, reacciones, likes y restricciones.
 3. Fase 8.5: revisión de seguridad, validaciones y consistencia ante errores. Fase 8.6: prueba integral y cierre del paso 8.
 4. Después abordar el diseño final (paso 9).
 

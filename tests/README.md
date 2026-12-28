@@ -153,3 +153,21 @@ La prueba de accesos crea una invitación, un usuario ficticio y contenido en es
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-88472a2f/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:35777 -t /tmp/cinefilo-web-88472a2f
 ```
+
+<!-- >>> Fase 8.2: edición, orden y borrado editorial -->
+## Verificación de mantenimiento
+
+La última copia está abierta en [Administración de noticias](http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categoria=1&noticia=1), base `Noticias_pruebas_9d00f4e0737b`. El usuario ficticio `pruebas` y su contraseña están en `/tmp/cinefilo-web-l54ug50f/acceso.json`.
+
+Para repetir, crea una copia nueva e indica la ruta de su archivo de acceso (requiere Playwright y Chromium visible):
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarMantenimiento.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/editorial-capturas
+```
+
+La prueba crea, edita y borra publicaciones ficticias. Simula un fallo de MySQL con un trigger temporal que retira al finalizar. Solo acepta una base de pruebas; verifica las relaciones y archivos mediante consultas a la copia. Los resultados están en [AUDITORIA.md](../AUDITORIA.md). Para reiniciar la última instancia si conserva su carpeta:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-l54ug50f/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:46733 -t /tmp/cinefilo-web-l54ug50f
+```

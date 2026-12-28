@@ -8,6 +8,7 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Detalle de publicaciones con fotografías, subnoticias y medios.
 - Comentarios, respuestas, reacciones, likes y contador de visitas.
 - Inicio de sesión, registro por invitación y gestión de contenido con permisos por categoría.
+- Edición, ordenación de subnoticias y eliminación editorial transaccional, conservando archivos compartidos.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
 El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Los usuarios registrados pueden escribir y actualizar una crítica por obra; los responsables aprueban o rechazan las críticas y las fichas calculan el promedio público de las aprobadas. El diseño visual final forma parte de una fase posterior.
@@ -65,7 +66,7 @@ Las herramientas Python requieren Python 3. La prueba de integración, la del mo
 
 La verificación conjunta del catálogo se puede repetir con `tests/VerificarPaso7.py` en una copia web nueva, utilizando Playwright y Chromium visible. Las instrucciones están en la [guía de pruebas](tests/README.md).
 
-Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.py` en una copia web nueva.
+Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.py` y las de mantenimiento editorial con `tests/VerificarMantenimiento.py` en copias web nuevas.
 
 ## Documentación y planificación
 

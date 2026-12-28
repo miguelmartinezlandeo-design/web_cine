@@ -44,50 +44,47 @@ document.addEventListener("DOMContentLoaded", function(){
 
 
 
+// >>> Guardar el orden con arrastre o botones, incluso sin la biblioteca externa.
 const lista = document.getElementById("sortable-subnoticias");
-
-if(lista){
-
-    new Sortable(lista,{
-
-        animation:150,
-
-        onEnd:function(){
-
-            const orden = [];
-
-            document.querySelectorAll(".sub-box").forEach((el,index)=>{
-
-                orden.push({
-                    id:el.dataset.id,
-                    orden:index+1
-                });
-
+const resultado = document.getElementById("resultado-orden");
+if (lista) {
+    let guardando = false;
+    let anterior = Array.from(lista.children);
+    async function guardarOrden() {
+        if (guardando) return;
+        guardando = true;
+        const orden = Array.from(lista.querySelectorAll('.sub-box')).map((el, i) => ({id: el.dataset.id, orden: i + 1}));
+        try {
+            const respuesta = await fetch(APP.baseUrl + 'admin/adminmodificar/ordenar_sub.php', {
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': APP.csrf}, body: JSON.stringify(orden)
             });
-
-            fetch(APP.baseUrl+"admin/adminmodificar/ordenar_sub.php",{
-
-                method:"POST",
-
-                headers:{
-                    "Content-Type":"application/json",
-                    "X-CSRF-Token": APP.csrf
-                },
-
-                body:JSON.stringify(orden)
-
-            });
-
+            const datos = await respuesta.json();
+            if (!respuesta.ok || datos.status !== 'ok') throw new Error(datos.msg || 'No se pudo guardar el orden.');
+            anterior = Array.from(lista.children);
+            resultado.textContent = 'Orden guardado correctamente.';
+        } catch (error) {
+            anterior.forEach(el => lista.appendChild(el));
+            resultado.textContent = error.message;
+        } finally {
+            guardando = false;
         }
-
+    }
+    lista.addEventListener('click', event => {
+        const boton = event.target.closest('.subir-sub, .bajar-sub');
+        if (!boton || guardando) return;
+        const tarjeta = boton.closest('.sub-box');
+        const vecina = boton.classList.contains('subir-sub') ? tarjeta.previousElementSibling : tarjeta.nextElementSibling;
+        if (!vecina) return;
+        if (boton.classList.contains('subir-sub')) lista.insertBefore(tarjeta, vecina);
+        else lista.insertBefore(vecina, tarjeta);
+        guardarOrden();
     });
-
+    if (typeof Sortable !== 'undefined') {
+        new Sortable(lista, {animation: 150, onMove: () => !guardando, onEnd: guardarOrden});
+    }
 }
 
-
-
-
-                                                                document.querySelectorAll("input[name='youtube_sub']").forEach(input=>{
+document.querySelectorAll("input[name='youtube_sub']").forEach(input=>{
 
                                                                 input.addEventListener("input",function(){
 

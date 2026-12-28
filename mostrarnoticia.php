@@ -3,6 +3,7 @@ require_once 'php/config.php';
 require_once 'php/reacciones.php';
 require_once 'php/comentario.php';
 require_once 'php/media.php';
+require_once 'app/vistas/medios_obra.php';
 require_once 'php/visitas.php';
 /* ===============================
    1. Obtener ID seguro
@@ -71,10 +72,10 @@ if (!$noticia) {
 /* ===============================
    3. Imagen principal
 ================================= */
-$res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia = '$id'");
+$res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
 if($foto_p = mysqli_fetch_array($res_f)){
     echo "<div class='foto-noticia-principal'>
-        <img src='".BASE_URL.$foto_p['Foton']."' alt='Portada'>
+        <img src='".htmlspecialchars(urlMedioObra($foto_p['Foton']) ?? '', ENT_QUOTES, 'UTF-8')."' alt='Portada'>
           </div>";
 }
 
@@ -101,7 +102,7 @@ La opción de me gusta y no me gusta y el contador de visitas que tenemos arriba
 /* ===============================
    4. Subnoticias
 ================================= */
-$res_sub = mysqli_query($conn, "SELECT * FROM subnoticias WHERE Idnoticia = '$id' ORDER BY Idsubnoticias ASC");
+$res_sub = mysqli_query($conn, "SELECT * FROM subnoticias WHERE Idnoticia = '$id' ORDER BY CASE WHEN orden > 0 THEN 0 ELSE 1 END, CASE WHEN orden > 0 THEN orden ELSE Idsubnoticias END, Idsubnoticias");
 
 while($sub = mysqli_fetch_array($res_sub)){
 

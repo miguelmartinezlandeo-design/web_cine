@@ -35,6 +35,13 @@ $foto=mysqli_fetch_assoc($resfoto);
 <div class="wrapper">
 
 <h2 class="titulo-admin">Agregar Subnoticias</h2>
+<!-- >>> Resultado de la escritura transaccional -->
+<?php if (isset($_SESSION['mensaje_subnoticia'])): ?>
+<p role="status"><?= htmlspecialchars($_SESSION['mensaje_subnoticia']) ?></p>
+<?php unset($_SESSION['mensaje_subnoticia']); endif; ?>
+<?php if (isset($_SESSION['error_subnoticia'])): ?>
+<p role="alert"><?= htmlspecialchars($_SESSION['error_subnoticia']) ?></p>
+<?php unset($_SESSION['error_subnoticia']); endif; ?>
 
 <!-- NOTICIA PRINCIPAL -->
 <div class="noticia-principal">
@@ -93,12 +100,10 @@ $foto=mysqli_fetch_assoc($resfoto);
 <?php
 
 $sqlsub="
-SELECT s.*, f.foto
+SELECT s.*, (SELECT f.foto FROM Subnoticiafoto f WHERE f.Idsubnoticias=s.Idsubnoticias ORDER BY f.nsFoto LIMIT 1) AS foto
 FROM subnoticias s
-LEFT JOIN Subnoticiafoto f
-ON s.Idsubnoticias = f.Idsubnoticias
 WHERE s.Idnoticia=$id
-ORDER BY s.Idsubnoticias DESC
+ORDER BY CASE WHEN s.orden > 0 THEN 0 ELSE 1 END, CASE WHEN s.orden > 0 THEN s.orden ELSE s.Idsubnoticias END, s.Idsubnoticias
 ";
 
 $ressub=mysqli_query($conn,$sqlsub);

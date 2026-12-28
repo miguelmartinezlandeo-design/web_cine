@@ -60,400 +60,59 @@ $stmtNoticias->bind_param("ii", $_SESSION['id'], $categoria);
 $stmtNoticias->execute();
 $res_noticias = $stmtNoticias->get_result();
 
-//============================================================================
-
-if(isset($_POST['accion']) && $_POST['accion'] == 'actualizar_noticia'){
-
-    $idn = intval($_POST['idnoticia']);
-    $titulo = $_POST['titulo'];
-    $texto = $_POST['texto'];
-
-                                    $stmt = $conn->prepare("
-                                        UPDATE Noticias
-                                        SET Titulo=?,
-                                            Texto=?
-                                        WHERE Idnoticia=?
-                                        AND Idusuario=?
-                                    ");
-
-                                    $stmt->bind_param(
-                                        "ssii",
-                                        $titulo,
-                                        $texto,
-                                        $idn,
-                                        $_SESSION['id']
-                                    );
-
-                                    $stmt->execute();
-
-    // Imagen nueva
-    if(!empty($_FILES['imagen']['name'])){
-
-        $extPermitidas = ['jpg','jpeg','png','gif','webp','avif','jfif'];
-        $ext = strtolower(pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION));
-
-        if(!in_array($ext, $extPermitidas)){
-            $_SESSION['mensaje_error'] = "Formato de imagen no permitido";
-            header("Location: modificar.php?categoria=$categoria&noticia=$idn");
-            exit;
+// >>> Mantenimiento transaccional de noticias y subnoticias.
+require_once ROOT_PATH . 'php/mantenimiento_editorial.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($accion, ['actualizar_noticia','crear_sub','actualizar_sub','eliminar_sub','eliminar_noticia'], true)) {
+    $mantenimiento = mantenimientoEditorial($conn);
+    $archivos = new App\Contenido\Infraestructura\ArchivosPublicacion($conn, ROOT_PATH);
+    $rutaNueva = null;
+    try {
+        $rutasAnteriores = [];
+        switch ($accion) {
+            case 'actualizar_noticia':
+                $rutaNueva = $archivos->subirImagen($_FILES['imagen'] ?? null);
+                $rutasAnteriores = $mantenimiento->editarNoticia($noticiaObjetivo, $idUsuario, textoEditorial('titulo'), textoEditorial('texto'),
+                    isset($_POST['subtitulo']) ? textoEditorial('subtitulo') : null,
+                    isset($_POST['tipo_contenido']) ? textoEditorial('tipo_contenido') : null, $rutaNueva);
+                $mensaje = 'Noticia actualizada correctamente.';
+                break;
+            case 'crear_sub':
+                guardarSubnoticiaEditorial($conn, $noticiaObjetivo, $idUsuario, textoEditorial('titulo_sub'), textoEditorial('texto_sub'), textoEditorial('tipo_sub'), $_FILES['media_sub'] ?? null, textoEditorial('youtube_sub'));
+                $mensaje = 'Subnoticia creada correctamente.';
+                break;
+            case 'actualizar_sub':
+                $youtube = textoEditorial('youtube_sub');
+                $rutaNueva = $archivos->subirImagen($_FILES['media_sub'] ?? null);
+                if ($rutaNueva !== null && $youtube !== '') throw new InvalidArgumentException('Selecciona solo un medio nuevo.');
+                $medio = $youtube !== '' ? youtubeEditorial($youtube) : $rutaNueva;
+                $rutasAnteriores = $mantenimiento->editarSubnoticia((int) $_POST['idsub'], $idUsuario, textoEditorial('titulo_sub'), textoEditorial('texto_sub'), $medio);
+                $mensaje = 'Subnoticia actualizada correctamente.';
+                break;
+            case 'eliminar_sub':
+                $rutasAnteriores = $mantenimiento->eliminarSubnoticia((int) $_POST['idsub'], $idUsuario);
+                $mensaje = 'Subnoticia eliminada correctamente.';
+                break;
+            case 'eliminar_noticia':
+                $rutasAnteriores = $mantenimiento->eliminarNoticia($noticiaObjetivo, $idUsuario);
+                $mensaje = 'Noticia eliminada correctamente.';
+                $retornoEdicion = BASE_URL . 'admin/adminmodificar/modificar.php?categoria=' . $categoria;
+                break;
         }
-
-        $nombreImagen = time() . '_' . basename($_FILES['imagen']['name']);
-        $ruta = "imagen/fotoserieypelis/" . $nombreImagen;
-        $rutaFisica = ROOT_PATH . $ruta;
-
-        $old = mysqli_fetch_assoc(
-            mysqli_query($conn,"SELECT Foton FROM FotosP WHERE Idnoticia='$idn'")
-        );
-
-        if(!move_uploaded_file($_FILES['imagen']['tmp_name'], $rutaFisica)){
-            $_SESSION['mensaje_error'] = "No se pudo guardar la imagen";
-            header("Location: modificar.php?categoria=$categoria&noticia=$idn");
-            exit;
-        }
-
-        if($old){
-            if(file_exists(ROOT_PATH . $old['Foton'])){
-                unlink(ROOT_PATH . $old['Foton']);
-            }
-
-            $stmtFoto = $conn->prepare("UPDATE FotosP SET Foton=? WHERE Idnoticia=?");
-            $stmtFoto->bind_param("si", $ruta, $idn);
-        } else {
-            $stmtFoto = $conn->prepare("INSERT INTO FotosP (Idnoticia, Foton) VALUES (?, ?)");
-            $stmtFoto->bind_param("is", $idn, $ruta);
-        }
-
-        $stmtFoto->execute();
+        $archivos->limpiar($rutasAnteriores);
+        unset($_SESSION['mensaje_error']);
+        $_SESSION['mensaje'] = $mensaje;
+    } catch (Throwable $error) {
+        if ($rutaNueva !== null) $archivos->limpiar([$rutaNueva]);
+        unset($_SESSION['mensaje']);
+        $_SESSION['mensaje_error'] = $error instanceof InvalidArgumentException || $error instanceof DomainException
+            ? $error->getMessage() : 'No se pudo completar el cambio. Los datos anteriores se conservan.';
+        if (!($error instanceof InvalidArgumentException) && !($error instanceof DomainException)) error_log($error->getMessage());
     }
-    $_SESSION['mensaje_error'] = "Error...";
-    $_SESSION['mensaje'] = "Noticia actualizada correctamente ✅";    
-    header("Location: modificar.php?categoria=$categoria&noticia=$idn");
+    header('Location: ' . $retornoEdicion, true, 303);
     exit;
 }
 
-//===========================================================================================
-
-if(isset($_POST['accion']) && $_POST['accion']=='actualizar_sub'){
-
-                            $idsub = intval($_POST['idsub']);
-                            $titulo = trim($_POST['titulo_sub']);
-                            $texto  = trim($_POST['texto_sub']);
-                            $youtube = trim($_POST['youtube_sub']);
-
-                            // 1️⃣ Actualizar texto
-                           $stmt = $conn->prepare("
-                                        UPDATE subnoticias
-                                        SET subtitulo=?,
-                                            descripcion=?
-                                        WHERE Idsubnoticias=?
-                                    ");
-
-                                    $stmt->bind_param("ssi", $titulo, $texto, $idsub);
-                                    $stmt->execute();
-
-                            
-
-                            // 2️⃣ Obtener media actual
-                            $resMedia = mysqli_query($conn,"
-                                SELECT foto FROM Subnoticiafoto
-                                WHERE Idsubnoticias='$idsub'
-                            ");
-
-                            $mediaActual = mysqli_fetch_assoc($resMedia);
-                            $mediaVieja = $mediaActual['foto'] ?? '';
-
-                            $nuevaMedia = '';
-
-                            // 3️⃣ Si sube archivo nuevo
-                            if(!empty($_FILES['media_sub']['name'])){
-
-                                $extPermitidas = ['jpg','jpeg','png','gif','webp','avif','jfif'];
-                                $ext = strtolower(pathinfo($_FILES['media_sub']['name'], PATHINFO_EXTENSION));
-
-                                if(!in_array($ext, $extPermitidas)){
-                                    $_SESSION['mensaje_error'] = "Formato de archivo no permitido";
-                                    header("Location: " . $retornoEdicion);
-                                    exit;
-                                }
-
-                                $nuevaMedia = "imagen/fotoserieypelis/" . time() . '_' . basename($_FILES['media_sub']['name']);
-                                move_uploaded_file($_FILES['media_sub']['tmp_name'], ROOT_PATH.$nuevaMedia);
-
-                                // borrar archivo anterior si era imagen/video local
-                                if($mediaVieja && file_exists(ROOT_PATH.$mediaVieja)){
-                                    unlink(ROOT_PATH.$mediaVieja);
-                                }
-                            }
-
-                            // 4️⃣ Si escribe YouTube
-                            elseif(!empty($youtube)){
-
-                                        // Validar formato YouTube
-                                        if(preg_match('%(?:youtube\.com.*[?&]v=|youtu\.be/)([^"&?/ ]{11})%i',$youtube,$match)){
-                                            $youtube = $match[1];
-                                            $nuevaMedia = $youtube;
-
-                                            if($mediaVieja && file_exists(ROOT_PATH.$mediaVieja)){
-                                                unlink(ROOT_PATH.$mediaVieja);
-                                            }
-
-                                        } else {
-
-                                            $_SESSION['mensaje_error'] = "❌ El enlace de YouTube no es válido";
-                                            header("Location: " . $retornoEdicion);
-                                            exit;
-                                        }
-                                    }
-
-                            // 5️⃣ Si hubo cambio de media
-                            if(!empty($nuevaMedia)){
-                                mysqli_query($conn,"
-                                    UPDATE Subnoticiafoto
-                                    SET foto='$nuevaMedia'
-                                    WHERE Idsubnoticias='$idsub'
-                                ");
-                            }
-                            $_SESSION['mensaje'] = "Subnoticia actualizada correctamente ✅";
-                            header("Location: " . $retornoEdicion);
-                            exit;
-}
-
-if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
-
-                            $idsub = intval($_POST['idsub']);
-
-                            // borrar media
-                            $resMedia = mysqli_query($conn,"
-                                SELECT foto FROM Subnoticiafoto
-                                WHERE Idsubnoticias='$idsub'
-                            ");
-
-                            while($m = mysqli_fetch_assoc($resMedia)){
-                                if(file_exists(ROOT_PATH.$m['foto'])){
-                                    unlink(ROOT_PATH.$m['foto']);
-                                }
-                            }
-
-                            mysqli_query($conn,"
-                                DELETE FROM Subnoticiafoto
-                                WHERE Idsubnoticias='$idsub'
-                            ");
-
-                            mysqli_query($conn,"
-                                DELETE FROM subnoticias
-                                WHERE Idsubnoticias='$idsub'
-                            ");
-                            $_SESSION['mensaje'] = "Subnoticia eliminada correctamente 🗑";
-                            header("Location: " . $retornoEdicion);
-                            exit;
-}
-
-//=======================================================================
-                                    if(isset($_POST['accion']) && $_POST['accion']=='crear_sub'){
-
-                                        $idNoticia = intval($_POST['idnoticia']);
-                                        $titulo = trim($_POST['titulo_sub']);
-                                        $texto = trim($_POST['texto_sub']);
-                                        $tipo = $_POST['tipo_sub'];
-
-                                        // Verificar que la noticia pertenece al usuario
-                                        $stmt = $conn->prepare("
-                                            SELECT Idusuario FROM Noticias WHERE Idnoticia=?
-                                        ");
-                                        $stmt->bind_param("i", $idNoticia);
-                                        $stmt->execute();
-                                        $res = $stmt->get_result();
-                                        $row = $res->fetch_assoc();
-
-                                        if(!$row || $row['Idusuario'] != $_SESSION['id']){
-                                            header("Location: ".BASE_URL."index.php");
-                                            exit;
-                                        }
-
-                                        // Insertar subnoticia
-                                        $stmt2 = $conn->prepare("
-                                            INSERT INTO subnoticias(Idnoticia,subtitulo,descripcion)
-                                            VALUES(?,?,?)
-                                        ");
-                                        $stmt2->bind_param("iss", $idNoticia, $titulo, $texto);
-                                        $stmt2->execute();
-
-                                        $idsub = $conn->insert_id;
-
-                                        // Imagen
-                                        if($tipo == "imagen" && !empty($_FILES['media_sub']['name'])){
-
-                                            $extPermitidas = ['jpg','jpeg','png','gif','webp','avif','jfif'];
-                                            $ext = strtolower(pathinfo($_FILES['media_sub']['name'], PATHINFO_EXTENSION));
-
-                                            if(!in_array($ext, $extPermitidas)){
-                                                $_SESSION['mensaje_error'] = "Formato de archivo no permitido";
-                                                header("Location: " . $retornoEdicion);
-                                                exit;
-                                            }
-
-                                            $nombre = time().basename($_FILES['media_sub']['name']);
-                                            $rutaFisica = $_SERVER['DOCUMENT_ROOT']."/ov1/imagen/fotoserieypelis/".$nombre;
-                                            $rutaBD = "/imagen/fotoserieypelis/".$nombre;
-
-                                            move_uploaded_file($_FILES['media_sub']['tmp_name'],$rutaFisica);
-
-                                            $stmt3 = $conn->prepare("
-                                                INSERT INTO Subnoticiafoto(Idsubnoticias,foto)
-                                                VALUES(?,?)
-                                            ");
-                                            $stmt3->bind_param("is", $idsub, $rutaBD);
-                                            $stmt3->execute();
-                                        }
-
-                                        // YouTube
-                                        if($tipo == "youtube" && !empty($_POST['youtube_sub'])){
-
-                                            if(preg_match('%(?:youtube\.com.*[?&]v=|youtu\.be/)([^"&?/ ]{11})%i',
-                                                $_POST['youtube_sub'],$match)){
-
-                                                $video = $match[1];
-
-                                                $stmt4 = $conn->prepare("
-                                                    INSERT INTO Subnoticiafoto(Idsubnoticias,foto)
-                                                    VALUES(?,?)
-                                                ");
-                                                $stmt4->bind_param("is", $idsub, $video);
-                                                $stmt4->execute();
-                                            }
-                                        }
-
-                                        $_SESSION['mensaje'] = "Subnoticia creada correctamente ✅";
-
-                                        header("Location: " . $retornoEdicion);
-                                        exit;
-                                    }
-
-
-     if (isset($_POST['accion']) && $_POST['accion'] == 'eliminar_noticia'){
-
-                                                                                $id = intval($_POST['idnoticia']);
-
-                                                                                /* Verificar que la noticia pertenece al usuario */
-
-                                                                                $stmt = $conn->prepare("
-                                                                                    SELECT Idusuario FROM Noticias
-                                                                                    WHERE Idnoticia=?
-                                                                                ");
-
-                                                                                $stmt->bind_param("i",$id);
-                                                                                $stmt->execute();
-
-                                                                                $res = $stmt->get_result();
-                                                                                $row = $res->fetch_assoc();
-
-                                                                                if(!$row || $row['Idusuario'] != $_SESSION['id']){
-                                                                                    header("Location: ".BASE_URL."index.php");
-                                                                                    exit;
-                                                                                }
-
-                                                                                /* BORRAR FOTO PRINCIPAL */
-
-                                                                                $resFoto = mysqli_query($conn,"
-                                                                                    SELECT Foton FROM FotosP
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                while($f = mysqli_fetch_assoc($resFoto)){
-
-                                                                                    if(file_exists(ROOT_PATH.$f['Foton'])){
-                                                                                        unlink(ROOT_PATH.$f['Foton']);
-                                                                                    }
-
-                                                                                }
-
-                                                                                mysqli_query($conn,"
-                                                                                    DELETE FROM FotosP
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                /* BORRAR SUBNOTICIAS Y SUS MEDIAS */
-
-                                                                                $resSub = mysqli_query($conn,"
-                                                                                    SELECT Idsubnoticias FROM subnoticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                while($sub = mysqli_fetch_assoc($resSub)){
-
-                                                                                    $idsub = $sub['Idsubnoticias'];
-
-                                                                                    $resMedia = mysqli_query($conn,"
-                                                                                        SELECT foto FROM Subnoticiafoto
-                                                                                        WHERE Idsubnoticias='$idsub'
-                                                                                    ");
-
-                                                                                    while($m = mysqli_fetch_assoc($resMedia)){
-
-                                                                                        if(file_exists(ROOT_PATH.$m['foto'])){
-                                                                                            unlink(ROOT_PATH.$m['foto']);
-                                                                                        }
-
-                                                                                    }
-
-                                                                                    mysqli_query($conn,"
-                                                                                        DELETE FROM Subnoticiafoto
-                                                                                        WHERE Idsubnoticias='$idsub'
-                                                                                    ");
-
-                                                                                }
-
-                                                                                mysqli_query($conn,"
-                                                                                    DELETE FROM subnoticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                /* BORRAR COMENTARIOS Y RESPUESTAS */
-
-                                                                                $resCom = mysqli_query($conn,"
-                                                                                    SELECT id FROM comentarios_noticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                while($c = mysqli_fetch_assoc($resCom)){
-
-                                                                                    mysqli_query($conn,"
-                                                                                        DELETE FROM reacciones_comentarios
-                                                                                        WHERE Idcomentario='".$c['id']."'
-                                                                                    ");
-
-                                                                                }
-
-                                                                                mysqli_query($conn,"
-                                                                                    DELETE FROM comentarios_noticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                /* BORRAR VISITAS */
-
-                                                                                mysqli_query($conn,"
-                                                                                    DELETE FROM visitas_noticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                /* BORRAR NOTICIA */
-
-                                                                                mysqli_query($conn,"
-                                                                                    DELETE FROM Noticias
-                                                                                    WHERE Idnoticia='$id'
-                                                                                ");
-
-                                                                                $_SESSION['mensaje'] = "🗑 Noticia eliminada correctamente";
-
-                                                                                header("Location: ".BASE_URL."usuario/usuarioadmin.php");
-                                                                                exit;
-                                                                            }
-
-
-                                    
-//=====================================================================
-                                    if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
+if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
 
                                         $id = intval($_POST['idcom']);
 
@@ -694,14 +353,21 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                     <input type="text" name="titulo"
                                                     value="<?= htmlspecialchars($noticia['Titulo']) ?>">
 
+                                                    <!-- >>> Campos editoriales de la noticia -->
+                                                    <label>Subtítulo</label>
+                                                    <input name="subtitulo" maxlength="150" value="<?= htmlspecialchars($noticia['Descrititulo'] ?? '') ?>">
+                                                    <label>Tipo de publicación</label>
+                                                    <select name="tipo_contenido">
+                                                        <?php foreach ([''=>'Sin clasificar','noticia'=>'Noticia','evaluacion'=>'Evaluación','retrospectiva'=>'Retrospectiva'] as $valor=>$etiqueta): ?>
+                                                            <option value="<?= $valor ?>" <?= ($noticia['tipo_contenido'] ?? '') === $valor ? 'selected' : '' ?>><?= $etiqueta ?></option>
+                                                        <?php endforeach; ?>
+                                                    </select>
                                                     <label>Texto</label>
-                                                    <textarea name="texto">
-                                                    <?= htmlspecialchars($noticia['Texto']) ?>
-                                                    </textarea>
+                                                    <textarea name="texto" required><?= htmlspecialchars($noticia['Texto']) ?></textarea>
                                                     <?php
                                                         $res_foto = mysqli_query($conn,"
                                                             SELECT * FROM FotosP
-                                                            WHERE Idnoticia='".$noticia['Idnoticia']."'
+                                                            WHERE Idnoticia='".$noticia['Idnoticia']."' ORDER BY IdFoto LIMIT 1
                                                         ");
                                                         $foto = mysqli_fetch_assoc($res_foto);
                                                         ?>
@@ -739,12 +405,9 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                         }                   
 
                                                                 $resSub = mysqli_query($conn,"
-                                                            SELECT s.*, f.foto
-                                                            FROM subnoticias s
-                                                            LEFT JOIN Subnoticiafoto f
-                                                            ON s.Idsubnoticias = f.Idsubnoticias
+                                                            SELECT s.* FROM subnoticias s
                                                             WHERE s.Idnoticia='$noticiaSeleccionada'
-                                                            ORDER BY s.orden ASC
+                                                            ORDER BY CASE WHEN s.orden > 0 THEN 0 ELSE 1 END, CASE WHEN s.orden > 0 THEN s.orden ELSE s.Idsubnoticias END, s.Idsubnoticias
                                                         ");
 
                                                         if(mysqli_num_rows($resSub) == 0){
@@ -754,7 +417,8 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
         </div>
         <div class="tab-content" id="tab-sub">
             <h3>Subnoticias</h3>
-
+            <!-- >>> Mensaje del guardado de orden y controles accesibles -->
+            <p id="resultado-orden" role="status" aria-live="polite"></p>
             <?php echo '<div class="sub-grid" id="sortable-subnoticias">'; 
                      while($sub = mysqli_fetch_assoc($resSub)): ?>
 
@@ -766,6 +430,10 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                     <input type="hidden" name="accion" value="actualizar_sub">
                                     <input type="hidden" name="idsub" value="<?= $sub['Idsubnoticias'] ?>">
 
+                                    <div class="orden-subnoticia">
+                                        <button type="button" class="subir-sub" aria-label="Subir subnoticia">↑ Subir</button>
+                                        <button type="button" class="bajar-sub" aria-label="Bajar subnoticia">↓ Bajar</button>
+                                    </div>
                                     <label>Título</label>
                                     <input type="text" name="titulo_sub"
                                         value="<?= htmlspecialchars($sub['subtitulo']) ?>">
@@ -779,7 +447,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                     <?php
                                                     $resMedia = mysqli_query($conn,"
                                                         SELECT foto FROM Subnoticiafoto
-                                                        WHERE Idsubnoticias='".$sub['Idsubnoticias']."'
+                                                        WHERE Idsubnoticias='".$sub['Idsubnoticias']."' ORDER BY nsfoto LIMIT 1
                                                     ");
                                                     $media = mysqli_fetch_assoc($resMedia);
                                                             echo '<div class="preview-media">';
@@ -800,9 +468,9 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                                 }
 
                                                                 // Imagen local
-                                                                 elseif(file_exists(ROOT_PATH.$item)){
+                                                                 elseif(urlMedioObra($item) !== null){
 
-                                                                    echo "<img src='".BASE_URL.$item."'>";
+                                                                    echo "<img src='".htmlspecialchars(urlMedioObra($item) ?? '', ENT_QUOTES, 'UTF-8')."'>";
 
                                                                 }
 
@@ -825,7 +493,7 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_sub'){
                                                             echo '</div>';
                                     ?>
 
-                                    <label>O subir nueva imagen/video</label>
+                                    <label>O reemplazar el medio principal por una imagen</label>
                                     <input type="file" name="media_sub">
 
                                     <button type="submit">Guardar subnoticia</button>
