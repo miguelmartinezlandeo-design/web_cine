@@ -1,0 +1,301 @@
+# Auditoría técnica de Saint Cine
+
+Este documento conserva el inventario original, las observaciones técnicas y las evidencias de las pruebas realizadas durante los pasos 1 a 5. Las referencias a tareas pendientes dentro de los apartados históricos corresponden al momento de cada revisión. El estado vigente y el próximo paso se consultan en [MEMORY.md](MEMORY.md).
+
+## Última revisión en Chromium
+
+La revisión del paso 2 se cerró por decisión del propietario del proyecto. El último recorrido amplió las comprobaciones en la copia de pruebas.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Login y edición de título y texto de noticia | Correctos, con persistencia en detalle público |
+| Respuesta a un comentario | Correcta, visible bajo el comentario tras recargar |
+| Portada en vista estrecha, menú y filtro | Correctos en los anchos efectivos de 520 y 480 px |
+| Detalle y formulario en vista estrecha | Correctos a 480 px efectivos, sin desbordamiento detectado |
+| Edición de subnoticia | Pendiente de repetir: el campo estaba oculto y la automatización agotó el tiempo de espera |
+| Subida de vídeo | Pendiente de repetir: la automatización no consiguió pulsar el botón de guardado. La revisión de código también identificó una lista de extensiones que excluye WebM en el editor |
+| JavaScript | Se capturó `Cannot read properties of null (reading 'addEventListener')` |
+
+La prueba de vídeo quedó inconclusa antes del envío. Las dimensiones efectivas difirieron de los 390 y 360 px solicitados al navegador, por lo que queda pendiente comprobar esos anchos exactos. Los resultados detallados y capturas están en el directorio local `paso2-ampliado` de las evidencias de Codex.
+
+La base habitual sigue pendiente de migración según el último estado registrado. Se mantiene la copia aislada para futuras comprobaciones.
+
+## Inventario y auditoría originales
+
+### Portal de noticias (Cinéfilo)
+
+## Qué contiene este repositorio
+
+Aplicación web PHP tradicional para publicar noticias sobre películas y series. PHP genera las páginas y consulta MySQL con `mysqli`; JavaScript mejora las interacciones mediante `fetch`; el CSS está organizado por página o área. No hay framework, gestor de dependencias ni PHPUnit; existe una prueba PHP independiente para el caso de uso de creación.
+
+## Preparación local
+
+1. Servir este directorio como `/ov1` en Apache/PHP con la extensión `mysqli` habilitada.
+2. Copiar `php/db_credentials.example.php` como `php/db_credentials.php` y poner las credenciales locales. El archivo real está ignorado por Git.
+3. Configurar la base `Noticias` y las tablas/columnas que consulta el código. No guardar volcados con datos reales. Las migraciones seguras y revisadas se guardan en `database/migrations/`.
+4. `php/config.php` abre `$conn`, define `ROOT_PATH` y `BASE_URL` (`/ov1/`) y fija `utf8mb4`. Si se cambia la ubicación de despliegue, revisar estas dos constantes y las rutas absolutas usadas por algunos scripts.
+
+## Mapa de la aplicación
+
+| Área | Archivos principales | Responsabilidad |
+| --- | --- | --- |
+| Portada | `index.php`, `estilo/index-modern.css` | Lee `sigue` y `menubar`, consulta categorías/noticias, muestra la noticia principal y el archivo en tarjetas. Incluye paginación de dos bloques y carril horizontal de categorías. |
+| Portada heredada | `app/paginas/indexmv.php`, `estilo/estilomv.css` | Segunda implementación de listado/filtros con distinto flujo de presentación. Confirmar si sigue enlazada o desplegada antes de retirarla. |
+| Detalle de noticia | `mostrarnoticia.php` | Lee el `id` codificado, presenta noticia, foto, visitas, subnoticias y comentarios. Carga `js/core.js`. |
+| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php`, `3columnas.php` | Cabecera/menú, pie y tarjetas de noticias. La cabecera también contiene el JS del menú móvil. |
+| Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
+| Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
+| Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
+| Contenido compartido | `app/contenido/` | Primer módulo con dominio, aplicación, puertos e infraestructura. El caso de uso de creación no conoce MySQL directamente. |
+| Pruebas | `tests/CrearPublicacionTest.php` | Comprobación independiente de la validación del caso de uso con un repositorio falso, sin escribir en MySQL. |
+| Lógica común | `php/` | Configuración, renderizado de comentarios y medios, visitas, censura de palabras y utilidades para imágenes. |
+| Navegador | `js/`, `script/` | Módulos ES para votos/comentarios/respuestas/reacciones y scripts PHP que imprimen JS compartido para páginas antiguas y formularios. |
+| Recursos | `imagen/`, `estilo/` | Logo, imágenes de noticias, fondos e identidad visual. |
+
+## Inventario funcional observado
+
+- **Público:** portada y filtros por categoría; tarjetas de noticias; detalle de noticia; fotos, videos locales y YouTube; contador de visitas; likes/dislikes de noticias; comentarios, respuestas y reacciones a comentarios.
+- **Cuentas:** inicio de sesión, registro con código de invitación, sesión PHP y pantalla de administración de invitaciones.
+- **Administración/editor:** creación de noticias y subnoticias, carga de imagen principal y medios, edición de noticias/subnoticias, reordenamiento y operaciones de borrado relacionadas.
+- **Todavía no implementado en el código inspeccionado:** puntuación numérica por película/serie o una sección de críticas separada de comentarios/noticias. No se encontró una tabla o endpoint claramente dedicado a ello.
+- **Activos:** logo e iconos en `imagen/`; CSS en `estilo/`; JavaScript en `js/` y scripts compartidos emitidos desde `script/`.
+
+## Flujos principales
+
+### Portada y filtros
+
+- `index.php` obtiene `sigue` (página inicial o segundo bloque) y `menubar` (categoría) desde la URL.
+- Consulta las categorías de `Categoriaprincipal`. Sin categoría, obtiene noticias recientes; con categoría, enlaza `Noticias` con `Categoriaprincipal` y mantiene `menubar` en los enlaces Anterior/Siguiente.
+- `app/vistas/3columnas.php` pinta el primer bloque y `2columnas.php` el bloque de archivo. Ambos buscan la foto de cada noticia en `FotosP`.
+- `estilo/index-modern.css` se carga únicamente en portada y concentra el rediseño bajo `.portada`. El carril de filtros se desplaza táctilmente, con rueda y arrastre de ratón gracias al script local de `index.php`.
+- `app/vistas/cabecera.php` se comparte con otras páginas. Los overrides de portada no deben cambiar las proporciones de cabecera de las páginas internas.
+
+### Detalle, medios e interacción
+
+- El enlace de tarjeta abre `mostrarnoticia.php` con un identificador codificado. La página presenta la noticia, sus fotos y subnoticias.
+- `php/media.php` distingue identificadores/enlaces de YouTube, video local (`mp4`, `webm`, `ogg`) e imágenes.
+- `php/visitas.php` cuenta una visita por combinación de noticia e IP/cookie.
+- `js/core.js` inicializa `votos.js`, `comentarios.js`, `respuestas.js` y `reacciones.js`; `js/api.js` ofrece un helper `fetch` con formulario URL-encoded.
+- `app/procesar/comentar.php`, `votar.php` y `reaccionar.php` aplican sus reglas y devuelven JSON. Los comentarios llaman a `php/filtros.php` y se renderizan con `php/comentario.php`.
+
+### Contenido y administración
+
+- El flujo de creación guarda la noticia en `Noticias`, la imagen principal en `FotosP` y deriva a la edición de subnoticias. Las subnoticias y sus medios se guardan en `subnoticias` y `Subnoticiafoto`.
+- La edición de `admin/adminmodificar/modificar.php` también gestiona orden de subnoticias y puede borrar/reemplazar contenido relacionado.
+- Hay control basado en sesión en varias páginas administrativas; la comprobación específica de los dos procesadores de alta se reforzó en el paso 4. El resto de endpoints de escritura aún requiere una revisión individual.
+
+<!-- >>> Paso 5: documentar el módulo de contenido por capas -->
+### Estructura por capas iniciada en el paso 5
+
+- `app/contenido/dominio/TipoPublicacion.php` contiene los tipos permitidos sin depender de páginas ni de MySQL.
+- `app/contenido/aplicacion/CrearPublicacion.php` valida los datos principales y ejecuta el caso de uso usando un puerto.
+- `app/contenido/puertos/RepositorioPublicaciones.php` declara lo que el caso de uso necesita para guardar la publicación y su imagen.
+- `app/contenido/infraestructura/MySqlRepositorioPublicaciones.php` implementa el puerto con consultas preparadas y transacción.
+- `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` siguen siendo entradas web distintas. Ambas reutilizan el caso de uso compartido; cada una conserva el control de sesión, manejo del archivo y redirección.
+- Esta es una primera separación aplicada al alta de publicaciones, no una conversión completa del repositorio a Clean Architecture. Los demás flujos continúan con su organización actual.
+
+### Tipo de publicación y categorías
+
+- `Noticias.Idcategoria` referencia `Visualizacion.Idcategoria`. `Visualizacion.Idcategoria1` referencia `Categorias.Idcategoria`, que a su vez apunta a `Categoriaprincipal.Idcategoriap`.
+- `Visualizacion` contiene `Idcategoria`, `Idcategoria1` e `Idusuario`; no existe una columna `Visualizar`. Sus filas asignan categorías a usuarios y no representan si el contenido es noticia, evaluación o retrospectiva.
+- El paso 4 añade `Noticias.tipo_contenido` con los valores `noticia`, `evaluacion` y `retrospectiva`. La migración está en `database/migrations/001_add_tipo_contenido_to_noticias.sql` y se ha ejecutado y validado en la base aislada `Noticias_pruebas_15bec78d7ae2`. La base habitual sigue sin migrar.
+- Los formularios de `app/paginas/grabar.php` y `admin/grabar.php` envían el tipo. Los dos procesadores validan el valor y resuelven el ID de `Visualizacion` a través de la categoría principal y el usuario de sesión.
+- Las publicaciones existentes conservan `tipo_contenido = NULL`: no se asigna un tipo histórico por el orden o la repetición de IDs de `Visualizacion`.
+
+## Reglas para cambios
+
+- Trabajar en una rama secundaria; no hacer commits ni pushes directamente en `main`/`master. La rama de trabajo al actualizar este documento es `rediseno-moderno`.
+- Al terminar una mejora solicitada, crear un commit con un mensaje claro. No hacer push sin que se solicite.
+- Mantener los cambios de portada en `index.php` y `estilo/index-modern.css`, bajo `.portada`, cuando no se pida expresamente cambiar páginas internas.
+- En cambios visuales de portada, conservar la consulta y el flujo de PHP salvo que el objetivo incluya explícitamente lógica. Mantener el logo responsive y el menú accesible.
+- No guardar credenciales reales, sesiones, archivos temporales ni datos privados en Git.
+
+## Estado auditado y aspectos pendientes
+
+Revisión documental y de código disponible en la rama `rediseno-moderno`. La base habitual se consultó sin modificarla. Se creó una base aislada para validar la migración y las altas HTTP con datos ficticios.
+
+- Los volcados y datos de despliegue no están versionados. La migración de tipo de publicación sí está versionada en `database/migrations/`. La base consultada contiene `Noticias`, `Categoriaprincipal`, `Categorias`, `Visualizacion`, `FotosP`, `subnoticias`, `Subnoticiafoto`, `Usuarios`, `codigo_invitacion`, `comentarios_noticias`, `votos_noticias`, `reacciones_comentarios` y `visitas_noticias`.
+- Existen implementaciones duplicadas o heredadas entre `admin/` y `app/paginas/`, y entre JS modular y scripts PHP compartidos. Antes de retirar rutas, identificar enlaces activos y compatibilidad del despliegue.
+- Las consultas no usan un criterio uniforme: algunas usan sentencias preparadas y otras interpolan valores escapados o construyen SQL directamente. Las operaciones de carga de archivos y varias acciones administrativas merecen revisión específica de permisos, validación, límites y errores.
+- Los formularios de carga no sustituyen autorización en el endpoint receptor. Los dos procesadores de alta revisados exigen sesión; el resto de rutas de escritura aún necesita una revisión individual.
+- El control de frecuencia de comentarios y la prevención de votos/reacciones dependen de consultas por IP/cookie; su eficacia requiere revisar índices, concurrencia y políticas de privacidad en el entorno real.
+- El código usa rutas fijas `/ov1` en configuración, JavaScript y cargas de archivo. No es portable a otro prefijo de URL sin una revisión coordinada.
+- La portada incluye `script/script.php`, un script compartido que también tiene lógica de comentarios. La portada no incluye el formulario de detalle; comprobar que cada bloque del script tolere elementos DOM ausentes antes de cambiarlo.
+- No existe un esquema completo, un sistema general de migraciones, un conjunto de pruebas automatizadas ni manifiesto de dependencias. `tests/CrearPublicacionTest.php` cubre de forma aislada la validación del caso de uso; los flujos con MySQL aún requieren una base de desarrollo.
+- Paso 4: migración y altas de los tres tipos verificadas en la base aislada. La base habitual no se ha migrado.
+- Paso 5: primer módulo con puerto y adaptador verificado mediante altas HTTP en ambas entradas, incluyendo rollback ante un fallo simulado de la foto. La revisión visual completa sigue dentro del paso 2.
+
+<!-- >>> Pruebas de integración de los pasos 4 y 5 -->
+## Repetir las pruebas de altas
+
+Ejecutar `python3 tests/ProbarAltas.py` desde el proyecto. Requiere Python 3, PHP CLI con mysqli y acceso al MySQL configurado con permiso para crear bases y triggers. Cada ejecución crea una base nueva `Noticias_pruebas_<identificador>`; nunca reutiliza ni elimina una base existente.
+
+La prueba copia solamente el esquema de seis tablas y utiliza datos ficticios. Aplica la migración, inicia un servidor PHP temporal en loopback y envía formularios multipart a ambos procesadores con una sesión de prueba. Comprueba seis altas, datos inválidos, ausencia de sesión, asociaciones de imágenes, conservación de NULL en una noticia anterior y rollback con limpieza del archivo. Compara el esquema y los datos originales de esas seis tablas antes y después.
+
+La base ficticia queda conservada para inspección; los archivos, sesiones y servidor temporales se eliminan. Por ello, las rutas de imágenes de esa base son evidencias de la prueba, no una demo visual persistente. Esta prueba no verifica el formulario de login, el renderizado ni las páginas destino de las redirecciones.
+
+<!-- >>> Paso 2: web local aislada para revisión manual -->
+## Web de pruebas navegable
+
+`python3 tests/PrepararWebPruebas.py` prepara una copia independiente del portal en `/tmp/cinefilo-web-<identificador>/ov1`, crea una base nueva con el esquema de todas las tablas y datos ficticios, aplica la migración si es necesaria y arranca PHP en un puerto libre de loopback. Las sesiones usan nombre y directorio propios. El código y la configuración de la instalación habitual no cambian.
+
+La cuenta de pruebas, contraseña aleatoria, URL y PID se muestran al terminar y se guardan en `acceso.json` dentro de esa carpeta temporal con permisos restringidos. No versionar ese archivo ni las credenciales generadas. La copia contiene 15 noticias ficticias con imágenes locales existentes. Los cambios realizados allí afectan únicamente a la copia y su base.
+
+La instancia preparada está en `http://localhost:54005/ov1/index.php`, con base `Noticias_pruebas_68193bd4553c` y carpeta `/tmp/cinefilo-web-io25bqfb`. Se verificaron por HTTP el login real, ambos formularios, portada, detalle e imágenes de portada. La revisión visual y las interacciones completas del paso 2 siguen pendientes.
+
+El servidor permanece abierto mientras viva su proceso. `/tmp` puede limpiarse al reiniciar el equipo; ejecutar el preparador de nuevo crea otra copia y otra base, sin borrar las anteriores. Instrucciones manuales en `tests/README.md`.
+
+<!-- >>> Paso 2: comprobación en navegador -->
+Se completaron recorridos con Chromium automatizado: login, formularios de alta de ambas rutas, subida de imagen, guardado, redirección a subnoticias y apertura del detalle desde la portada. Las publicaciones ficticias 152 y 153 quedan en la base de pruebas. Capturas y alcance registrados en MEMORY.md. La revisión de todas las interacciones del paso 2 continúa pendiente.
+
+<!-- >>> Paso 2: resultado de interacciones en ventana visible -->
+Se verificó en Chromium con ventana gráfica el recorrido básico pendiente: guardar una subnoticia con imagen desde administración, filtros de las tres categorías, paginación y conservación de categoría, comentario persistente, like persistente y cierre de sesión con bloqueo de acceso posterior. Los registros de subnoticia, comentario y voto se comprobaron en la base aislada. No se capturaron errores JavaScript de página en ese recorrido. MEMORY.md registra capturas y límites de cobertura; esto no constituye una auditoría completa de todas las funciones o roles.
+
+---
+
+## Registro histórico de trabajo y pruebas
+
+El siguiente contenido se trasladó de MEMORY.md para preservar las decisiones, resultados y referencias de las fases anteriores.
+
+### Memoria histórica del plan del portal
+
+Este archivo resume el plan acordado, las decisiones que deben mantenerse y el punto donde quedó el trabajo.
+
+## Objetivo del proyecto
+
+Mejorar el portal de noticias de cine y series para que sea atractivo y sencillo de usar, conservando primero los flujos que ya funcionan. Más adelante se diseñarán las mejoras visuales y se ampliará el contenido con evaluaciones, retrospectivas, vídeos y participación del público.
+
+## Plan acordado
+
+1. **Inventariar lo existente.** Identificar páginas, roles, tablas, rutas y funcionalidades actuales.
+2. **Definir el alcance funcional.** Documentar qué debe hacer el portal y revisar los flujos en navegador. Este paso quedó pendiente; la portada se abrió en Chrome, pero falta completar la revisión de interacciones y rutas.
+3. **Estabilizar los flujos actuales.** Corregir fallos conocidos en filtros, accesos y operaciones administrativas sin cambiar el diseño.
+4. **Preparar el modelo de contenido.** Separar el tipo de publicación de la categoría, adaptar las altas existentes y documentar una migración revisable.
+5. **Ordenar la estructura para Clean Architecture.** Hacerlo gradualmente, manteniendo separadas las entradas administrativa y de usuario y poniendo puertos/adaptadores donde aporten una frontera útil.
+6. **Preparar los cambios de datos y muestras.** Una vez aprobado el esquema de películas/series y críticas, definir migraciones y datos de prueba representativos.
+7. **Implementar los flujos funcionales nuevos.** Películas/series, vídeos, evaluaciones/retrospectivas, comentarios y likes según el alcance aprobado.
+8. **Verificar los flujos completos.** Revisar roles, persistencia, navegación y casos de error en el entorno local.
+9. **Diseñar la experiencia visual.** El usuario indicó que el diseño se trabajará al final, después de estabilizar y validar la funcionalidad.
+
+El orden puede ajustarse cuando la revisión del paso 2 identifique dependencias, pero no se deben saltar decisiones de esquema o pruebas de los flujos.
+
+## Decisiones vigentes
+
+- Mantener `Visualizacion` como relación entre usuario y categoría. No usarla para almacenar si un contenido es noticia, evaluación o retrospectiva.
+- Guardar el tipo por separado en `Noticias.tipo_contenido`, con `noticia`, `evaluacion` o `retrospectiva`.
+- No inferir el tipo de publicaciones existentes a partir de IDs de `Visualizacion`. Las filas antiguas quedan sin clasificar (`NULL`) hasta que se revisen.
+- No ejecutar migraciones ni insertar datos en la base conectada sin autorización explícita y acceso apropiado. La consulta disponible a MySQL es de solo lectura.
+- Mantener el código directo y fácil de entender. En las zonas de código modificadas, añadir comentarios de sección con formato `// >>> Título` o `<!-- >>> Título -->`.
+- Trabajar en una rama secundaria y no hacer push sin solicitud.
+
+## Punto actual
+
+- Rama: `rediseno-moderno`.
+- **Paso 1:** completado; inventario y descripción inicial documentados en `AGENTS.md`.
+- **Paso 2:** recorrido básico solicitado verificado en Chromium con ventana visible: login, altas, subnoticia con imagen, filtros, paginación, comentarios, like y cierre de sesión. El alcance verificado y los límites se detallan al final.
+- **Paso 3:** completado y guardado en el commit `bb34d6f` (estabilización de filtros y accesos administrativos).
+- **Paso 4:** migración aplicada y altas validadas en una base aislada. La base habitual permanece sin migrar.
+- **Paso 5:** primera separación de creación de publicaciones validada por HTTP con MySQL aislado, desde ambas rutas.
+
+### Cambios del paso 4
+
+- Migración versionada en `database/migrations/001_add_tipo_contenido_to_noticias.sql`. Añade `Noticias.tipo_contenido` nullable y conserva sin clasificar las noticias existentes.
+- Formularios de `app/paginas/grabar.php` y `admin/grabar.php` ofrecen los mismos tres tipos.
+- Procesadores `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` validan el tipo, comprueban la sesión y la carga de imagen, resuelven la categoría usando las relaciones reales de la base y guardan con consultas preparadas.
+- `.gitignore` permite versionar los SQL de `database/migrations/` y mantiene ignorado el resto de `database/`.
+- `AGENTS.md` ya describe el esquema observado y la migración.
+- La migración ya está aplicada en la base aislada; las tres opciones se verificaron enviando formularios HTTP a ambas rutas. No se aplicó en la base habitual.
+
+<!-- >>> Paso 5: registrar cambios y validación pendiente -->
+### Cambios del paso 5
+
+- `app/contenido/dominio/TipoPublicacion.php` mantiene la lista de tipos válidos.
+- `app/contenido/aplicacion/CrearPublicacion.php` valida la solicitud de negocio y llama a un puerto, sin conocer consultas SQL.
+- `app/contenido/puertos/RepositorioPublicaciones.php` define el contrato de persistencia.
+- `app/contenido/infraestructura/MySqlRepositorioPublicaciones.php` implementa el contrato, resuelve la categoría del usuario, guarda noticia e imagen con consultas preparadas y agrupa ambas inserciones en una transacción.
+- `app/procesar/grabarnuevo1.php` y `admin/grabarnuevo1.php` conservan sus rutas, control de sesión, recepción de imagen y redirecciones. Ya no duplican consultas SQL para crear la publicación.
+- El alta ya se comprobó contra MySQL en la base aislada con la migración aplicada. Para utilizar el alta en la instalación habitual sigue siendo necesario migrar esa base en una actuación posterior.
+
+### Pruebas anteriores (antes de preparar la base aislada)
+
+- `php tests/CrearPublicacionTest.php`: correcto. Verifica una creación válida y que se rechacen un tipo inválido y texto vacío usando un repositorio falso, sin escribir en MySQL.
+- `php -l` pasó en los seis archivos PHP nuevos/modificados del paso 5 y la prueba.
+- `git diff --check`: correcto.
+- `http://localhost/ov1/index.php` respondió HTTP 200 y generó HTML de la portada (27.694 bytes), sin mensajes `Warning`, `Notice` o `Fatal error` en la respuesta.
+- El MySQL configurado es la base `Noticias` en el equipo `LAPTOP-FGN1E5V9`; `Noticias.tipo_contenido` todavía no existe. No se hicieron escrituras.
+- Opera Browser Connector respondió que no está conectado; no se pudo inspeccionar ni manipular visualmente una pestaña del navegador.
+
+## Información confirmada de base de datos
+
+- `Noticias.Idcategoria` apunta a `Visualizacion.Idcategoria`.
+- `Visualizacion` tiene `Idcategoria`, `Idcategoria1` e `Idusuario`; no tiene columna `Visualizar`.
+- `Visualizacion.Idcategoria1` apunta a `Categorias.Idcategoria`; `Categorias.Idcategoriap` enlaza con `Categoriaprincipal`.
+- Las filas disponibles observadas pertenecen al usuario 1 y algunas categorías aparecen repetidas con distintos IDs de visualización. Por eso se selecciona una fila de la categoría principal asignada al usuario, sin atribuir un significado adicional a esas repeticiones.
+
+<!-- >>> Resultado de la integración de los pasos 4 y 5 -->
+## Validación de altas completada
+
+- Base creada: `Noticias_pruebas_15bec78d7ae2`, con esquema de seis tablas y datos ficticios; no se copiaron usuarios ni noticias reales.
+- Migración aplicada; una noticia ficticia insertada antes de migrar conserva `tipo_contenido = NULL`.
+- Seis altas correctas: los tres tipos desde `admin/grabarnuevo1.php` y desde `app/procesar/grabarnuevo1.php`.
+- Se verificaron HTTP 302 y destino de redirección, autor, tipo, categoría relacionada e imagen subida y asociada.
+- Ambas rutas rechazaron tipo inválido, texto vacío, categoría inexistente y ausencia de imagen; también exigieron sesión.
+- Un trigger temporal simuló fallo de inserción de foto: ambas rutas respondieron HTTP 500, hicieron rollback y eliminaron el archivo. El trigger se retiró al terminar.
+- Resultado final: siete noticias ficticias (una anterior y seis altas), seis fotos; sin registros parciales ni archivos huérfanos durante la prueba.
+- Huella de esquema y datos de las seis tablas originales idéntica antes y después.
+- Prueba reproducible: `python3 tests/ProbarAltas.py`. Cada ejecución conserva una base nueva y elimina servidor, sesiones y archivos temporales. Las imágenes ya no están disponibles para visualizar las filas conservadas.
+- Se utilizó una sesión ficticia preparada para la prueba. No se probó el login ni se siguieron las redirecciones hasta las páginas de subnoticias. Tampoco se verificó el aspecto visual.
+
+## Siguiente acción
+
+Retomar el paso 2: completar la revisión funcional en navegador, incluyendo login, formularios, páginas destino y presentación de imágenes. Los pendientes de persistencia de los pasos 4 y 5 quedan verificados en aislamiento. La base habitual sigue sin migrar; cualquier puesta en uso allí debe abordarse por separado. El resto de Clean Architecture y los pasos 6 a 9 siguen pendientes según el plan.
+
+<!-- >>> Paso 2: instancia navegable preparada -->
+## Web aislada para continuar la revisión
+
+- URL: `http://localhost:54005/ov1/index.php`.
+- Login: `http://localhost:54005/ov1/usuario/usuario.php`.
+- Usuario ficticio: `pruebas`. La contraseña está en `/tmp/cinefilo-web-io25bqfb/acceso.json`; no se guarda en Git.
+- Carpeta: `/tmp/cinefilo-web-io25bqfb`; proceso inicial PHP: 7423.
+- Base nueva: `Noticias_pruebas_68193bd4553c`. Todas las tablas tienen estructura copiada, pero los usuarios y publicaciones son ficticios. Incluye 15 publicaciones con imágenes locales y la migración de tipo aplicada.
+- Login real verificado mediante cookie propia: redirige al panel. Ambos formularios, portada y detalle devuelven 200 sin errores PHP en el HTML; todas las imágenes de portada devuelven contenido de imagen.
+- Se compararon esquema y datos de las seis tablas principales originales durante la preparación: permanecen iguales.
+- Se mantiene el código de aplicación existente; solo se añadió el preparador y documentación. La web es una copia: los cambios posteriores del repositorio no se sincronizan automáticamente.
+- Pendiente: revisión visual manual, guardar nuevas publicaciones desde los formularios, revisar páginas de subnoticias, filtros y resto de interacciones del paso 2.
+- La base habitual sigue sin migrarse. La base anterior de integración también se conserva por separado.
+
+Continuar ahora usando esta URL de pruebas. Consultar `tests/README.md` para reiniciar el servidor o preparar otra instancia si se elimina la carpeta temporal.
+
+<!-- >>> Paso 2: recorrido real con Chromium automatizado -->
+## Recorrido del navegador verificado
+
+Se usó Chromium instalado en el equipo, automatizado en modo headless con Playwright. Opera Browser Connector seguía desconectado. Se capturaron las pantallas de login, panel, formulario rellenado, destino de subnoticias y detalle.
+
+- Login real con la cuenta ficticia: correcto.
+- Alta administrativa: evaluación ID 152, guardada desde el formulario con una imagen local. Redirección a subnoticias y acceso al detalle desde la portada correctos. Consulta de la base aislada confirma tipo, usuario, categoría y foto.
+- Alta alternativa: evaluación ID 153, guardada desde `app/paginas/grabar.php`; redirección a su página de subnoticias y acceso al detalle desde portada correctos.
+- Las dos publicaciones permanecen en la base de pruebas `Noticias_pruebas_68193bd4553c` para revisión del usuario.
+- Un primer intento de carga falló por el aislamiento de archivos de Chromium Snap. Se repitió pasando los bytes de la imagen al navegador; los recorridos completos posteriores terminaron correctamente.
+- Capturas locales: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/recorrido-web/`.
+- No se modificó código de la aplicación ni la base habitual. Aún no se completó el paso 2: quedan subnoticias (guardado), filtros/paginación, cierre de sesión y las interacciones públicas.
+
+<!-- >>> Paso 2: subnoticias e interacciones en Chromium con ventana visible -->
+## Resultado del recorrido visible
+
+Se abrió Chromium con interfaz gráfica usando WSLg (`DISPLAY=:0`) y se controló mediante Playwright conectado al navegador local. La ventana se dejó abierta en `http://localhost:54005/ov1/mostrarnoticia.php?id=MTUy`, con la sesión cerrada y el comentario visible. Solo se utilizaron la copia y la base de pruebas.
+
+Resultados:
+
+- Login: correcto.
+- Subnoticia con imagen, desde administración: guardada (ID 134) para la noticia 152. Se comprobó su título, texto e imagen en el detalle público y su asociación en MySQL.
+- Filtros Terror, Comedia y Ficción: navegación correcta, parámetro `menubar` correspondiente y publicaciones visibles.
+- Paginación general: Siguiente cambia a `sigue=2` y muestra un conjunto diferente de enlaces; Anterior permite volver.
+- Paginación con Terror: conserva `menubar=1` en ambos sentidos. La muestra contiene pocas noticias en esa categoría, por lo que la segunda página puede quedar vacía; no se ha cambiado ese comportamiento.
+- Comentario: enviado desde el formulario, respuesta JSON correcta, visible inmediatamente y después de recargar; registro confirmado en MySQL.
+- Like: incrementó de 0 a 1 y conservó el valor al recargar; MySQL confirma un voto y `me_gusta=1`.
+- Cierre de sesión: confirmación aceptada; al volver a subnoticias, la aplicación redirige fuera de la página privada.
+- Ningún error JavaScript de página capturado durante este recorrido.
+
+Capturas y resultado de las siete comprobaciones: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso2-visible/`.
+
+El recorrido básico pedido del paso 2 queda comprobado. No equivale a una auditoría exhaustiva: no se probaron en esta ejecución subnoticias por la ruta alternativa, vídeos, respuestas/reacciones, todos los límites de comentarios/votos, edición/borrado ni vista móvil. La base habitual sigue sin migrarse. No se modificó código de la aplicación para estas comprobaciones.
