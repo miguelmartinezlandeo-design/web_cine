@@ -120,8 +120,21 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 
 ## Siguientes acciones
 
-1. En 8.6 hacer el recorrido integral, incluyendo la prueba conjunta en navegador y la limitación OGG/OGV observada en Chromium.
-2. Antes de aplicar migraciones en la base habitual, crear respaldo, revisar y conciliar permisos y los 44 comentarios/12 votos huérfanos; no limpiar automáticamente. Aplicar 001/002/003 solo después de comprobar el estado y con autorización.
-3. Después abordar el diseño final (paso 9).
+### Fase 8.6 — pendiente; todavía no iniciada
+
+La próxima sesión debe empezar con el recorrido integrado en Chromium visible, en una copia recién preparada con las migraciones 001/002/003 y datos ficticios. El propósito es comprobar los flujos juntos y dejar una copia utilizable para que el usuario pueda recorrer el portal.
+
+- Revisar portada, filtros, paginación, catálogo por película/serie/género, fichas, tráileres y noticias relacionadas.
+- Comprobar login, permisos, registro y logout POST con CSRF; alta/edición de noticias y subnoticias, orden público y administrativo, borrados y limpieza de relaciones/medios.
+- Recorrer imagen, WebM y MP4; comprobar YouTube sin atribuir reproducción externa no observada; en OGG/OGV comprobar aviso y enlace de descarga si Chromium no admite Theora.
+- Comprobar comentario, respuesta, reacción, like/dislike, persistencia al recargar, límite/duplicado y permisos de moderación/borrado.
+- Revisar seguridad visual con entradas inválidas y HTML, consola JavaScript, errores PHP y tamaños efectivos de 360/390 px además de escritorio. Guardar capturas, resultados y consultas MySQL.
+- Usar las suites existentes (`VerificarPaso7.py`, `VerificarAccesos.py`, `VerificarMantenimiento.py`, `VerificarInteracciones.py`, `VerificarSeguridad.py` y `ProbarAltas.py`) como regresión en las copias nuevas que cada una necesita. Mantener el recorrido visible integrado separado, sin repetir en UI las carreras ya verificadas por HTTP.
+
+### Pendientes de la base habitual antes de despliegue
+
+La base habitual sigue sin cambios y requiere respaldo verificado, conciliación de permisos `Privilegios`/`Visualizacion` y revisión manual de 44 comentarios y 12 votos huérfanos. Las migraciones 001/002/003 siguen pendientes allí. No borrar huérfanos automáticamente; aplicar migraciones solo tras revisar el respaldo y con autorización explícita. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
+
+Después de cerrar 8.6, continuar con el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.
