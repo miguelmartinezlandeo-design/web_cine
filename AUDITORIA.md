@@ -371,3 +371,29 @@ Los filtros son opcionales e independientes. El caso de uso utiliza null para cu
 `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73` finalizó correctamente. La prueba hizo siete comprobaciones con repositorio falso y diecisiete mediante el adaptador real: catálogo completo, tipo o género por separado, seis filtros combinados, resultados vacíos, géneros, ficha de película y serie, múltiples géneros, medios opcionales y obra inexistente. Se abrió directamente la base aislada con una transacción de solo lectura. Los PHP pasaron la revisión de sintaxis.
 
 La fase 7.2 conectará estos casos de uso a la interfaz. Las relaciones con publicaciones y las críticas de la ficha se implementarán en sus fases correspondientes.
+
+<!-- >>> Fase 7.2: catálogo público y filtros combinables -->
+## Integración del catálogo en la web
+
+`catalogo.php` recibe `tipo` y `genero` por GET, valida la entrada, obtiene los géneros y consulta el listado a través de `ListarGeneros` y `ListarObras`. Presenta título, tipo, año, sinopsis y póster cuando existe. Los datos se escapan para HTML. Si los filtros son inválidos devuelve HTTP 400, una consulta sin coincidencias presenta un aviso y un error de MySQL devuelve HTTP 503. `index.php` añade el enlace Catálogo al carril de navegación y `estilo/catalogo.css` contiene los estilos básicos de la nueva página.
+
+El preparador web incluye ambas migraciones y las muestras de `tests/datos_obras.sql`, conserva el acceso de prueba y añade fotos a las publicaciones ficticias. Nueva instancia: `http://localhost:58623/ov1/catalogo.php`, base `Noticias_pruebas_2cb88211d9a8`, carpeta `/tmp/cinefilo-web-0auwhbxh`. Las seis tablas originales comparadas por el preparador permanecieron idénticas.
+
+### Resultado en Chromium visible (Playwright)
+
+| Filtro | Obras encontradas |
+| --- | --- |
+| Todas / Todos | 6 |
+| Películas / Todos | 3 |
+| Series / Todos | 3 |
+| Todas / Ficción | 4 |
+| Series / Terror | 1 |
+| Series / Comedia | 1 |
+| Series / Ficción | 2 |
+| Películas / Terror | 1 |
+| Películas / Comedia | 1 |
+| Películas / Ficción | 2 |
+
+Se verificaron los identificadores exactos de las obras, el acceso desde portada, la selección retenida al recargar, la limpieza de filtros y cinco consultas inválidas (tipo editorial, género inexistente, arrays en parámetros y género negativo), todas con HTTP 400. No se capturaron errores JavaScript de página durante el recorrido. Los PHP pasaron la comprobación de sintaxis. El estado sin coincidencias está implementado, aunque las seis parejas existentes de tipo y género tienen resultados con estas muestras. Las fichas individuales y sus enlaces pertenecen a la fase 7.3. Los pósteres ficticios están vacíos y se muestran como «Sin póster».
+
+Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/catalogo-7.2/`. Chromium quedó abierto en Series de terror.

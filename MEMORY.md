@@ -16,7 +16,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
-| 7 | Implementación de las nuevas funcionalidades | 7.1 validada, siguiente 7.2 |
+| 7 | Implementación de las nuevas funcionalidades | 7.1 y 7.2 validadas, siguiente 7.3 |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -47,11 +47,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Nuevo módulo `app/obras/` con entidad `Obra`, `TipoObra`, puerto `RepositorioObras`, casos `ListarObras`, `ListarGeneros`, `ConsultarObra` y adaptador `MySqlRepositorioObras`.
 - `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73` pasó 24 comprobaciones (7 aisladas, 17 con MySQL en modo lectura). Detalles en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Fase 7.2
+## Resultado de la fase 7.2 — Catálogo y filtros
 
-1. Incorporar el catálogo y los filtros combinables película/serie y género a la web de pruebas reutilizando `ListarObras` y `ListarGeneros`.
-2. Fase 7.3: ficha individual y publicaciones relacionadas.
-3. Fase 7.4: crear y editar obras desde administración. Fase 7.5: críticas, puntuaciones y moderación.
-4. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
+- Nueva página pública `catalogo.php`, acceso desde la portada y filtros de tipo y género combinables mediante GET, usando los casos de uso existentes.
+- Nueva [web de pruebas del catálogo](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. El preparador web ahora incluye las migraciones 001 y 002 y los datos ficticios del catálogo.
+- Chromium visible comprobó el acceso desde portada, diez combinaciones de filtros, recarga, limpieza y cinco entradas inválidas (HTTP 400). Las seis tablas originales verificadas durante la preparación conservaron datos y estructura. Capturas y alcance en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Fase 7.3
+
+1. Implementar la ficha individual de obra con sus géneros, datos, tráiler y publicaciones relacionadas; conectar las tarjetas con esa ficha.
+2. Fase 7.4: crear y editar obras desde administración. Fase 7.5: críticas, puntuaciones y moderación.
+3. Fase 7.6: verificar las nuevas funcionalidades en la copia web y documentar los resultados.
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

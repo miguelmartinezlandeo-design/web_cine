@@ -1,0 +1,37 @@
+/* >>> Estilos del catálogo, limitados a su propia página */
+.catalogo {
+    padding: 20px;
+    margin: 12px auto;
+    background: white;
+    font-family: inherit;
+}
+.catalogo h1 { margin: 0 0 20px; font-size: 1.65rem; }
+.catalogo-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 12px;
+    background: #f2f2f2;
+}
+.catalogo-filtros > div { flex: 1 1 150px; min-width: 0; }
+.catalogo-filtros label { display: block; margin-bottom: 5px; }
+.catalogo-filtros select, .catalogo-filtros button {
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid #999;
+    border-radius: 6px;
+    font: inherit;
+}
+.catalogo-filtros select { width: 100%; background: white; }
+.catalogo-filtros button { background: #001f5b; color: white; cursor: pointer; }
+.catalogo-filtros a { align-self: center; color: #001f5b; }
+.catalogo-total, .catalogo-aviso { margin: 16px 0; }
+.catalogo-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.catalogo-obra { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; min-width: 0; }
+.catalogo-obra img, .catalogo-sin-poster { width: 100%; height: 190px; object-fit: contain; background: #efefef; }
+.catalogo-sin-poster { display: grid; place-items: center; color: #555; }
+.catalogo-datos { padding: 12px; overflow-wrap: anywhere; }
+.catalogo-datos h2 { font-size: 1.2rem; margin: 6px 0; }
+.catalogo-datos p { margin: 6px 0; }
+.catalogo-tipo { color: #555; font-size: .9rem; }

@@ -41,15 +41,17 @@ $columnas = $c->query("SHOW COLUMNS FROM Noticias LIKE 'tipo_contenido'");
 if (!$columnas->num_rows) {
     $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
 }
+// >>> Preparar el catálogo y las relaciones ficticias del paso 6.
+if (!$c->query("SHOW TABLES LIKE 'Obras'")->num_rows) {
+    $c->multi_query(file_get_contents($argv[1] . '/database/migrations/002_crear_obras_y_criticas.sql'));
+    while ($c->more_results() && $c->next_result()) {}
+}
+$c->multi_query(file_get_contents($argv[1] . '/tests/datos_obras.sql'));
+while ($c->more_results() && $c->next_result()) {}
 $hash = password_hash($argv[4], PASSWORD_DEFAULT);
-$stmt = $c->prepare("INSERT INTO Usuarios (Idusuario,Apellidos,Nombre,Alias,contrasena) VALUES (1,'Pruebas','Usuario','pruebas',?)");
+$stmt = $c->prepare("UPDATE Usuarios SET Alias='pruebas', contrasena=? WHERE Idusuario=1");
 $stmt->bind_param('s', $hash);
 $stmt->execute();
-foreach ([1=>'Terror',2=>'Comedia',3=>'Ficción'] as $id=>$nombre) {
-    $c->query("INSERT INTO Categoriaprincipal (Idcategoriap,nombre) VALUES ($id,'$nombre')");
-    $c->query("INSERT INTO Categorias (Idcategoria,nombre,descripcion,Idcategoriap) VALUES ($id,'$nombre','Categoría de pruebas',$id)");
-    $c->query("INSERT INTO Visualizacion (Idcategoria,Idcategoria1,Idusuario) VALUES ($id,$id,1)");
-}
 // Escribir credenciales únicamente en la copia temporal.
 $config = "<?php\\n// >>> Conexión exclusiva de la web de pruebas\\n";
 foreach (['servername'=>$servername,'username'=>$username,'password'=>$password,'database'=>$destino] as $nombre=>$valor) {
@@ -65,6 +67,12 @@ chmod($argv[3].'/php/db_credentials.php', 0600);
     imagen = imagenes[0].relative_to(sitio).as_posix()
     pruebas.php(pruebas.CONEXION + '''
 $c->select_db($argv[2]);
+// >>> Asociar una imagen de muestra a las publicaciones del catálogo.
+$stmtFoto = $c->prepare('INSERT INTO FotosP (Idnoticia,Foton) VALUES (?,?)');
+foreach ([1, 2, 3, 4] as $id) {
+    $stmtFoto->bind_param('is', $id, $argv[3]);
+    $stmtFoto->execute();
+}
 $tipos = ['noticia','evaluacion','retrospectiva'];
 for ($i=1; $i<=15; $i++) {
     $categoria = (($i-1)%3)+1;

@@ -57,3 +57,16 @@ php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73
 ```
 
 La primera orden usa un repositorio falso y comprueba la validación. La segunda añade pruebas reales de lectura en la base de muestras del paso 6. Si ya no existe esa base, ejecutar `php tests/ProbarModeloObras.php` y usar el nuevo nombre que imprime. El script valida que se seleccione una base aislada y usa una transacción de solo lectura. La fase 7.2 conectará las consultas al catálogo visible.
+
+<!-- >>> Fase 7.2: acceso y comprobación del catálogo -->
+## Instancia web con catálogo
+
+La última copia está en [Catálogo de pruebas](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. Desde la portada se accede con el enlace Catálogo. Contiene seis obras ficticias y sus géneros, publicaciones y críticas. Se puede seleccionar tipo y género, pulsar Filtrar, recargar y Limpiar filtros. La ficha individual se implementará en 7.3.
+
+Para recrearla ejecutar `python3 tests/PrepararWebPruebas.py`, que incorpora ambas migraciones y los datos de muestra. Si se necesita reiniciar la misma copia y existe su carpeta, usar:
+
+```bash
+php -d session.save_path=/tmp/cinefilo-web-0auwhbxh/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:58623 -t /tmp/cinefilo-web-0auwhbxh
+```
+
+La cuenta y URL se guardan en `/tmp/cinefilo-web-0auwhbxh/acceso.json`. Las pruebas de Chromium y sus resultados están documentados en [AUDITORIA.md](../AUDITORIA.md).

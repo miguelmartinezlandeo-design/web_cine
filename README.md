@@ -10,7 +10,7 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Inicio de sesión, registro por invitación y gestión de contenido.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
-El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El paso 7 incorporará sus filtros y fichas en la web. El diseño visual final forma parte de una fase posterior.
+El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público ya permite filtrar por película, serie y género. Las fichas individuales y las críticas llegarán en las siguientes fases. El diseño visual final forma parte de una fase posterior.
 
 ## Tecnologías y arquitectura
 
@@ -36,7 +36,7 @@ ov1/
 └── tests/                  # Pruebas y utilidades
 ```
 
-La raíz contiene `index.php` (portada) y `mostrarnoticia.php` (detalle).
+La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros combinables) y `mostrarnoticia.php` (detalle editorial).
 
 ## Preparación local
 
@@ -58,7 +58,7 @@ php tests/CatalogoObrasTest.php
 python3 tests/PrepararWebPruebas.py
 ```
 
-Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web abre un servidor PHP local e indica la URL y la cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
+Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web aplica ambas migraciones, añade obras ficticias y abre un servidor PHP local con URL y cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
 
 ## Documentación y planificación
 

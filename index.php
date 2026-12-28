@@ -79,6 +79,9 @@ $result = mysqli_query($conn, $phpnoticia);
             Todas
             </a>
 
+            <!-- >>> Acceso al catálogo de películas y series -->
+            <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
+
             <?php
             $query_menu = mysqli_query($conn, $menu);
             if($query_menu && mysqli_num_rows($query_menu) > 0){
