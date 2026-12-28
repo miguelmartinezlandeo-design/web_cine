@@ -35,7 +35,8 @@ ov1/
 ├── estilo/                 # Hojas de estilo
 ├── imagen/                 # Recursos gráficos
 ├── database/migrations/    # Migraciones SQL
-└── tests/                  # Pruebas y utilidades
+├── tests/                  # Pruebas y utilidades
+└── agentes/                # Funciones y pautas de los subagentes del proyecto
 ```
 
 La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros combinables), `obra.php` (ficha individual) y `mostrarnoticia.php` (detalle editorial).
@@ -70,8 +71,13 @@ Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.
 
 La fase 8.4 se comprobó con 38 verificaciones HTTP y MySQL en cuatro workers usando `tests/VerificarInteracciones.py`; esta fase no abrió un navegador visible. El recorrido conjunto del portal en navegador queda para la fase 8.6. Consulta la [guía de pruebas](tests/README.md) para repetir las comprobaciones.
 
+La fase 8.5 se comprobó con 30 verificaciones HTTP/MySQL, incluidos registro simultáneo y logout con CSRF. Para repetirla en una copia aislada, ejecuta `python3 tests/PrepararWebPruebas.py` y después `python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json`. La migración 003 de alias únicos se aplica solo a la copia. La base habitual tiene migraciones pendientes y filas huérfanas en comentarios/votos que requieren revisión manual y respaldo antes de cualquier cambio.
+
+Las regresiones `VerificarInteracciones.py` (38/38) y `ProbarAltas.py` adaptada (seis altas, permisos y rollback) también pasaron en copias separadas; las seis tablas originales conservaron su huella en la prueba de altas.
+
 ## Documentación y planificación
 
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.
 - [AUDITORIA.md](AUDITORIA.md) — inventario técnico, hallazgos y evidencias.
 - [MEMORY.md](MEMORY.md) — plan acordado, decisiones y siguiente paso.
+- [agentes/README.md](agentes/README.md) — funciones de coordinación, programación, navegador y documentación.

@@ -587,3 +587,29 @@ python3 tests/VerificarInteracciones.py /tmp/cinefilo-web-<identificador>/acceso
 ```
 
 La fase 8.4 queda verificada por HTTP y MySQL. Sigue la fase 8.5, revisión de seguridad y consistencia ante errores. La prueba conjunta en navegador corresponde a 8.6.
+
+<!-- >>> Fase 8.5: sesión, registro y concurrencia -->
+## Cierre de sesión y registro
+
+`logout/logout.php` acepta solo POST con token CSRF. Los formularios de salida de cabecera y panel envían ese token; un GET responde 405 y un token inválido responde 403. El cierre elimina la cookie e invalida la sesión anterior. El registro conserva validación de invitación y campos, escapa el mensaje de error y maneja el error de alias duplicado sin presentar SQL al usuario.
+
+La migración `database/migrations/003_unique_usuario_alias.sql` añade un índice único a `Usuarios.Alias` para evitar que dos registros simultáneos creen el mismo alias. Una consulta read-only previa a la base habitual encontró cero grupos duplicados. El preparador aplica la migración únicamente sobre la copia y omite su ejecución si ya encuentra el índice.
+
+### Resultados de HTTP y MySQL
+
+`tests/VerificarSeguridad.py` pasó 30 comprobaciones con HTTP y MySQL en cuatro procesos sobre la copia `Noticias_pruebas_7f417b9d013a`, carpeta `/tmp/cinefilo-web-gvt8r_6_`, [portal local](http://localhost:58903/ov1/). El registro concurrente produjo un solo usuario para el alias probado. Se verificaron intentos de XSS e identificadores manipulados, rollback de voto, las dos entradas de alta con imágenes/archivos, PNG válido y JPG falso, logout por GET/CSRF, sesión válida preservada ante CSRF erróneo e invalidación de la sesión anterior al cerrar. Las seis tablas originales permanecieron intactas. Por instrucción del usuario no se abrió Chromium visible; la prueba conjunta en navegador queda para 8.6.
+
+Como regresión, `tests/VerificarInteracciones.py` volvió a pasar 38/38 en la copia separada `Noticias_pruebas_4bf733fb1a66`. `tests/ProbarAltas.py` adaptada pasó seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`; la huella de las seis tablas originales permaneció intacta.
+
+### Base habitual: pendientes antes de migrar
+
+Las consultas read-only de MySQL encontraron 44 filas en `comentarios_noticias` sin noticia asociada, 12 votos en `votos_noticias` sin noticia y 0 reacciones sin comentario. No se modificaron estos datos ni se aplicó ninguna migración a la base habitual. Antes del despliegue hay que crear y verificar un respaldo, revisar y conciliar manualmente esos registros y las asignaciones `Privilegios`/`Visualizacion`; no se deben eliminar huérfanos automáticamente. Las migraciones 001, 002 y la nueva 003 siguen pendientes allí. Aplicarlas solo después de comprobar el estado del respaldo y con autorización explícita.
+
+Para repetir los 30 recorridos en una copia recién preparada, sin ventana de navegador:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json
+```
+
+La fase 8.5 queda verificada por HTTP y MySQL. Sigue 8.6, recorrido integral con navegador visible y revisión final de los resultados pendientes.

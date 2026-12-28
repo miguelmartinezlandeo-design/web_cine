@@ -6,15 +6,19 @@ require_once __DIR__ . '/../../php/config.php';
 iniciarSesionPortal();
 // >>> Mismo reproductor multimedia que en el detalle público.
 require_once ROOT_PATH . 'php/media.php';
-
-$conn = mysqli_connect($servername,$username,$password,$database);
+require_once ROOT_PATH . 'php/entrada_salida.php';
 
 if(empty($_SESSION['id'])){
     header("Location: " . BASE_URL . "index.php");
     exit;
 }
 
-$id = is_string($_GET['id'] ?? null) ? (int) base64_decode($_GET['id'], true) : 0;
+// >>> Aceptar únicamente identificadores de noticia codificados válidos.
+$id = noticiaCodificadaPortal($_GET['id'] ?? null);
+if ($id === null) {
+    http_response_code(400);
+    exit('Identificador no válido.');
+}
 // >>> Comprobar el autor y el permiso antes de mostrar la subnoticia.
 exigirNoticiaEditable($conn, (int) $_SESSION['id'], $id);
 
@@ -30,7 +34,7 @@ if(!$noticia || $noticia['Idusuario'] != $_SESSION['id']){
 }
 
 /* FOTO PRINCIPAL */
-$stmtf = $conn->prepare("SELECT * FROM FotosP WHERE Idnoticia=?");
+$stmtf = $conn->prepare("SELECT * FROM FotosP WHERE Idnoticia=? ORDER BY IdFoto LIMIT 1");
 $stmtf->bind_param("i", $id);
 $stmtf->execute();
 $foto = $stmtf->get_result()->fetch_assoc();
@@ -53,14 +57,16 @@ $foto = $stmtf->get_result()->fetch_assoc();
 <!-- NOTICIA PRINCIPAL -->
 <div class="noticia-principal">
 
-    <h3><?php echo $noticia['Titulo']; ?></h3>
+    <!-- >>> Escapar los datos de las publicaciones antes de mostrarlos. -->
+    <h3><?= escaparPortal($noticia['Titulo']) ?></h3>
 
-    <?php if($foto): ?>
-        <img src="<?= htmlspecialchars(urlMedioObra($foto['Foton']) ?? '', ENT_QUOTES, 'UTF-8') ?>" class="img-principal" alt="Portada">
+    <?php $url = urlMedioObra($foto['Foton'] ?? null); ?>
+    <?php if ($url !== null): ?>
+        <img src="<?= escaparPortal($url) ?>" class="img-principal" alt="Portada">
     <?php endif; ?>
 
-    <p class="subtitulo"><?php echo $noticia['Descrititulo']; ?></p>
-    <p class="texto"><?php echo nl2br($noticia['Texto']); ?></p>
+    <p class="subtitulo"><?= escaparPortal($noticia['Descrititulo']) ?></p>
+    <p class="texto"><?= nl2br(escaparPortal($noticia['Texto'])) ?></p>
 
 </div>
 
@@ -122,12 +128,12 @@ while($sub=mysqli_fetch_assoc($ressub)){
 
 <div class="subnoticia">
 
-<h4><?php echo $sub['subtitulo']; ?></h4>
+<h4><?= escaparPortal($sub['subtitulo']) ?></h4>
 
 <!-- >>> Vista previa de cualquier medio admitido -->
 <?php if ($sub['foto']) renderMedia($sub['foto'], $sub['subtitulo']); ?>
 
-<p><?php echo nl2br($sub['descripcion']); ?></p>
+<p><?= nl2br(escaparPortal($sub['descripcion'])) ?></p>
 
 </div>
 

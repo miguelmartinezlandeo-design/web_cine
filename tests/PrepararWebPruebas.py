@@ -46,6 +46,11 @@ $columnas = $c->query("SHOW COLUMNS FROM Noticias LIKE 'tipo_contenido'");
 if (!$columnas->num_rows) {
     $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
 }
+// >>> Asegurar alias únicos únicamente en la copia de pruebas
+$indiceAlias = $c->query("SHOW INDEX FROM Usuarios WHERE Key_name='uq_usuarios_alias'");
+if (!$indiceAlias->num_rows) {
+    $c->query(file_get_contents($argv[1] . '/database/migrations/003_unique_usuario_alias.sql'));
+}
 // >>> Preparar el catálogo y las relaciones ficticias del paso 6.
 if (!$c->query("SHOW TABLES LIKE 'Obras'")->num_rows) {
     $c->multi_query(file_get_contents($argv[1] . '/database/migrations/002_crear_obras_y_criticas.sql'));

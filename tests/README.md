@@ -190,3 +190,19 @@ python3 tests/VerificarInteracciones.py /tmp/cinefilo-web-<identificador>/acceso
 ```
 
 La herramienta acepta solo la base de pruebas creada por el preparador y ejecuta 38 comprobaciones HTTP/MySQL con cuatro workers. Cubre comentarios, respuestas, validaciones, CSRF, cookies distintas desde una IP, límites, concurrencia, permisos, borrado y limpieza. Por instrucción del usuario, este recorrido no abre Chromium visible; la prueba conjunta en navegador está prevista para 8.6. Una cookie distinta no demuestra que haya una persona distinta ni impide abuso coordinado. Resultados y límites están en [AUDITORIA.md](../AUDITORIA.md).
+
+<!-- >>> Fase 8.5: sesión y registro -->
+## Sesión y registro — fase 8.5
+
+Prepara una copia nueva y ejecuta la verificación HTTP/MySQL, sin navegador visible:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json
+```
+
+La prueba pasó 30 comprobaciones con cuatro procesos, incluida concurrencia de registro con un alias único, intentos XSS/IDs, rollback, altas por ambas rutas, validación de archivos y logout POST/CSRF. La migración `003_unique_usuario_alias.sql` se aplica por el preparador solo en la base aislada. Última copia: `Noticias_pruebas_7f417b9d013a`, `/tmp/cinefilo-web-gvt8r_6_`, [portal local](http://localhost:58903/ov1/).
+
+La base habitual no se modificó. La consulta de solo lectura registró 44 comentarios sin noticia, 12 votos sin noticia, 0 reacciones sin comentario y 0 grupos de alias duplicados. Antes de desplegar, crear y verificar un respaldo, revisar y conciliar manualmente los huérfanos y permisos; no borrarlos automáticamente. Las migraciones 001, 002 y 003 siguen pendientes allí. Consulta [AUDITORIA.md](../AUDITORIA.md) para el detalle.
+
+También pasaron las regresiones: `tests/VerificarInteracciones.py` 38/38 sobre la copia separada `Noticias_pruebas_4bf733fb1a66`, y `tests/ProbarAltas.py` adaptada con seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`. La huella de las seis tablas originales quedó intacta en esta última prueba.

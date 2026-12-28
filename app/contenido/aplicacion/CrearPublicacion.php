@@ -36,6 +36,16 @@ final class CrearPublicacion
             throw new InvalidArgumentException('Faltan datos de la publicación.');
         }
 
+        // >>> Validar codificación y tamaños antes de guardar en MySQL.
+        foreach ([$titulo, $subtitulo, $texto] as $valor) {
+            if (!mb_check_encoding($valor, 'UTF-8') || trim($valor) === '' || str_contains($valor, "\0")) {
+                throw new InvalidArgumentException('Los textos de la publicación no son válidos.');
+            }
+        }
+        if (mb_strlen($titulo, 'UTF-8') > 200 || mb_strlen($subtitulo, 'UTF-8') > 150 || strlen($texto) > 65535) {
+            throw new InvalidArgumentException('Los textos superan el tamaño permitido.');
+        }
+
         return $this->repositorio->crear(
             $categoriaPrincipal,
             $idUsuario,

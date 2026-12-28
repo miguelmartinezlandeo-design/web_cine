@@ -6,17 +6,13 @@ require_once 'php/media.php';
 require_once 'app/vistas/medios_obra.php';
 require_once 'php/visitas.php';
 require_once ROOT_PATH . 'php/interacciones_noticias.php';
-// >>> Sesión e identidad antes de enviar HTML o cookies.
-iniciarSesionPortal();
-$visitante = visitantePortal();
-$csrfInteracciones = tokenPortal();
+require_once ROOT_PATH . 'php/entrada_salida.php';
 /* ===============================
    1. Obtener ID seguro
 ================================= */
-$id_url = $_GET['id'] ?? $_POST['id'] ?? '';
-$id = (int) base64_decode(urldecode($id_url));
+$id = noticiaCodificadaPortal($_GET['id'] ?? $_POST['id'] ?? '');
 
-if (!$id) {
+if ($id === null) {
     header('Location: index.php');
     exit;
 }
@@ -33,17 +29,26 @@ if (!$noticia) {
     exit;
 }
 
-// >>> Registrar la visita antes de mostrar la noticia.
-$visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['cookie_id']);
+// >>> Sesión e identidad antes de enviar HTML o cookies.
+iniciarSesionPortal();
+$visitante = visitantePortal();
+$csrfInteracciones = tokenPortal();
+// Una incidencia en las visitas no debe impedir leer la noticia.
+$visitas_actuales = (int) ($noticia['visitas'] ?? 0);
+try {
+    $visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['cookie_id']);
+} catch (Throwable $error) {
+    error_log($error->getMessage());
+}
 ?>
 
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="csrf-interacciones" content="<?= htmlspecialchars($csrfInteracciones, ENT_QUOTES, 'UTF-8') ?>">
+<meta name="csrf-interacciones" content="<?= escaparPortal($csrfInteracciones) ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title><?php echo htmlspecialchars($noticia['Titulo']); ?></title>
+<title><?= escaparPortal($noticia['Titulo']) ?></title>
 <link href="estilo/estilo1.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
 </head>
@@ -55,8 +60,8 @@ $visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['c
 <article class="noticia-completa">
 
 <header class="header-noticia">
-<h1><?php echo htmlspecialchars($noticia['Titulo']); ?></h1>
-<span class="fecha">Publicado el: <?php echo $noticia['Fecha']; ?></span>
+<h1><?= escaparPortal($noticia['Titulo']) ?></h1>
+<span class="fecha">Publicado el: <?= escaparPortal($noticia['Fecha']) ?></span>
 </header>
 				<div class="votos-form">
 
@@ -64,14 +69,14 @@ $visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['c
 							class="btn-like"
 							data-id="<?= $id ?>"
 							data-tipo="like">
-						👍 <span id="likes-count"><?= $noticia['me_gusta'] ?></span>
+						👍 <span id="likes-count"><?= (int) $noticia['me_gusta'] ?></span>
 					</button>
 
 					<button type="button"
 							class="btn-dislike"
 							data-id="<?= $id ?>"
 							data-tipo="dislike">
-						👎 <span id="dislikes-count"><?= $noticia['no_me_gusta'] ?></span>
+						👎 <span id="dislikes-count"><?= (int) $noticia['no_me_gusta'] ?></span>
 					</button>
 
 				</div>
@@ -82,9 +87,10 @@ $visitas_actuales = controlarVisitas($conn, $id, $visitante['ip'], $visitante['c
 ================================= */
 $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
 if($foto_p = mysqli_fetch_array($res_f)){
-    echo "<div class='foto-noticia-principal'>
-        <img src='".htmlspecialchars(urlMedioObra($foto_p['Foton']) ?? '', ENT_QUOTES, 'UTF-8')."' alt='Portada'>
-          </div>";
+    $url = urlMedioObra($foto_p['Foton'] ?? null);
+    if ($url !== null) {
+        echo "<div class='foto-noticia-principal'><img src='" . escaparPortal($url) . "' alt='Portada'></div>";
+    }
 }
 
 echo "<div class='contador-visitas'>
@@ -96,8 +102,8 @@ La opción de me gusta y no me gusta y el contador de visitas que tenemos arriba
 ======================================*/
 ?>
 <div class="contenido-noticia">
-<?php # nl2br convierte los saltos de línea en etiquetas <br> para que se muestren correctamente en HTML ?>
-<?php echo nl2br($noticia['Texto']); ?>
+<!-- >>> Escapar el texto antes de conservar los saltos de línea -->
+<?= nl2br(escaparPortal($noticia['Texto'])) ?>
 </div>
 
 <div class="subnoticias-contenedor">
@@ -113,10 +119,10 @@ while($sub = mysqli_fetch_array($res_sub)){
     echo "<div class='subnoticia-item'>";
 
     if(!empty($sub['Titulo'])){
-        echo "<h2>".htmlspecialchars($sub['Titulo'])."</h2>";
+        echo "<h2>".escaparPortal($sub['Titulo'])."</h2>";
     }
 
-    $id_sub = $sub['Idsubnoticias'];
+    $id_sub = (int) $sub['Idsubnoticias'];
     // >>> Mismo orden y reproductor multimedia que en administración.
     $res_sf = mysqli_query($conn, "SELECT * FROM Subnoticiafoto WHERE Idsubnoticias = '$id_sub' ORDER BY nsfoto");
 
@@ -129,8 +135,8 @@ while($sub = mysqli_fetch_array($res_sub)){
 
     $texto_mostrar = $sub['Texto'] ?? $sub['subtitulo'] ?? '';
     if(!empty($texto_mostrar)){
-        echo "<div class='texto-sub'><b>".nl2br($texto_mostrar)."</b></div>";
-		echo "<div class='texto-sub'>".nl2br($sub['descripcion'])."</div>";
+        echo "<div class='texto-sub'><b>".nl2br(escaparPortal($texto_mostrar))."</b></div>";
+		echo "<div class='texto-sub'>".nl2br(escaparPortal($sub['descripcion']))."</div>";
     }
 
     echo "</div>";

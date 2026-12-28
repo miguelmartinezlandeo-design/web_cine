@@ -353,11 +353,18 @@ with sync_playwright() as p:
     ok(
         "Borrado definitivo de noticia, relaciones y archivos; obra, críticas e imagen compartida conservadas"
     )
-    ir("logout/logout.php")
+    # >>> Cerrar sesión usando el formulario POST protegido por CSRF
+    ir("usuario/usuarioadmin.php")
+    formulario_logout = page.locator('form[action$="logout/logout.php"]').first
+    formulario_logout.evaluate("form => form.requestSubmit()")
+    page.wait_for_url("**/index.php")
     login("lector_ficticio")
     assert ir("admin/adminmodificar/modificar.php?categoria=1&noticia=1").status == 403
     ok("Contenido ajeno sigue protegido")
-    ir("logout/logout.php")
+    ir("usuario/usuarioadmin.php")
+    formulario_logout = page.locator('form[action$="logout/logout.php"]').first
+    formulario_logout.evaluate("form => form.requestSubmit()")
+    page.wait_for_url("**/index.php")
     login("pruebas")
     edit(1)
     page.bring_to_front()

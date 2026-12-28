@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # >>> Prueba HTTP de las altas con base, archivos y sesiones aislados
+# >>> Copiar dependencias compartidas y tablas usadas en la limpieza de medios
 import base64
 import json
 import os
@@ -85,7 +86,7 @@ def main():
 $destino = $argv[2];
 $c->query("CREATE DATABASE `$destino` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
 $estructuras = [];
-foreach (['Usuarios','Categoriaprincipal','Categorias','Visualizacion','Privilegios','Noticias','FotosP'] as $tabla) {
+foreach (['Usuarios','Categoriaprincipal','Categorias','Visualizacion','Privilegios','Noticias','FotosP','subnoticias','Subnoticiafoto'] as $tabla) {
     $estructuras[] = $c->query("SHOW CREATE TABLE `$tabla`")->fetch_row()[1];
 }
 $c->select_db($destino);
@@ -106,7 +107,7 @@ $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_conten
         sitio = raiz / 'ov1'
         sesiones = raiz / 'sesiones'
         sesiones.mkdir()
-        for archivo in ['php/config.php', 'php/acceso.php', 'php/db_credentials.php', 'admin/grabarnuevo1.php', 'app/procesar/grabarnuevo1.php']:
+        for archivo in ['php/config.php', 'php/acceso.php', 'php/db_credentials.php', 'php/crear_publicacion_web.php', 'admin/grabarnuevo1.php', 'app/procesar/grabarnuevo1.php']:
             destino = sitio / archivo
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(PROYECTO / archivo, destino)
@@ -133,8 +134,8 @@ $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_conten
                 url = f'http://127.0.0.1:{puerto}/ov1/{ruta}'
                 for tipo in ['noticia', 'evaluacion', 'retrospectiva']:
                     estado, destino, cuerpo = enviar(url, tipo=tipo)
-                    prefijo = 'subnoticiagregar.php?id=' if ruta.startswith('admin/') else '/ov1/app/paginas/subnoticiagregar.php?id='
-                    comprobar(estado == 302 and destino.startswith(prefijo), f'{ruta}: alta {tipo} y redirección')
+                    prefijo = '/ov1/admin/subnoticiagregar.php?id=' if ruta.startswith('admin/') else '/ov1/app/paginas/subnoticiagregar.php?id='
+                    comprobar(estado == 302 and destino.startswith(prefijo), f'{ruta}: alta {tipo} y redirección (HTTP {estado}, destino {destino})')
                     identificador = int(base64.b64decode(destino.split('id=')[1]))
                     fila = json.loads(php(conexion_pruebas + '$r=$c->query("SELECT n.tipo_contenido,n.Idcategoria,n.Idusuario,f.Foton FROM Noticias n JOIN FotosP f ON f.Idnoticia=n.Idnoticia WHERE n.Idnoticia=".(int)$argv[3]); echo json_encode($r->fetch_assoc());', str(identificador)))
                     comprobar(fila['tipo_contenido'] == tipo and int(fila['Idcategoria']) == 31 and int(fila['Idusuario']) == 1, 'Tipo, categoría relacionada y autor correctos')

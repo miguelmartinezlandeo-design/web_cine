@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | 8.1 a 8.4 verificadas; sigue 8.5 |
+| 8 | Verificación de flujos completos y permisos | 8.1 a 8.5 verificadas; sigue 8.6 |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -110,10 +110,18 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Se verificaron comentarios y respuestas, validaciones y CSRF, clientes con cookies distintas desde la misma IP, límite de tres, concurrencia de comentarios/votos/reacciones, permisos y borrado con limpieza. Se conservaron las fechas preexistentes y el preparador confirmó que seis tablas originales no cambiaron.
 - Las restricciones anónimas combinan IP y cookie según el flujo existente; una cookie distinta no garantiza que sea una persona distinta ni evita abuso coordinado. Evidencias y cobertura en [AUDITORIA.md](AUDITORIA.md).
 
+## Resultado de la fase 8.5 — cierre de sesión y registro
+
+- `logout/logout.php` solo acepta POST con CSRF. Los formularios de salida envían el token vigente; GET devuelve 405, CSRF inválido 403, y el cierre invalida la sesión anterior.
+- Registro valida la entrada y responde sin exponer errores SQL. La migración `003_unique_usuario_alias.sql` agrega un índice único para cerrar la carrera entre registros simultáneos. El preflight de solo lectura encontró cero grupos de alias duplicados; la migración se aplicó únicamente en la copia de pruebas.
+- `tests/VerificarSeguridad.py` pasó 30 comprobaciones HTTP/MySQL, incluida concurrencia de registros (un solo alias), intentos XSS/IDs, rollback de voto, las dos rutas de alta con imágenes/archivos, PNG válido/JPG falso, logout GET/CSRF/sesión. Copia `Noticias_pruebas_7f417b9d013a` (`/tmp/cinefilo-web-gvt8r_6_`, [portal de pruebas](http://localhost:58903/ov1/)). Por instrucción del usuario no se usó navegador visible; queda para 8.6.
+- Regresión: `tests/VerificarInteracciones.py` pasó 38/38 en una copia separada (`Noticias_pruebas_4bf733fb1a66`). `tests/ProbarAltas.py` adaptada pasó seis altas, permisos y rollback en `Noticias_pruebas_d0cd3e172f20`; se conservó la huella de las seis tablas originales.
+- La base habitual se consultó en modo lectura: 44 comentarios sin noticia, 12 votos sin noticia y 0 reacciones sin comentario. No se modificaron datos ni se aplicaron migraciones allí. Antes del despliegue, respaldar, conciliar los huérfanos con revisión manual y revisar permisos/migraciones; no borrar registros automáticamente. La migración 003 sigue pendiente en la base habitual.
+
 ## Siguientes acciones
 
-1. Continuar con 8.5: revisar seguridad y consistencia ante errores.
-2. En 8.6 hacer el recorrido integral, incluyendo la prueba conjunta en navegador y la limitación OGG/OGV observada en Chromium.
+1. En 8.6 hacer el recorrido integral, incluyendo la prueba conjunta en navegador y la limitación OGG/OGV observada en Chromium.
+2. Antes de aplicar migraciones en la base habitual, crear respaldo, revisar y conciliar permisos y los 44 comentarios/12 votos huérfanos; no limpiar automáticamente. Aplicar 001/002/003 solo después de comprobar el estado y con autorización.
 3. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../php/config.php';
 iniciarSesionPortal();
 require_once ROOT_PATH . 'php/mantenimiento_editorial.php';
+require_once ROOT_PATH . 'php/entrada_salida.php';
 header('Content-Type: application/json');
 $idUsuario = usuarioPortal();
 if ($idUsuario === null || !tokenPortalValido($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
@@ -15,15 +16,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 try {
     $datos = json_decode(file_get_contents('php://input'), true);
-    if (!is_array($datos) || !$datos) throw new InvalidArgumentException('Datos no válidos');
+    if (!is_array($datos) || !array_is_list($datos) || !$datos) throw new InvalidArgumentException('Datos no válidos');
     $orden = [];
     $noticia = null;
     foreach ($datos as $item) {
-        if (!is_array($item) || !isset($item['id'], $item['orden']) || !filter_var($item['id'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]) || !filter_var($item['orden'], FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]])) {
+        // >>> Validar identificadores y posiciones sin aceptar booleanos o arrays.
+        if (!is_array($item)) throw new InvalidArgumentException('Orden no válido');
+        $id = enteroPortal($item['id'] ?? null);
+        $posicion = enteroPortal($item['orden'] ?? null);
+        if ($id === null || $posicion === null) {
             throw new InvalidArgumentException('Orden no válido');
         }
-        $id = (int) $item['id'];
-        $posicion = (int) $item['orden'];
         if (isset($orden[$posicion])) throw new InvalidArgumentException('Posición repetida');
         $padre = noticiaDeElementoPortal($conn, 'sub', $id);
         if (!noticiaEditablePortal($conn, $idUsuario, $padre) || ($noticia !== null && $padre !== $noticia)) throw new DomainException('No autorizado');

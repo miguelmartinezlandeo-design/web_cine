@@ -5,6 +5,7 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
 require_once __DIR__ . '/../../php/config.php';
+require_once ROOT_PATH . 'php/entrada_salida.php';
 iniciarSesionPortal();
 define('EN_ADMIN', true);
 
@@ -15,8 +16,9 @@ if(empty($_SESSION['id'])){
 
 // >>> Comprobar categoría, autoría y token antes de cualquier modificación.
 $idUsuario = exigirSesionPortal();
-$categoria = (int) ($_GET['categoria'] ?? 0);
-$noticiaSeleccionada = (int) ($_GET['noticia'] ?? 0);
+$categoria = exigirEnteroPortal($_GET['categoria'] ?? null);
+$seleccion = $_GET['noticia'] ?? '';
+$noticiaSeleccionada = $seleccion === '' ? 0 : exigirEnteroPortal($seleccion, 0);
 exigirCategoriaEditorial($conn, $idUsuario, $categoria);
 
 // >>> Eliminar comentarios y sus respuestas junto con todas sus reacciones
@@ -96,19 +98,26 @@ if ($noticiaSeleccionada > 0) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exigirTokenPortal($_POST['csrf'] ?? null);
     $accion = $_POST['accion'] ?? '';
+    // >>> No convertir arrays u otros datos malformados a identificadores.
+    if (!is_string($accion)) {
+        http_response_code(400);
+        exit('Acción no válida.');
+    }
     switch ($accion) {
         case 'actualizar_noticia':
         case 'crear_sub':
         case 'eliminar_noticia':
-            $noticiaObjetivo = (int) ($_POST['idnoticia'] ?? 0);
+            $noticiaObjetivo = exigirEnteroPortal($_POST['idnoticia'] ?? null);
             break;
         case 'actualizar_sub':
         case 'eliminar_sub':
-            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'sub', (int) ($_POST['idsub'] ?? 0));
+            $idElemento = exigirEnteroPortal($_POST['idsub'] ?? null);
+            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'sub', $idElemento);
             break;
         case 'eliminar_respuesta':
         case 'eliminar_completo':
-            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'comentario', (int) ($_POST['idcom'] ?? 0));
+            $idElemento = exigirEnteroPortal($_POST['idcom'] ?? null);
+            $noticiaObjetivo = noticiaDeElementoPortal($conn, 'comentario', $idElemento);
             break;
         default:
             http_response_code(400);
@@ -119,7 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // >>> Borrado confirmado de comentario o respuesta, validando noticia y nivel
     if (in_array($accion, ['eliminar_respuesta', 'eliminar_completo'], true)) {
         try {
-            eliminarArbolComentarioEditorial($conn, $noticiaObjetivo, (int) ($_POST['idcom'] ?? 0), $idUsuario, $accion);
+            eliminarArbolComentarioEditorial($conn, $noticiaObjetivo, $idElemento, $idUsuario, $accion);
             $_SESSION['mensaje'] = $accion === 'eliminar_completo'
                 ? 'Comentario y respuestas eliminados.' : 'Respuesta y sus respuestas eliminadas.';
         } catch (Throwable $error) {
@@ -172,11 +181,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($accion, ['actualizar_noti
                 $rutaNueva = $archivos->subirMedio($_FILES['media_sub'] ?? null);
                 if ($rutaNueva !== null && $youtube !== '') throw new InvalidArgumentException('Selecciona solo un medio nuevo.');
                 $medio = $youtube !== '' ? youtubeEditorial($youtube) : $rutaNueva;
-                $rutasAnteriores = $mantenimiento->editarSubnoticia((int) $_POST['idsub'], $idUsuario, textoEditorial('titulo_sub'), textoEditorial('texto_sub'), $medio);
+                $rutasAnteriores = $mantenimiento->editarSubnoticia($idElemento, $idUsuario, textoEditorial('titulo_sub'), textoEditorial('texto_sub'), $medio);
                 $mensaje = 'Subnoticia actualizada correctamente.';
                 break;
             case 'eliminar_sub':
-                $rutasAnteriores = $mantenimiento->eliminarSubnoticia((int) $_POST['idsub'], $idUsuario);
+                $rutasAnteriores = $mantenimiento->eliminarSubnoticia($idElemento, $idUsuario);
                 $mensaje = 'Subnoticia eliminada correctamente.';
                 break;
             case 'eliminar_noticia':
@@ -223,10 +232,10 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
             <h2>Seleccionar noticia</h2>
                                 <?php
                                 if(isset($_SESSION['mensaje'])){
-                                    echo "<div class='mensaje-ok'>".$_SESSION['mensaje']."</div>";
+                                    echo "<div class='mensaje-ok'>".escaparPortal($_SESSION['mensaje'])."</div>";
                                     unset($_SESSION['mensaje']);
                                 }elseif(isset($_SESSION['mensaje_error'])){
-                                        echo "<div class='mensaje-error'>".$_SESSION['mensaje_error']."</div>";
+                                        echo "<div class='mensaje-error'>".escaparPortal($_SESSION['mensaje_error'])."</div>";
                                         unset($_SESSION['mensaje_error']);
                                     }
                                 ?>
@@ -363,8 +372,10 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
                                                         $foto = mysqli_fetch_assoc($res_foto);
                                                         ?>
 
-                                                        <?php if($foto): ?>
-                                                        <img src="<?= BASE_URL.$foto['Foton'] ?>" width="200">
+                                                        <!-- >>> Normalizar y escapar la foto antes de presentar la vista previa. -->
+                                                        <?php $urlFoto = urlMedioObra($foto['Foton'] ?? null); ?>
+                                                        <?php if($urlFoto !== null): ?>
+                                                        <img src="<?= escaparPortal($urlFoto) ?>" width="200" alt="Portada">
                                                         <?php else: ?>
                                                         <p>Esta noticia no tiene imagen principal.</p>
                                                         <?php endif; ?>

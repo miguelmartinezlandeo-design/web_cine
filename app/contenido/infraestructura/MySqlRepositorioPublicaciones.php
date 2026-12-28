@@ -79,7 +79,7 @@ final class MySqlRepositorioPublicaciones implements RepositorioPublicaciones
              JOIN Privilegios p ON p.Idcategoria = c.Idcategoriap AND p.Idusuario = v.Idusuario
              WHERE c.Idcategoriap = ? AND v.Idusuario = ? AND p.privilegio IN (\'CrearNoticia\', \'Responsable\')
              ORDER BY v.Idcategoria
-             LIMIT 1'
+             LIMIT 1 LOCK IN SHARE MODE'
         );
         $consulta->bind_param('ii', $categoriaPrincipal, $idUsuario);
         $consulta->execute();

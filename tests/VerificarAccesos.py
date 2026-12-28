@@ -92,7 +92,11 @@ with sync_playwright() as p:
         page.wait_for_load_state()
 
     def logout():
-        ir("logout/logout.php")
+        # >>> Cerrar sesión por POST con el token CSRF vigente
+        ir("usuario/usuarioadmin.php")
+        formulario_logout = page.locator('form[action$="logout/logout.php"]').first
+        formulario_logout.evaluate("form => form.requestSubmit()")
+        page.wait_for_url("**/index.php")
 
     def csrf():
         return page.locator("input[name=csrf]").first.input_value()

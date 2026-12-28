@@ -142,7 +142,11 @@ try:
             pagina.wait_for_load_state()
 
         def logout():
-            ir("logout/logout.php")
+            # >>> Cerrar sesión por POST con el token CSRF vigente
+            ir("usuario/usuarioadmin.php")
+            formulario_logout = pagina.locator('form[action$="logout/logout.php"]').first
+            formulario_logout.evaluate("form => form.requestSubmit()")
+            pagina.wait_for_url("**/index.php")
 
         def post(ruta, datos):
             return pagina.request.post(

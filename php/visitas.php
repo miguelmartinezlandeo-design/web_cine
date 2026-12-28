@@ -22,7 +22,7 @@ function controlarVisitas(mysqli $conn, int $id, string $ip, string $cookieId): 
             $insercion->bind_param('iss', $id, $ip, $cookieId);
             $insercion->execute();
             $insercion->close();
-            $actualizar = $conn->prepare('UPDATE Noticias SET visitas=visitas+1, Fecha=Fecha WHERE Idnoticia=?');
+            $actualizar = $conn->prepare('UPDATE Noticias SET visitas=COALESCE(visitas,0)+1, Fecha=Fecha WHERE Idnoticia=?');
             $actualizar->bind_param('i', $id);
             $actualizar->execute();
             $actualizar->close();

@@ -46,7 +46,11 @@ include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php';
 <div class="admin-panel">
     <h2>Panel de usuario</h2>
     <p>Bienvenido: <?= htmlspecialchars(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></p>
-    <p><a href="<?= BASE_URL ?>catalogo.php">Ver catálogo</a> · <a href="<?= BASE_URL ?>logout/logout.php">Salir</a></p>
+    <p><a href="<?= BASE_URL ?>catalogo.php">Ver catálogo</a></p>
+    <form method="post" action="<?= BASE_URL ?>logout/logout.php">
+        <input type="hidden" name="csrf" value="<?= htmlspecialchars(tokenPortal(), ENT_QUOTES, 'UTF-8') ?>">
+        <button type="submit">Cerrar sesión</button>
+    </form>
     <?php if ($responsable): ?>
         <p><a href="<?= BASE_URL ?>admin/obras.php">Administrar películas y series</a></p>
         <p><a href="<?= BASE_URL ?>admin/criticas.php">Moderar críticas del público</a></p>

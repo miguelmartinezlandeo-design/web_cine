@@ -1,9 +1,16 @@
 <?php
 require_once 'php/config.php';
-$numero  = $_GET['sigue']   ?? '';
-$menubar = $_GET['menubar'] ?? '';
+require_once ROOT_PATH . 'php/entrada_salida.php';
+require_once ROOT_PATH . 'app/vistas/medios_obra.php';
 
-if (!$conn) { die("Error de conexión: " . mysqli_connect_error()); }
+// >>> Validar la navegación antes de usarla en consultas o enlaces.
+$filtros = filtrosPortadaPortal($_GET);
+if ($filtros === null) {
+    http_response_code(400);
+    exit('Filtros de portada no válidos.');
+}
+$numero = $filtros['sigue'];
+$menubar = $filtros['menubar'];
 
 $menu = "SELECT * FROM Categoriaprincipal";
 $query_menu = mysqli_query($conn, $menu);
@@ -24,9 +31,9 @@ $query_menu = mysqli_query($conn, $menu);
 /* ===============================
    CONSULTAS (NO TOCADAS)
 ================================= */
-if ($menubar == "" || $menubar == "0") {
+if ($menubar === 0) {
 
-    $offset = ($numero == "2") ? 7 : 0;
+    $offset = ($numero === 2) ? 7 : 0;
 
     $phpnoticia  = "SELECT * FROM Noticias ORDER BY Fecha DESC, Idnoticia DESC LIMIT 7 OFFSET $offset";
     $nuevo_offset = $offset + 7;
@@ -43,7 +50,7 @@ if ($menubar == "" || $menubar == "0") {
                    WHERE cp.Idcategoriap = $menubar_clean
                    ORDER BY n.Idnoticia DESC";
 
-    $offset = ($numero == "2") ? 7 : 0;
+    $offset = ($numero === 2) ? 7 : 0;
     $nuevo_offset = $offset + 7;
     $phpnoticia  = $base_query . " LIMIT 7 OFFSET $offset";
     $phpnoticia1 = $base_query . " LIMIT 6 OFFSET $nuevo_offset";
@@ -74,8 +81,8 @@ $result = mysqli_query($conn, $phpnoticia);
         <nav class="nav-filtros filtro-botones" aria-label="Filtrar noticias por categoria">
 
             <a href="index.php"
-            class="<?= ($menubar == "" || $menubar == "0") ? 'activo' : '' ?>"
-            <?= ($menubar == "" || $menubar == "0") ? 'aria-current="page"' : '' ?>>
+            class="<?= $menubar === 0 ? 'activo' : '' ?>"
+            <?= $menubar === 0 ? 'aria-current="page"' : '' ?>>
             Todas
             </a>
 
@@ -87,11 +94,12 @@ $result = mysqli_query($conn, $phpnoticia);
             if($query_menu && mysqli_num_rows($query_menu) > 0){
                 while ($valores = mysqli_fetch_assoc($query_menu)) {
 
-                    $activo = ($menubar == $valores['Idcategoriap']) ? "activo" : "";
+                    $idCategoria = (int) $valores['Idcategoriap'];
+                    $activo = $menubar === $idCategoria ? "activo" : "";
 
-                    echo "<a href='index.php?menubar=".$valores['Idcategoriap']."' class='$activo'"
+                    echo "<a href='index.php?menubar=".$idCategoria."' class='$activo'"
                         . ($activo ? ' aria-current="page"' : '') . ">"
-                        . htmlspecialchars($valores['nombre'])
+                        . escaparPortal($valores['nombre'])
                         . "</a>";
                 }
             }
@@ -103,12 +111,12 @@ $result = mysqli_query($conn, $phpnoticia);
 
         <div class="nav-paginacion">
 
-            <?php if ($numero == 2): ?>
-                <a href="index.php?sigue=&menubar=<?= $menubar ?>" class="btn-paginacion">
+            <?php if ($numero === 2): ?>
+                <a href="index.php?sigue=&amp;menubar=<?= $menubar ?>" class="btn-paginacion">
                     <span aria-hidden="true">&larr;</span> Anterior
                 </a>
             <?php else: ?>
-               <a href="index.php?sigue=2&menubar=<?= $menubar ?>" class="btn-paginacion">
+               <a href="index.php?sigue=2&amp;menubar=<?= $menubar ?>" class="btn-paginacion">
                     Siguiente <span aria-hidden="true">&rarr;</span>
                 </a>
             <?php endif; ?>

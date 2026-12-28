@@ -30,14 +30,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $consulta = $conn->prepare('SELECT Idusuario FROM Usuarios WHERE Alias=? FOR UPDATE');
             $consulta->bind_param('s', $campos['alias']);
-            $consulta->execute();
+            if (!$consulta->execute()) throw new RuntimeException('No se pudo revisar el alias.');
             $existe = $consulta->get_result()->num_rows > 0;
             $consulta->close();
             if ($existe) throw new InvalidArgumentException('Ese alias ya está registrado.');
             $hash = password_hash($campos['password'], PASSWORD_DEFAULT);
             $consulta = $conn->prepare('INSERT INTO Usuarios (Alias,Nombre,Apellidos,email,contrasena) VALUES (?,?,?,?,?)');
             $consulta->bind_param('sssss', $campos['alias'], $campos['nombre'], $campos['apellido'], $campos['email'], $hash);
-            $consulta->execute();
+            if (!$consulta->execute()) throw new RuntimeException('No se pudo crear el usuario.');
             $consulta->close();
             $conn->commit();
             $ok = 'Usuario creado correctamente';
@@ -45,6 +45,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $conn->rollback();
             $error = $fallo->getMessage();
         } catch (mysqli_sql_exception $fallo) {
+            $conn->rollback();
+            if ((int) $fallo->getCode() === 1062) {
+                $error = 'Ese alias ya está registrado.';
+            } else {
+                error_log($fallo->getMessage());
+                $error = 'No se pudo crear el usuario. Inténtalo de nuevo.';
+            }
+        } catch (Throwable $fallo) {
             $conn->rollback();
             error_log($fallo->getMessage());
             $error = 'No se pudo crear el usuario. Inténtalo de nuevo.';
@@ -71,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h2>Crear usuario</h2>
 
                 <?php if($error): ?>
-                <p class="error-msg"><?php echo $error; ?></p>
+                <p class="error-msg"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
 
                 <?php if($ok): ?>

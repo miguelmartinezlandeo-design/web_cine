@@ -6,22 +6,28 @@ function urlMedioObra(?string $ruta): ?string
         return null;
     }
     $ruta = trim($ruta);
+    // >>> No permitir controles, rutas ambiguas ni credenciales dentro de la URL.
+    if (preg_match('/[\x00-\x1F\x7F\\\\]/', $ruta)) return null;
     $partes = parse_url($ruta);
     if (!$partes) {
         return null;
     }
     if (isset($partes['scheme'])) {
-        if (in_array(strtolower($partes['scheme']), ['http', 'https'], true) && isset($partes['host'])) {
+        if (in_array(strtolower($partes['scheme']), ['http', 'https'], true)
+            && isset($partes['host']) && !isset($partes['user']) && !isset($partes['pass'])) {
             return $ruta;
         }
         return null;
     }
     // Los archivos locales del portal viven dentro de imagen/.
+    if (isset($partes['host'])) return null;
     $rutaLocal = ltrim($ruta, '/');
     if (str_starts_with($rutaLocal, 'ov1/')) {
         $rutaLocal = substr($rutaLocal, 4);
     }
-    if (!str_starts_with($rutaLocal, 'imagen/') || str_contains(rawurldecode($rutaLocal), '..') || str_contains($rutaLocal, '\\')) {
+    $camino = rawurldecode(parse_url($rutaLocal, PHP_URL_PATH) ?? '');
+    if (!str_starts_with($rutaLocal, 'imagen/') || str_contains($camino, '..')
+        || preg_match('/[\x00-\x1F\x7F\\\\]/', $camino) || preg_match('/%[0-9a-f]{2}/i', $camino)) {
         return null;
     }
     return BASE_URL . $rutaLocal;
