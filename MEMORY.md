@@ -15,8 +15,8 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 3 | Estabilización de filtros y flujos administrativos | Implementado (`bb34d6f`) |
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
-| 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Siguiente paso |
-| 7 | Implementación de las nuevas funcionalidades | Pendiente |
+| 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
+| 7 | Implementación de las nuevas funcionalidades | Siguiente paso |
 | 8 | Verificación de flujos completos y permisos | Pendiente |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
@@ -25,7 +25,8 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Rama de trabajo `rediseno-moderno`, código sencillo y comentarios `>>>` en las secciones modificadas. Seguir [AGENTS.md](AGENTS.md).
 - Mantener `Visualizacion` para la relación usuario-categoría. Los tipos `noticia`, `evaluacion` y `retrospectiva` se guardan en `Noticias.tipo_contenido`. Las publicaciones anteriores permanecen sin clasificar hasta su revisión.
 - Organizar Clean Architecture gradualmente. El módulo `app/contenido/` contiene el caso de uso de alta, su dominio, puerto y adaptador MySQL, compartidos por ambas entradas web.
-- La base habitual sigue sin migrarse según el último estado registrado. Las pruebas utilizan bases ficticias independientes.
+- La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
+- El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
 - Mantener el diseño actual hasta el paso 9. Revisar los permisos y las funciones pendientes en la verificación posterior.
 
 ## Verificación acumulada
@@ -35,12 +36,18 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Incidencias pendientes: edición de subnoticia y guardado de vídeo no concluyeron en la automatización. Se detectó un error JavaScript por acceso a un elemento nulo. La vista estrecha se revisó a anchos efectivos de 480 y 520 px, quedan pendientes los anchos exactos menores y otras funciones no cubiertas.
 - Copia navegable registrada: [portal de pruebas](http://localhost:54005/ov1/index.php), base `Noticias_pruebas_68193bd4553c`. Para preparar otra instancia, seguir [tests/README.md](tests/README.md).
 
-## Siguiente acción — Paso 6
+## Resultado del paso 6
 
-1. Revisar el esquema MySQL existente y las relaciones de publicaciones, categorías y usuarios.
-2. Proponer las entidades de películas, series y críticas, con relaciones, campos y reglas de negocio compatibles con los datos actuales.
-3. Presentar el diseño para revisión antes de crear las migraciones.
-4. Una vez aprobado, preparar SQL versionado y datos de muestra ficticios para validar las nuevas entidades en la base aislada.
-5. Documentar el resultado y pasar al paso 7 cuando el modelo esté validado.
+- Migración `002_crear_obras_y_criticas.sql` validada en `Noticias_pruebas_obras_41ef336f73`, base independiente con el esquema existente y datos ficticios.
+- Seis obras (tres películas y tres series), ocho relaciones de género, cuatro relaciones de publicaciones y seis críticas. Los filtros de tipo y género, claves foráneas, puntuaciones y promedio de aprobadas pasaron las pruebas.
+- Repetir con `php tests/ProbarModeloObras.php`. El resultado detallado está en [AUDITORIA.md](AUDITORIA.md).
+
+## Siguiente acción — Paso 7
+
+1. Preparar los casos de uso del catálogo y sus puertos y adaptadores MySQL.
+2. Añadir a la web los filtros combinables de película/serie y género, fichas de obras y sus publicaciones relacionadas.
+3. Implementar la creación y edición del catálogo en administración y las críticas y puntuaciones del público registrado.
+4. Validar estos recorridos en una copia web con la migración aplicada y continuar con el paso 8.
+
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

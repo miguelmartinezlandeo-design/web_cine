@@ -23,6 +23,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 ## Base de datos y seguridad
 
 - Mantener `Visualizacion` como relación entre usuario y categoría. El tipo de publicación se guarda en `Noticias.tipo_contenido`.
+- Distinguir `Obras.tipo` (película o serie), los géneros en `ObrasCategorias` y el tipo editorial en `Noticias.tipo_contenido`. Una crítica por usuario y obra, con puntuación del 1 al 10.
 - Versionar las migraciones SQL en `database/migrations/` y aplicar primero los cambios en una base aislada.
 - Requerir autorización explícita y acceso adecuado para migrar o escribir en la base habitual.
 - Guardar las credenciales locales fuera de Git. Excluir sesiones, datos privados, volcados reales y archivos temporales.
@@ -32,6 +33,7 @@ Portal PHP de cine y series con MySQL (`mysqli`), JavaScript y CSS. Consultar [R
 - Revisar la sintaxis de PHP con `php -l archivo.php` y el diff con `git diff --check`.
 - Prueba del caso de uso: `php tests/CrearPublicacionTest.php`.
 - Integración de altas: `python3 tests/ProbarAltas.py`.
+- Modelo del catálogo: `php tests/ProbarModeloObras.php` (crea una base nueva con datos ficticios).
 - Web de pruebas: `python3 tests/PrepararWebPruebas.py`.
 - Las dos herramientas Python crean bases nuevas con datos ficticios. Consultar [tests/README.md](tests/README.md) y la auditoría para su uso y alcance.
 - Registrar resultados reales, incidencias y pasos pendientes en los documentos correspondientes.

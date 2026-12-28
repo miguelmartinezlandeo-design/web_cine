@@ -10,7 +10,7 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Inicio de sesión, registro por invitación y gestión de contenido.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
-El proyecto evoluciona hacia un catálogo de películas y series con críticas y mejores herramientas de gestión. El diseño visual final forma parte de una fase posterior.
+El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El paso 7 incorporará sus filtros y fichas en la web. El diseño visual final forma parte de una fase posterior.
 
 ## Tecnologías y arquitectura
 
@@ -45,17 +45,18 @@ La raíz contiene `index.php` (portada) y `mostrarnoticia.php` (detalle).
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
 5. Abrir [el portal local](http://localhost/ov1/index.php).
 
-La migración `001_add_tipo_contenido_to_noticias.sql` está verificada en desarrollo y queda pendiente en la base habitual. Antes de probar las altas, usar la copia aislada que incluye la migración.
+Las migraciones `001_add_tipo_contenido_to_noticias.sql` y `002_crear_obras_y_criticas.sql` están verificadas en bases de pruebas y pendientes en la base habitual. Para comprobar el catálogo, usar la prueba aislada del modelo.
 
 ## Pruebas
 
 ```bash
 php tests/CrearPublicacionTest.php
 python3 tests/ProbarAltas.py
+php tests/ProbarModeloObras.php
 python3 tests/PrepararWebPruebas.py
 ```
 
-Las dos últimas herramientas requieren Python 3 y acceso MySQL para crear bases nuevas con datos ficticios. La última abre un servidor PHP local e indica la URL y la cuenta de pruebas. Consultar la [guía de pruebas](tests/README.md).
+Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web abre un servidor PHP local e indica la URL y la cuenta de pruebas. Consultar la [guía de pruebas](tests/README.md).
 
 ## Documentación y planificación
 

@@ -299,3 +299,51 @@ Resultados:
 Capturas y resultado de las siete comprobaciones: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso2-visible/`.
 
 El recorrido básico pedido del paso 2 queda comprobado. No equivale a una auditoría exhaustiva: no se probaron en esta ejecución subnoticias por la ruta alternativa, vídeos, respuestas/reacciones, todos los límites de comentarios/votos, edición/borrado ni vista móvil. La base habitual sigue sin migrarse. No se modificó código de la aplicación para estas comprobaciones.
+
+<!-- >>> Paso 6: modelo de obras, géneros y críticas -->
+## Validación del modelo del catálogo
+
+La base habitual `Noticias` contenía 15 tablas y 50 publicaciones en la revisión de esquema del paso 6. Las tablas `Notas` y `Comentarios` estaban vacías, mientras `comentarios_noticias` contenía 44 registros. Se confirmó que `Noticias.tipo_contenido` todavía faltaba en esa base.
+
+La migración [002_crear_obras_y_criticas.sql](database/migrations/002_crear_obras_y_criticas.sql) añade cuatro tablas:
+
+| Entidad | Responsabilidad |
+| --- | --- |
+| Obras | Catálogo con tipo `pelicula` o `serie`, datos de ficha, póster y tráiler opcionales |
+| ObrasCategorias | Relación de varios géneros por obra mediante Categoriaprincipal |
+| NoticiasObras | Relación de varias obras por publicación y varias publicaciones por obra |
+| Criticas | Una crítica por obra y usuario registrado, puntuación 1–10 y estado de moderación |
+
+Se exige duración positiva si se indica, y temporadas positivas exclusivamente para series. Las películas y series comparten catálogo, con índices de tipo y género. Las críticas pendientes o rechazadas quedan fuera del promedio público. Al eliminar una obra se eliminan sus vínculos y críticas, conservando las publicaciones.
+
+### Resultado en MySQL aislado
+
+Base `Noticias_pruebas_obras_41ef336f73`. Se copió solo el esquema de las tablas originales y se aplicaron las migraciones necesarias. Las muestras se encuentran en [tests/datos_obras.sql](tests/datos_obras.sql) y la ejecución reproducible en [tests/ProbarModeloObras.php](tests/ProbarModeloObras.php).
+
+| Comprobación | Resultado |
+| --- | --- |
+| Películas y series | Tres de cada tipo |
+| Terror, Comedia y Ficción combinados con ambos tipos | Las seis combinaciones correctas |
+| Varios géneros sin duplicados | Correcto con DISTINCT |
+| Una obra con varias noticias y una noticia con varias obras | Correcto |
+| Publicación sin obra | Se conserva |
+| Críticas aprobadas de La última señal | Promedio 8,5 (8 y 9) |
+| Obra sin críticas aprobadas | Promedio NULL |
+| Claves foráneas y asociaciones duplicadas | Rechazo correcto |
+| Puntuación fuera de 1–10 y crítica duplicada | Rechazo correcto |
+| Temporadas en película o inválidas y duración negativa | Rechazo correcto |
+| Actualización de crítica y cascadas de obra | Correcto, revertido para conservar las muestras |
+| Huella de todas las tablas originales | Idéntica antes y después |
+
+Resultado final de las muestras: 6 obras, 8 relaciones obra-género, 4 relaciones noticia-obra y 6 críticas. Es una base de pruebas de datos independiente de la instancia web anterior. Los filtros y fichas de la interfaz se incorporarán en el paso 7.
+
+Consulta orientativa para series de terror, usando los identificadores de las muestras:
+
+```sql
+SELECT o.*
+FROM Obras o
+JOIN ObrasCategorias oc ON o.Idobra = oc.Idobra
+WHERE o.tipo = 'serie' AND oc.Idcategoriap = 1;
+```
+
+Para la web se usarán parámetros preparados y los identificadores reales de sus categorías. Si se seleccionan varios géneros, se podrá usar `SELECT DISTINCT` para evitar repetir una obra.

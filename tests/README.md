@@ -36,3 +36,14 @@ Requiere PHP con mysqli, Python 3 y acceso MySQL con permiso de creación de bas
 El recorrido de login, alta, subnoticia con imagen, filtros, paginación, comentario, like y cierre de sesión se comprobó en Chromium visible sobre esta copia. Puedes ver la noticia y su comentario en [Resultado de pruebas](http://localhost:54005/ov1/mostrarnoticia.php?id=MTUy). El comentario y el voto permanecen guardados; repetirlos puede activar las restricciones existentes de duplicados.
 
 La ventana se dejó abierta con la sesión cerrada. Es Chromium ejecutado mediante WSLg; sus acciones se automatizaron con Playwright. Las capturas son de esa ventana real. El entorno de pruebas continúa separado de la instalación habitual. Las comprobaciones detalladas y las funciones aún no cubiertas figuran en [AUDITORIA.md](../AUDITORIA.md). El estado y el siguiente paso están en [MEMORY.md](../MEMORY.md).
+
+<!-- >>> Paso 6: comprobación de catálogo y relaciones -->
+## Prueba del modelo de obras
+
+Desde la raíz del proyecto, ejecutar:
+
+```bash
+php tests/ProbarModeloObras.php
+```
+
+Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta y 002, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
