@@ -113,13 +113,14 @@ while($sub = mysqli_fetch_array($res_sub)){
     }
 
     $id_sub = $sub['Idsubnoticias'];
-    $res_sf = mysqli_query($conn, "SELECT * FROM Subnoticiafoto WHERE Idsubnoticias = '$id_sub'");
+    // >>> Mismo orden y reproductor multimedia que en administración.
+    $res_sf = mysqli_query($conn, "SELECT * FROM Subnoticiafoto WHERE Idsubnoticias = '$id_sub' ORDER BY nsfoto");
 
 	/*=======================================================
 	 aquí me están dando los videos y las fotos y el YouTube mediante la web media.php
 ============================================================ */
 				while($sf = mysqli_fetch_array($res_sf)){
-						renderMedia($sf['foto']); # Render media (photo, video, YouTube) for the subnews item
+						renderMedia($sf['foto'], $sf['descripcion'] ?? $sub['subtitulo'] ?? '');
 				}
 
     $texto_mostrar = $sub['Texto'] ?? $sub['subtitulo'] ?? '';

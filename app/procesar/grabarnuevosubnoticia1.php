@@ -20,8 +20,10 @@ exigirNoticiaEditable($conn, (int) $_SESSION['id'], $idx);
 require_once ROOT_PATH . 'php/mantenimiento_editorial.php';
 try {
     $tipo = textoEditorial('rad');
+    // >>> Tipos de medio disponibles en el formulario de alta.
+    $tipos = ['0' => 'imagen', '1' => 'youtube', '2' => 'video'];
     guardarSubnoticiaEditorial($conn, $idx, (int) $_SESSION['id'], textoEditorial('subnoticiax'), textoEditorial('textogrande'),
-        $tipo === '0' ? 'imagen' : ($tipo === '1' ? 'youtube' : ''), $_FILES['imagen'] ?? null, textoEditorial('youtubev'));
+        $tipos[$tipo] ?? '', $_FILES['imagen'] ?? null, textoEditorial('youtubev'));
     $_SESSION['mensaje_subnoticia'] = 'Subnoticia creada correctamente.';
 } catch (Throwable $error) {
     $_SESSION['error_subnoticia'] = $error instanceof InvalidArgumentException ? $error->getMessage() : 'No se pudo guardar la subnoticia.';

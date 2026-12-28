@@ -92,11 +92,20 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - Nueve grupos de pruebas correctos en Chromium visible, con comprobación directa de MySQL y archivos. Rollback simulado de una foto conservó los datos y medios anteriores. Copia actual: [panel de edición](http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categoria=1&noticia=1), base `Noticias_pruebas_9d00f4e0737b`.
 - Prueba reproducible `tests/VerificarMantenimiento.py`. La edición de subnoticias y la consistencia del orden quedaron verificadas. Detalles en [AUDITORIA.md](AUDITORIA.md).
 
-## Siguiente acción — Fase 8.3
+## Resultado de la fase 8.3 — medios de subnoticias
 
-1. Revisar imágenes, reproducción de vídeo local y YouTube en las subnoticias, incluido el soporte de formatos y su presentación.
-2. Fase 8.4: comentarios, respuestas, reacciones, likes y restricciones.
-3. Fase 8.5: revisión de seguridad, validaciones y consistencia ante errores. Fase 8.6: prueba integral y cierre del paso 8.
-4. Después abordar el diseño final (paso 9).
+- Se amplió el reproductor compartido para mostrar imágenes, vídeos locales y YouTube en detalle público y vistas de administración. Se añadieron formatos locales MP4, WebM, OGG/OGV, mejoras de accesibilidad y carga diferida de imágenes e iframes.
+- Los formularios de alta y edición permiten subir imágenes y vídeos locales; la subida comprueba extensión y MIME detectado. Los enlaces de YouTube se interpretan con una lista de hosts admitidos y validación del identificador.
+- Pasaron la sintaxis PHP, comprobaciones JavaScript con Node, pruebas PHP existentes y la comprobación de renderizado por CLI.
+- Chromium visible comprobó alta de imagen PNG y vídeo WebM desde administración, y YouTube desde la segunda ruta. Imagen cargada y WebM reproducido con avance de `currentTime`; el iframe usa `youtube-nocookie` y el ID esperado, sin reproducir YouTube externo.
+- Se rechazaron URL inválida y archivo falso con extensión WebM. Se comprobó edición de imagen a vídeo, borrado desde el editor, limpieza del archivo y persistencia de relaciones en MySQL. No se capturaron errores JavaScript.
+- Base aislada `Noticias_pruebas_d905f873a2d7`, [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). El preparador confirmó que las seis tablas originales no cambiaron. Pasaron 16 comprobaciones en `php tests/MediosSubnoticiaTest.php`.
+- MP4 y OGG no se reprodujeron en este recorrido. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/`.
+
+## Siguientes acciones
+
+1. En fase 8.6, cubrir los formatos MP4 y OGG, que no se reprodujeron en esta fase, y repetir el recorrido integrado si hay cambios en medios.
+2. Continuar con 8.4 (comentarios, respuestas, reacciones, likes y restricciones), después 8.5 (seguridad y consistencia ante errores) y 8.6 (recorrido integral del paso 8).
+3. Después abordar el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.

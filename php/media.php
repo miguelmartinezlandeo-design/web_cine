@@ -1,43 +1,32 @@
 <?php
-function renderMedia($item){
+require_once __DIR__ . '/../app/vistas/medios_obra.php';
 
-    $item_original = trim($item);
-    $item_clean = explode('?', $item_original)[0];
+// >>> Un mismo reproductor para el detalle público y las vistas editoriales.
+function renderMedia(?string $item, string $descripcion = ''): void
+{
+    $trailer = prepararTrailerObra($item);
+    $titulo = htmlspecialchars($descripcion ?: 'Medio de la subnoticia', ENT_QUOTES, 'UTF-8');
 
-    // ID directo de youtube
-    if (preg_match('/^[a-zA-Z0-9_-]{11}$/', $item_clean)) {
-
-        echo "<div class='video-responsive'>
-                <iframe src='https://www.youtube.com/embed/{$item_clean}' allowfullscreen></iframe>
-              </div>";
-        return;
-    }
-
-    // Link youtube completo
-    if (strpos($item_original, 'youtube') !== false || strpos($item_original, 'youtu.be') !== false) {
-
-        if (preg_match('%(?:youtube\.com.*[?&]v=|youtu\.be/)([^"&?/ ]{11})%i', $item_original, $match)) {
-
-            echo "<div class='video-responsive'>
-                    <iframe src='https://www.youtube.com/embed/{$match[1]}' allowfullscreen></iframe>
-                  </div>";
-            return;
+    if ($trailer !== null) {
+        $url = htmlspecialchars($trailer['url'], ENT_QUOTES, 'UTF-8');
+        if ($trailer['tipo'] === 'youtube') {
+            echo '<div class="video-responsive"><iframe src="' . $url . '" title="' . $titulo . '" '
+                . 'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" '
+                . 'referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe></div>';
+        } else {
+            echo '<div class="video-responsive"><video controls playsinline preload="metadata" aria-label="' . $titulo . '">'
+                . '<source src="' . $url . '">Tu navegador no puede reproducir este vídeo.</video></div>';
         }
-    }
-
-    // Video local
-    if (preg_match('/\.(mp4|webm|ogg)$/i', $item_clean)) {
-
-        echo "<div class='video-responsive'>
-                <video controls>
-                    <source src='".BASE_URL.$item_clean."'>
-                </video>
-              </div>";
         return;
     }
 
-    // Imagen
-    echo "<div class='foto-subnoticia'>
-            <img src='".BASE_URL.$item_clean."' alt='Imagen'>
-          </div>";
+    $url = urlMedioObra($item);
+    $extension = strtolower(pathinfo(parse_url($url ?? '', PHP_URL_PATH) ?? '', PATHINFO_EXTENSION));
+    if ($url !== null && in_array($extension, ['jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'avif'], true)) {
+        echo '<div class="foto-subnoticia"><img src="' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8')
+            . '" alt="' . $titulo . '" loading="lazy"></div>';
+        return;
+    }
+
+    echo '<p class="media-placeholder">Medio no disponible.</p>';
 }

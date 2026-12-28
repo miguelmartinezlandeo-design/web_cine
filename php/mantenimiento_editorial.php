@@ -25,10 +25,10 @@ function textoEditorial(string $campo): string
 
 function youtubeEditorial(string $valor): string
 {
-    if (preg_match('/^[A-Za-z0-9_-]{11}$/D', $valor)) return $valor;
-    $trailer = prepararTrailerObra($valor);
-    if (!$trailer || $trailer['tipo'] !== 'youtube') throw new InvalidArgumentException('Enlace de YouTube no válido.');
-    return basename(parse_url($trailer['url'], PHP_URL_PATH));
+    // >>> Aceptar un identificador o una URL de un dominio de YouTube.
+    $id = idMedioYouTube($valor);
+    if ($id === null) throw new InvalidArgumentException('Enlace de YouTube no válido.');
+    return $id;
 }
 
 // >>> Formulario compartido: el nuevo archivo se descarta si MySQL revierte
@@ -37,10 +37,14 @@ function guardarSubnoticiaEditorial(mysqli $conn, int $noticia, int $usuario, st
     $archivos = new ArchivosPublicacion($conn, ROOT_PATH);
     $ruta = null;
     try {
-        if ($tipo === 'imagen') {
-            $ruta = $archivos->subirImagen($archivo);
+        if ($tipo === 'imagen' || $tipo === 'video') {
+            if ($youtube !== '') throw new InvalidArgumentException('Selecciona solo un medio.');
+            $ruta = $archivos->subirMedio($archivo, $tipo);
             $medio = $ruta ?? '';
         } elseif ($tipo === 'youtube') {
+            if ($archivo && ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                throw new InvalidArgumentException('Selecciona solo un medio.');
+            }
             $medio = youtubeEditorial($youtube);
         } else {
             throw new InvalidArgumentException('Tipo de medio no válido.');

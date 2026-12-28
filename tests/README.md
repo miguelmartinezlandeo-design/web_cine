@@ -171,3 +171,8 @@ La prueba crea, edita y borra publicaciones ficticias. Simula un fallo de MySQL 
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-l54ug50f/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:46733 -t /tmp/cinefilo-web-l54ug50f
 ```
+
+<!-- >>> Pruebas unitarias de medios de subnoticias -->
+## Medios de subnoticias — fase 8.3
+
+Ejecuta `php tests/MediosSubnoticiaTest.php` para comprobar los tipos de medio, las URL de YouTube, formatos de archivo y validaciones. Pasaron 16 comprobaciones. La verificación integrada en Chromium y MySQL aislado se documenta en [AUDITORIA.md](../AUDITORIA.md); la copia usada fue `Noticias_pruebas_d905f873a2d7`.

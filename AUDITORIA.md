@@ -550,3 +550,18 @@ Nueva copia `http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categ
 La noticia ficticia 152 se eliminó exclusivamente en la copia. Se comprobaron también los registros de Notas, Comentarios, votos, visitas, reacciones y vínculos con Obras. La comprobación de limpieza final confirmó que una URL externa no elimina un archivo local y que un archivo local sin referencias sí se retira. No se capturaron errores JavaScript ni avisos PHP durante el recorrido; el registro contiene únicamente el fallo de MySQL simulado de forma intencional. Las pruebas PHP aisladas anteriores continúan pasando. El preparador corroboró que las seis tablas principales originales conservaron estructura y datos.
 
 Capturas y resultados: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/editorial-8.2/`. Prueba reproducible: `tests/VerificarMantenimiento.py`. Se comprobó la ordenación mediante botones; el arrastre dependiente de la biblioteca no se probó en este recorrido. La ampliación de formatos de vídeo, el renderizado de vídeos externos y sus pruebas se mantienen para 8.3.
+
+<!-- >>> Fase 8.3: medios de subnoticias y verificación integrada -->
+## Medios de subnoticias
+
+La implementación amplía `php/media.php` para reutilizar un renderizador de imágenes, vídeos locales y YouTube en el detalle público y en las vistas de administración. La vista previa del editor y las páginas de alta muestran esos mismos tipos. Los formularios permiten seleccionar archivos de imagen y vídeo local; la subida comprueba extensión y MIME detectado. Los enlaces de YouTube se aceptan mediante identificadores o URL de hosts admitidos. El reproductor añade atributos de accesibilidad y carga diferida cuando corresponde.
+
+### Resultados de Chromium y MySQL
+
+La copia aislada `Noticias_pruebas_d905f873a2d7` se abrió en Chromium visible en [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). Se comprobó el alta de una imagen PNG y un vídeo WebM desde administración, además de un enlace YouTube desde la segunda ruta de alta. La imagen se cargó; el WebM se reprodujo y avanzó `currentTime`. El iframe quedó en `youtube-nocookie` con el identificador esperado. No se reprodujo contenido externo de YouTube.
+
+Se rechazaron una URL inválida y un archivo falso con extensión WebM. La edición de imagen a vídeo quedó guardada; el borrado desde el editor quitó la relación y limpió el archivo. Las consultas a MySQL confirmaron las altas, edición y borrado. No se capturaron errores JavaScript. El preparador confirmó que las seis tablas originales no cambiaron.
+
+`php tests/MediosSubnoticiaTest.php` pasó 16 comprobaciones. También habían pasado la sintaxis PHP, las comprobaciones JavaScript con Node, las pruebas PHP existentes y el renderizado por CLI. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/`.
+
+No se reprodujeron MP4 ni OGG en este recorrido. Queda pendiente comprobar esos formatos en una futura verificación integral y registrar el resultado antes de cerrar el paso 8.

@@ -2,6 +2,8 @@
 
 require_once '../php/config.php';
 iniciarSesionPortal();
+// >>> Mismo reproductor multimedia que en el detalle público.
+require_once ROOT_PATH . 'php/media.php';
 define('EN_ADMIN', true);
 
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -49,7 +51,7 @@ $foto=mysqli_fetch_assoc($resfoto);
     <h3><?php echo $noticia['Titulo']; ?></h3>
 
     <?php if($foto): ?>
-        <img src="/ov1/<?php echo ltrim($foto['Foton']); ?>" class="img-principal">
+        <img src="<?= htmlspecialchars(urlMedioObra($foto['Foton']) ?? '', ENT_QUOTES, 'UTF-8') ?>" class="img-principal" alt="Portada">
     <?php endif; ?>
 
     <p class="subtitulo"><?php echo $noticia['Descrititulo']; ?></p>
@@ -71,16 +73,18 @@ $foto=mysqli_fetch_assoc($resfoto);
             <label>Subtítulo</label>
             <input type="text" name="subnoticiax" required>
 
+            <!-- >>> Alta de imágenes, vídeos locales y YouTube -->
             <label>Tipo</label>
             <div class="radio-group">
             <label><input type="radio" name="rad" value="0" required> Imagen</label>
-            <label><input type="radio" name="rad" value="1"> Youtube</label>
+            <label><input type="radio" name="rad" value="1"> YouTube</label>
+            <label><input type="radio" name="rad" value="2"> Vídeo local</label>
             </div>
 
-            <label>Imagen</label>
-            <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
+            <label>Archivo de imagen o vídeo</label>
+            <input type="file" name="imagen" accept=".jpg,.jpeg,.jfif,.png,.gif,.webp,.avif,.mp4,.webm,.ogg,.ogv">
 
-            <label>Youtube</label>
+            <label>YouTube (ID o enlace)</label>
             <input type="text" name="youtubev" placeholder="https://youtu.be/...">
 
             <label>Texto</label>
@@ -115,20 +119,8 @@ while($sub=mysqli_fetch_assoc($ressub)){
 
 <h4><?php echo $sub['subtitulo']; ?></h4>
 
-<?php if($sub['foto']): ?>
-
-    <?php if(strpos($sub['foto'],'imagen/')!==false): ?>
-        <img src="/ov1/<?php echo $sub['foto']; ?>" class="img-sub">
-    <?php else: ?>
-         <iframe
-                class="video-sub"
-                src="https://www.youtube.com/embed/<?php echo $sub['foto']; ?>"
-                frameborder="0"
-                allowfullscreen>
-        </iframe>
-    <?php endif; ?>
-
-<?php endif; ?>
+<!-- >>> Vista previa de cualquier medio admitido -->
+<?php if ($sub['foto']) renderMedia($sub['foto'], $sub['subtitulo']); ?>
 
 <p><?php echo nl2br($sub['descripcion']); ?></p>
 

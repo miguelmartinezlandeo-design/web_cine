@@ -27,7 +27,8 @@ final class MantenimientoPublicaciones
     public function crearSubnoticia(int $id, int $usuario, string $titulo, string $texto, string $medio): void
     {
         $this->validarTexto($titulo, $texto, 150);
-        if ($medio === '') throw new InvalidArgumentException('Selecciona una imagen o un enlace de YouTube.');
+        // >>> Las subnoticias admiten los tres tipos de medio editorial.
+        if ($medio === '') throw new InvalidArgumentException('Selecciona una imagen, un vídeo o un enlace de YouTube.');
         $this->repositorio->crearSubnoticia($id, $usuario, trim($titulo), trim($texto), $medio);
     }
 

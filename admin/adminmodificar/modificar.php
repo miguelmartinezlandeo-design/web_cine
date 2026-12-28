@@ -62,6 +62,7 @@ $res_noticias = $stmtNoticias->get_result();
 
 // >>> Mantenimiento transaccional de noticias y subnoticias.
 require_once ROOT_PATH . 'php/mantenimiento_editorial.php';
+require_once ROOT_PATH . 'php/media.php';
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($accion, ['actualizar_noticia','crear_sub','actualizar_sub','eliminar_sub','eliminar_noticia'], true)) {
     $mantenimiento = mantenimientoEditorial($conn);
     $archivos = new App\Contenido\Infraestructura\ArchivosPublicacion($conn, ROOT_PATH);
@@ -82,7 +83,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($accion, ['actualizar_noti
                 break;
             case 'actualizar_sub':
                 $youtube = textoEditorial('youtube_sub');
-                $rutaNueva = $archivos->subirImagen($_FILES['media_sub'] ?? null);
+                // >>> Reemplazar el medio por una imagen o un vídeo local.
+                $rutaNueva = $archivos->subirMedio($_FILES['media_sub'] ?? null);
                 if ($rutaNueva !== null && $youtube !== '') throw new InvalidArgumentException('Selecciona solo un medio nuevo.');
                 $medio = $youtube !== '' ? youtubeEditorial($youtube) : $rutaNueva;
                 $rutasAnteriores = $mantenimiento->editarSubnoticia((int) $_POST['idsub'], $idUsuario, textoEditorial('titulo_sub'), textoEditorial('texto_sub'), $medio);
@@ -442,65 +444,26 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
                                     <textarea name="texto_sub"><?= htmlspecialchars($sub['descripcion']) ?></textarea>
 
                                     <label>Nuevo YouTube (ID o link)</label>
-                                    <input type="text" name="youtube_sub" data-error="error_<?= $sub['Idsubnoticias'] ?>">
+                                    <input type="text" name="youtube_sub">
 
+                                    <!-- >>> Vista previa compartida de imagen, vídeo o YouTube -->
                                     <?php
-                                                    $resMedia = mysqli_query($conn,"
-                                                        SELECT foto FROM Subnoticiafoto
-                                                        WHERE Idsubnoticias='".$sub['Idsubnoticias']."' ORDER BY nsfoto LIMIT 1
-                                                    ");
-                                                    $media = mysqli_fetch_assoc($resMedia);
-                                                            echo '<div class="preview-media">';
-
-                                                            if($media){
-
-                                                                $item = $media['foto'];
-
-                                                                // YouTube ID
-                                                                if(preg_match('/^[a-zA-Z0-9_-]{11}$/',$item)){
-
-                                                                    echo "<iframe 
-                                                                            src='https://www.youtube.com/embed/$item' 
-                                                                            frameborder='0'
-                                                                            allowfullscreen>
-                                                                        </iframe>";
-
-                                                                }
-
-                                                                // Imagen local
-                                                                 elseif(urlMedioObra($item) !== null){
-
-                                                                    echo "<img src='".htmlspecialchars(urlMedioObra($item) ?? '', ENT_QUOTES, 'UTF-8')."'>";
-
-                                                                }
-
-                                                                else{
-
-                                                                    echo '<div class="media-placeholder">
-                                                                            <span>🚫</span>
-                                                                            Media no encontrada
-                                                                        </div>';
-                                                                }
-
-                                                            }else{
-
-                                                                echo '<div class="media-placeholder">
-                                                                        <span>🎬</span>
-                                                                        Sin imagen ni video
-                                                                    </div>';
-                                                            }
-
-                                                            echo '</div>';
+                                    $resMedia = mysqli_query($conn, "SELECT foto FROM Subnoticiafoto WHERE Idsubnoticias='" . $sub['Idsubnoticias'] . "' ORDER BY nsfoto LIMIT 1");
+                                    $media = mysqli_fetch_assoc($resMedia);
                                     ?>
+                                    <div class="preview-media">
+                                        <?php renderMedia($media['foto'] ?? null, $sub['subtitulo']); ?>
+                                    </div>
 
-                                    <label>O reemplazar el medio principal por una imagen</label>
-                                    <input type="file" name="media_sub">
+                                    <label>O reemplazar el medio principal por una imagen o vídeo local</label>
+                                    <input type="file" name="media_sub" accept=".jpg,.jpeg,.jfif,.png,.gif,.webp,.avif,.mp4,.webm,.ogg,.ogv">
 
                                     <button type="submit">Guardar subnoticia</button>
 
                                     <button type="submit"
                                             name="accion"
                                             value="eliminar_sub"
+                                            formnovalidate
                                             onclick="return confirm('¿Eliminar subnoticia?')">
                                     Eliminar
                                     </button>
@@ -524,16 +487,18 @@ if(isset($_POST['accion']) && $_POST['accion']=='eliminar_respuesta'){
                                                 <label>Texto</label>
                                                 <textarea name="texto_sub" required></textarea>
 
+                                                <!-- >>> Alta de imágenes, vídeos locales y YouTube -->
                                                 <label>Tipo</label>
                                                 <div>
                                                     <label><input type="radio" name="tipo_sub" value="imagen" required> Imagen</label>
                                                     <label><input type="radio" name="tipo_sub" value="youtube"> YouTube</label>
+                                                    <label><input type="radio" name="tipo_sub" value="video"> Vídeo local</label>
                                                 </div>
 
-                                                <label>Imagen</label>
-                                                <input type="file" name="media_sub">
+                                                <label>Archivo de imagen o vídeo</label>
+                                                <input type="file" name="media_sub" accept=".jpg,.jpeg,.jfif,.png,.gif,.webp,.avif,.mp4,.webm,.ogg,.ogv">
 
-                                                <label>YouTube</label>
+                                                <label>YouTube (ID o enlace)</label>
                                                 <input type="text" name="youtube_sub">
 
                                                 <button type="submit">Agregar subnoticia</button>

@@ -27,9 +27,11 @@ function urlMedioObra(?string $ruta): ?string
     return BASE_URL . $rutaLocal;
 }
 
-// >>> Tráiler de YouTube o vídeo directo, con orígenes y formatos conocidos
-function prepararTrailerObra(?string $ruta): ?array
+// >>> Identificador de YouTube compartido por fichas y subnoticias.
+function idMedioYouTube(?string $ruta): ?string
 {
+    $ruta = trim($ruta ?? '');
+    if (preg_match('/^[A-Za-z0-9_-]{11}$/D', $ruta)) return $ruta;
     $url = urlMedioObra($ruta);
     if ($url === null) {
         return null;
@@ -48,11 +50,19 @@ function prepararTrailerObra(?string $ruta): ?array
             $id = $coincidencias[1];
         }
     }
-    if (is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/D', $id)) {
-        return ['tipo' => 'youtube', 'url' => 'https://www.youtube-nocookie.com/embed/' . $id];
-    }
+    return is_string($id) && preg_match('/^[A-Za-z0-9_-]{11}$/D', $id) ? $id : null;
+}
+
+// >>> Tráiler de YouTube o vídeo directo, con orígenes y formatos conocidos
+function prepararTrailerObra(?string $ruta): ?array
+{
+    $id = idMedioYouTube($ruta);
+    if ($id !== null) return ['tipo' => 'youtube', 'url' => 'https://www.youtube-nocookie.com/embed/' . $id];
+    $url = urlMedioObra($ruta);
+    if ($url === null) return null;
+    $camino = parse_url($url, PHP_URL_PATH) ?? '';
     $extension = strtolower(pathinfo($camino, PATHINFO_EXTENSION));
-    if (in_array($extension, ['mp4', 'webm', 'ogg'], true)) {
+    if (in_array($extension, ['mp4', 'webm', 'ogg', 'ogv'], true)) {
         return ['tipo' => 'video', 'url' => $url];
     }
     return null;

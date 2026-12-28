@@ -12,21 +12,31 @@ final class ArchivosPublicacion
 
     public function subirImagen(?array $archivo): ?string
     {
+        return $this->subirMedio($archivo, 'imagen');
+    }
+
+    // >>> Una subnoticia puede recibir imágenes y vídeos locales.
+    public function subirMedio(?array $archivo, ?string $tipo = null): ?string
+    {
         if (!$archivo || ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) return null;
         $nombre = $archivo['name'] ?? '';
         $temporal = $archivo['tmp_name'] ?? '';
         if (($archivo['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($nombre) || !is_string($temporal) || !is_uploaded_file($temporal)) {
-            throw new InvalidArgumentException('No se pudo recibir la imagen.');
+            throw new InvalidArgumentException('No se pudo recibir el archivo. Comprueba el tamaño permitido.');
         }
         $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $formatos = ['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','jfif'=>'image/jpeg','png'=>'image/png','gif'=>'image/gif','webp'=>'image/webp','avif'=>'image/avif'];
+        $imagenes = ['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','jfif'=>'image/jpeg','png'=>'image/png','gif'=>'image/gif','webp'=>'image/webp','avif'=>'image/avif'];
+        $videos = ['mp4'=>'video/mp4','webm'=>'video/webm','ogg'=>'video/ogg','ogv'=>'video/ogg'];
+        $formatos = $imagenes + $videos;
+        if ($tipo === 'imagen') $formatos = $imagenes;
+        if ($tipo === 'video') $formatos = $videos;
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($temporal);
         if (!isset($formatos[$extension]) || $formatos[$extension] !== $mime) {
-            throw new InvalidArgumentException('Formato de imagen no permitido.');
+            throw new InvalidArgumentException('Formato de ' . ($tipo === 'imagen' ? 'imagen' : 'archivo') . ' no permitido.');
         }
         $ruta = 'imagen/fotoserieypelis/noticia_' . bin2hex(random_bytes(12)) . '.' . $extension;
         if (!move_uploaded_file($temporal, $this->raiz . $ruta)) {
-            throw new RuntimeException('No se pudo guardar la imagen.');
+            throw new RuntimeException('No se pudo guardar el archivo.');
         }
         return $ruta;
     }

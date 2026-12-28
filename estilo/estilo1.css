@@ -590,13 +590,20 @@ text-shadow:1px 1px 3px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.6);
     margin: 20px 0;
 }
 
-.video-responsive iframe {
+/* >>> Reproductor adaptable para el iframe y los archivos locales. */
+.video-responsive iframe,
+.video-responsive video {
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
     border-radius: 8px;
+    border: 0;
+}
+.video-responsive video {
+    background: #000;
+    object-fit: contain;
 }
 .video-responsive iframe{
     border-radius:10px;

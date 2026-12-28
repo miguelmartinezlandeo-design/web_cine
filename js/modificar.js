@@ -84,38 +84,16 @@ if (lista) {
     }
 }
 
-document.querySelectorAll("input[name='youtube_sub']").forEach(input=>{
-
-                                                                input.addEventListener("input",function(){
-
-                                                                    const valor = this.value.trim();
-                                                                    const errorId = this.dataset.error;
-
-                                                                    let errorBox = document.getElementById(errorId);
-
-                                                                    if(!errorBox){
-                                                                        errorBox = document.createElement("div");
-                                                                        errorBox.id = errorId;
-                                                                        errorBox.style.color="red";
-                                                                        errorBox.style.fontSize="12px";
-                                                                        this.after(errorBox);
-                                                                    }
-
-                                                                    if(valor === ""){
-                                                                        errorBox.innerHTML="";
-                                                                        return;
-                                                                    }
-
-                                                                    const regex = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/;
-
-                                                                    if(!regex.test(valor)){
-                                                                        errorBox.innerHTML="⚠️ Enlace YouTube inválido";
-                                                                    }else{
-                                                                        errorBox.innerHTML="";
-                                                                    }
-
-                                                                });
-
-                                                            });
-                               
-                                                        });
+// >>> El servidor valida el origen de YouTube y el tipo real del archivo.
+// Avisar aquí cuando se intenten enviar dos medios para la misma subnoticia.
+document.querySelectorAll("input[name='youtube_sub']").forEach(input => {
+    const form = input.form;
+    const archivo = form.querySelector("input[name='media_sub']");
+    const comprobar = () => {
+        const ambos = input.value.trim() !== '' && archivo.files.length > 0;
+        input.setCustomValidity(ambos ? 'Selecciona solo un medio.' : '');
+    };
+    input.addEventListener('input', comprobar);
+    archivo.addEventListener('change', comprobar);
+});
+});
