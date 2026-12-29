@@ -18,16 +18,16 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
 | 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
-| 9 | Diseño visual y experiencia de usuario | Pendiente |
+| 9 | Diseño visual y experiencia de usuario | Implementado y revisado en Chromium visible; límites registrados |
 
 ## Decisiones vigentes
 
-- Rama de trabajo `rediseno-moderno`, código sencillo y comentarios `>>>` en las secciones modificadas. Seguir [AGENTS.md](AGENTS.md).
+- Rama de trabajo `fase-9-diseno-responsive`, código sencillo y comentarios `>>>` en las secciones modificadas. Seguir [AGENTS.md](AGENTS.md). El PR #1 permanece sin cambios.
 - Mantener `Visualizacion` para la relación usuario-categoría. Los tipos `noticia`, `evaluacion` y `retrospectiva` se guardan en `Noticias.tipo_contenido`. Las publicaciones anteriores permanecen sin clasificar hasta su revisión.
 - Organizar Clean Architecture gradualmente. El módulo `app/contenido/` contiene el caso de uso de alta, su dominio, puerto y adaptador MySQL, compartidos por ambas entradas web.
 - La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
 - El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
-- Mantener el diseño actual hasta el paso 9. Revisar los permisos y las funciones pendientes en la verificación posterior.
+- La fase 9 añade una capa visual pública responsive y estado accesible al menú compartido. La verificación observada y sus límites están registrados al final de este documento y en [AUDITORIA.md](AUDITORIA.md).
 
 ## Verificación acumulada
 
@@ -152,6 +152,13 @@ La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas
 - Las 20 noticias de muestra permanecen en la copia, pero con fecha anterior a las reseñas reales e imágenes distintas. La portada muestra primero las 50 reseñas reales, sin cambiar `index.php`. `PrepararWebPruebas.py` también asigna imágenes distintas a sus 19 publicaciones ficticias.
 - `php tests/IntegrarDatosPruebas.php --actualizar-medios` pasó en una copia de ensayo; con `--aplicar` guardó el respaldo `/tmp/ov1-integracion-20261229-151746-6f818f/` y actualizó el destino. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó 16 comprobaciones. Pasaron `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `CrearPublicacionTest.php` y `MediosSubnoticiaTest.php`.
 - `tests/VerificarMediosIntegrados.py` pasó en Chromium visible: portada con fotos cargadas, ficha DEMO con póster y reproductor YouTube, y detalle de noticia con su reproductor original. Las capturas están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados/`; no se inició reproducción.
-- No se modificó el diseño. El siguiente paso sigue siendo el **paso 9: diseño visual**, cuando el usuario lo solicite.
+- La copia web integrada está disponible en [Catálogo](http://localhost:46655/ov1/catalogo.php). Para abrirla hay que usar la copia de código asociada a la base integrada, no `PrepararWebPruebas.py`, que crea otra base ficticia e independiente.
 
-El trabajo inmediato queda listo para continuar el **paso 9: diseño visual**. Para abrir una web de pruebas hay que usar la copia de código asociada a la base integrada, no `PrepararWebPruebas.py`, que crea otra base ficticia e independiente.
+## Resultado de la fase 9 — diseño visual responsive
+
+- Rama `fase-9-diseno-responsive`; PR #1 permanece sin cambios. Se añadió `estilo/saintcine-public.css`, scopes de página en `index.php`, `catalogo.php`, `obra.php` y `mostrarnoticia.php`, y atributos/estado accesible para el menú compartido en `app/vistas/cabecera.php`.
+- Pasaron `php -l` en los cinco PHP modificados y `git diff --check`.
+- Chromium visible revisó 15 vistas en `http://localhost:46656/ov1/`, conectado a `Noticias_pruebas_2d5207536612` en solo lectura: portada, catálogo, catálogo filtrado, ficha y detalle de noticia a 1440, 768 y 390 px. Todas respondieron HTTP 200; no se observó documento más ancho que el viewport ni imágenes rotas en la muestra visible.
+- El menú cambió `aria-expanded` de false a true y cerró/restauró false con segundo clic, clic exterior y Escape. Escape devolvió el foco al botón. En 390 px, el carril desplazable avanzó `scrollLeft` de 0 a 61 con gesto táctil simulado y rueda; el arrastre con ratón no fue concluyente. El filtro Terror permaneció activo y Siguiente conservó `menubar=1`; Catálogo quedó completo y separado de Siguiente.
+- No se enviaron formularios ni se escribieron bases; la copia solo tuvo transacciones de lectura. El 404 de `/favicon.ico` correspondió a la raíz del servidor temporal, no a un recurso de la aplicación. El iframe de YouTube apareció blanco y no se validó reproducción externa.
+- Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`. Detalle en [AUDITORIA.md](AUDITORIA.md).

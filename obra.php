@@ -61,8 +61,12 @@ $obra = $ficha['obra'] ?? null;
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $obra ? escaparFicha($obra->titulo) : 'Ficha de obra' ?> | Saint Cine</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>estilo/catalogo.css">
+<!-- >>> Capa visual común de las páginas públicas -->
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
 </head>
-<body>
+<body class="saintcine-public pagina-ficha">
+<!-- >>> Acceso directo al contenido principal -->
+<a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 <?php require __DIR__ . '/app/vistas/cabecera.php'; ?>
 <main class="catalogo ficha-obra" id="contenido">
     <a class="ficha-volver" href="catalogo.php">Volver al catálogo</a>

@@ -58,8 +58,10 @@ if ($menubar === 0) {
 
 $result = mysqli_query($conn, $phpnoticia);
 ?>
+<!-- >>> Capa visual común de las páginas públicas -->
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
 </head>
-<body class="portada">
+<body class="portada saintcine-public">
 
 <a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 

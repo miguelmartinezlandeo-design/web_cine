@@ -51,13 +51,17 @@ try {
 <title><?= escaparPortal($noticia['Titulo']) ?></title>
 <link href="estilo/estilo1.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+<!-- >>> Capa visual común de las páginas públicas -->
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
 </head>
-<body>
+<body class="saintcine-public pagina-noticia">
+<!-- >>> Acceso directo al contenido principal -->
+<a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 
 <div class="wrapper">
 <?php require_once 'app/vistas/cabecera.php'; ?>
 
-<article class="noticia-completa">
+<article class="noticia-completa" id="contenido">
 
 <header class="header-noticia">
 <h1><?= escaparPortal($noticia['Titulo']) ?></h1>
@@ -148,10 +152,12 @@ while($sub = mysqli_fetch_array($res_sub)){
 
 				<div class="comentarios-seccion">
 					<h3>💬 Comentarios</h3>
+					<!-- >>> Nombres accesibles para los campos del comentario -->
 					<form id="form-comentario" class="form-comentario">
 					<input type="hidden" name="id" value="<?= $id ?>">	
-					<input type="text" name="nombre" placeholder="Tu nombre" required maxlength="80">
+					<input type="text" name="nombre" aria-label="Tu nombre" placeholder="Tu nombre" required maxlength="80">
 						<textarea name="comentario"
+								aria-label="Tu comentario"
 								placeholder="Escribe tu comentario..."
 								maxlength="200"
 								required></textarea>

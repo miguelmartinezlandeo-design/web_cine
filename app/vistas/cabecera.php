@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=<?= filemtime(ROOT_PATH.'estilo/estilo1.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/botonvuelta.css?v=<?= filemtime(ROOT_PATH.'estilo/botonvuelta.css') ?>">
 
-                    <!-- hamburguesa -->
-                    <button class="hamburger" id="hamburger">☰</button>
+                    <!-- >>> Botón accesible del menú móvil -->
+                    <button type="button" class="hamburger" id="hamburger" aria-label="Menú de navegación" aria-controls="menuMovil" aria-expanded="false">☰</button>
 
                     <!-- logo -->
                     <div class="logo-app">
@@ -85,13 +85,26 @@
 
                     if(hamburger && menuMovil){
 
+                    // >>> Mantener el estado accesible sincronizado con el menú.
+                    function cambiarMenu(abierto){
+                    menuMovil.classList.toggle("activo", abierto);
+                    hamburger.setAttribute("aria-expanded", String(abierto));
+                    }
+
                     hamburger.addEventListener("click", function(){
-                    menuMovil.classList.toggle("activo");
+                    cambiarMenu(!menuMovil.classList.contains("activo"));
                     });
 
                     document.addEventListener("click", function(e){
                     if(!menuMovil.contains(e.target) && !hamburger.contains(e.target)){
-                    menuMovil.classList.remove("activo");
+                    cambiarMenu(false);
+                    }
+                    });
+
+                    document.addEventListener("keydown", function(e){
+                    if(e.key === "Escape" && menuMovil.classList.contains("activo")){
+                    cambiarMenu(false);
+                    hamburger.focus();
                     }
                     });
 

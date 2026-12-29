@@ -11,7 +11,7 @@ Saint Cine es un portal de cine y series que reúne noticias, evaluaciones, retr
 - Edición, ordenación de subnoticias y eliminación editorial transaccional, conservando archivos compartidos.
 - Clasificación de publicaciones como noticia, evaluación o retrospectiva, validada en una base de pruebas.
 
-El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Los usuarios registrados pueden escribir y actualizar una crítica por obra; los responsables aprueban o rechazan las críticas y las fichas calculan el promedio público de las aprobadas. El diseño visual final forma parte de una fase posterior.
+El modelo MySQL del catálogo de películas y series, sus géneros, publicaciones relacionadas y críticas está validado en una base aislada. El catálogo público permite filtrar por película, serie y género, y abrir fichas individuales con datos, tráiler y publicaciones relacionadas. El panel administrativo permite crear y editar obras, asignar géneros y relacionar publicaciones. Los usuarios registrados pueden escribir y actualizar una crítica por obra; los responsables aprueban o rechazan las críticas y las fichas calculan el promedio público de las aprobadas. La capa visual pública responsive de la fase 9 se revisó en Chromium visible; su alcance y límites están en [AUDITORIA.md](AUDITORIA.md).
 
 ## Tecnologías y arquitectura
 
@@ -76,6 +76,8 @@ La fase 8.6 completó el recorrido funcional conjunto en Chromium visible y las 
 La fase 8.5 se comprobó con 30 verificaciones HTTP/MySQL, incluidos registro simultáneo y logout con CSRF. Para repetirla en una copia aislada, ejecuta `python3 tests/PrepararWebPruebas.py` y después `python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json`. La migración 003 de alias únicos se aplica solo a la copia. La base habitual tiene migraciones pendientes y filas huérfanas en comentarios/votos que requieren revisión manual y respaldo antes de cualquier cambio.
 
 Las regresiones `VerificarInteracciones.py` (38/38) y `ProbarAltas.py` adaptada (seis altas, permisos y rollback) también pasaron en copias separadas; las seis tablas originales conservaron su huella en la prueba de altas.
+
+La fase 9 pasó `php -l` en los cinco PHP modificados y `git diff --check`. Chromium visible revisó 15 vistas (portada, catálogo, filtrado, ficha y detalle de noticia a 1440, 768 y 390 px) en una copia MySQL de solo lectura. En todas hubo HTTP 200, no se observó desbordamiento horizontal del documento y no hubo imágenes rotas en la muestra visible. El gesto de arrastre con ratón no fue concluyente y el iframe de YouTube se vio blanco; la reproducción externa no se validó. Evidencias y límites en [AUDITORIA.md](AUDITORIA.md) y [tests/README.md](tests/README.md).
 
 ## Documentación y planificación
 

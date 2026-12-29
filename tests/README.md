@@ -251,3 +251,14 @@ El preparador usa imágenes distintas en sus 19 publicaciones ficticias. Para re
 ```
 
 La prueba confirma que las noticias reales aparecen primero, sus fotos cargan y los reproductores de YouTube responden. Las capturas muestran la portada, una ficha DEMO y el detalle de una noticia.
+
+<!-- >>> Fase 9: revisión responsive visible -->
+## Fase 9 — revisión responsive
+
+La revisión confirmada usó Chromium visible en [la copia temporal](http://localhost:46656/ov1/), conectada a `Noticias_pruebas_2d5207536612` con sesiones MySQL de solo lectura. Se inspeccionaron portada, catálogo, catálogo filtrado, ficha y detalle de noticia a 1440, 768 y 390 px (15 vistas). Todas respondieron HTTP 200; no se observó documento más ancho que el viewport ni imágenes rotas en la muestra visible.
+
+Para repetir la revisión, abre esa copia en Chromium visible y recorre las cinco vistas en esos tres anchos. En 390 px, comprueba el menú con segundo clic, clic exterior y Escape, el carril horizontal con gesto táctil y rueda, y la persistencia del filtro y parámetro al pulsar Siguiente. Esta verificación fue manual; no se documenta un comando de prueba automatizada específico para la fase 9.
+
+El menú cambió `aria-expanded` false→true al abrir, volvió a false al cerrar y Escape devolvió el foco al botón. El carril registró `scrollLeft` 0→61 con gesto táctil simulado y rueda; el arrastre con ratón no fue concluyente. Catálogo quedó completo y separado de Siguiente; Terror siguió seleccionado y Siguiente conservó `menubar=1`.
+
+No se enviaron formularios ni se escribieron bases. El 404 de `/favicon.ico` era de la raíz del servidor temporal. El iframe de YouTube apareció blanco y no se validó reproducción externa. Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`; el detalle está en [AUDITORIA.md](../AUDITORIA.md).

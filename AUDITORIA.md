@@ -654,3 +654,22 @@ Las 20 publicaciones ficticias conservan sus filas; sus imágenes quedaron disti
 `php tests/IntegrarDatosPruebas.php --actualizar-medios` pasó en una copia temporal antes de aplicar. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó 16 comprobaciones, incluidas las 50 asociaciones foto/vídeo, 20 imágenes ficticias distintas y el orden de portada. También pasaron las suites unitarias de catálogo, gestión de obras, críticas, publicaciones y medios.
 
 `tests/VerificarMediosIntegrados.py` pasó en Chromium visible: cargaron las fotos de portada, el póster de una ficha y las vistas previas de YouTube en la ficha y en el detalle de la noticia. No se inició la reproducción. Las capturas están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados/`. No se modificaron archivos de diseño ni rutas públicas.
+
+<!-- >>> Fase 9: diseño visual y revisión responsive -->
+## Fase 9 — diseño visual responsive
+
+La rama de trabajo es `fase-9-diseno-responsive`; el PR #1 permanece sin cambios. Se añadió la capa pública `estilo/saintcine-public.css`, se asignaron scopes de página en `index.php`, `catalogo.php`, `obra.php` y `mostrarnoticia.php`, y se incorporaron atributos y estado accesible al menú compartido en `app/vistas/cabecera.php`.
+
+### Verificación de código
+
+`php -l` pasó en los cinco PHP modificados: `index.php`, `catalogo.php`, `obra.php`, `mostrarnoticia.php` y `app/vistas/cabecera.php`. `git diff --check` también pasó.
+
+### Chromium visible y responsive
+
+La revisión se hizo en Chromium visible contra [la copia web temporal](http://localhost:46656/ov1/), conectada a `Noticias_pruebas_2d5207536612` con sesiones MySQL de solo lectura. Se revisaron 15 vistas: portada, catálogo, catálogo filtrado, ficha y detalle de noticia, cada una a 1440, 768 y 390 px. Todas respondieron HTTP 200; no se observó ningún documento más ancho que el viewport ni imágenes rotas en la muestra visible.
+
+El menú informó `aria-expanded=false` cerrado y `true` abierto. Segundo clic, clic fuera y Escape lo cerraron y restauraron `false`; Escape devolvió el foco al botón. A 390 px, el carril desplazable avanzó `scrollLeft` de 0 a 61 con gesto táctil simulado y rueda. El arrastre con ratón no fue concluyente. El catálogo quedó completo y separado del control Siguiente; el filtro Terror permaneció activo y Siguiente conservó `menubar=1`.
+
+No se enviaron formularios ni se escribieron bases; la copia solo tuvo transacciones de lectura. El único 404 identificado fue `/favicon.ico` en la raíz del servidor temporal, no un recurso de la aplicación. El iframe de YouTube apareció blanco en la captura y no se validó la reproducción externa.
+
+Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`. Esta revisión cubre los anchos y estados indicados; no certifica otros tamaños, arrastre de ratón ni reproducción de YouTube.

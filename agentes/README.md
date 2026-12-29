@@ -5,7 +5,7 @@ Esta carpeta describe la distribución de trabajo acordada para las fases del pr
 | Rol | Archivo | Modelo | Nivel |
 |---|---|---|---|
 | Coordinación principal | [coordinacion.md](coordinacion.md) | Modelo principal de la conversación | Medio |
-| Programación | [programacion.md](programacion.md) | `gpt-6.1-terra` | Ultra (muy alto) |
+| Programación | [programacion.md](programacion.md) | `gpt-6.1-terra` | Ultra |
 | Navegador y comprobación | [navegador.md](navegador.md) | `gpt-6.1-terra` | Medio |
 | Revisión y documentación | [revision-documentacion.md](revision-documentacion.md) | `gpt-6-luna` | Medio |
 
