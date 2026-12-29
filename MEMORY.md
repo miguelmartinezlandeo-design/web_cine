@@ -28,6 +28,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
 - El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
 - La fase 9 añade una capa visual pública responsive y estado accesible al menú compartido. La verificación observada y sus límites están registrados al final de este documento y en [AUDITORIA.md](AUDITORIA.md).
+- Dirección visual acordada para el siguiente ajuste: cabecera y pie oscuros con acento amarillo, marca tipográfica “SAINT CINE”, enlaces visibles en escritorio y páginas públicas claras. El pie lleva Inicio, Catálogo y Cuenta.
 
 ## Verificación acumulada
 
@@ -162,3 +163,9 @@ La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas
 - El menú cambió `aria-expanded` de false a true y cerró/restauró false con segundo clic, clic exterior y Escape. Escape devolvió el foco al botón. En 390 px, el carril desplazable avanzó `scrollLeft` de 0 a 61 con gesto táctil simulado y rueda; el arrastre con ratón no fue concluyente. El filtro Terror permaneció activo y Siguiente conservó `menubar=1`; Catálogo quedó completo y separado de Siguiente.
 - No se enviaron formularios ni se escribieron bases; la copia solo tuvo transacciones de lectura. El 404 de `/favicon.ico` correspondió a la raíz del servidor temporal, no a un recurso de la aplicación. El iframe de YouTube apareció blanco y no se validó reproducción externa.
 - Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`. Detalle en [AUDITORIA.md](AUDITORIA.md).
+
+## Ajuste visual de cabecera y pie
+
+- Se reemplazaron las imágenes anchas por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros.
+- La navegación compartida muestra Inicio, Catálogo, Cuenta y las categorías en escritorio; mantiene el panel desplegable móvil. El pie enlaza Inicio, Catálogo y Cuenta.
+- `php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron. Falta revisar el resultado en Chromium: el servidor temporal de la revisión anterior ya no responde.

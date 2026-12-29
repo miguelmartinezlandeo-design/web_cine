@@ -8,13 +8,11 @@
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=<?= filemtime(ROOT_PATH.'estilo/estilo1.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/botonvuelta.css?v=<?= filemtime(ROOT_PATH.'estilo/botonvuelta.css') ?>">
 
-                    <!-- >>> Botón accesible del menú móvil -->
-                    <button type="button" class="hamburger" id="hamburger" aria-label="Menú de navegación" aria-controls="menuMovil" aria-expanded="false">☰</button>
+                    <!-- >>> Marca y navegación compartidas de Saint Cine -->
+                    <button type="button" class="hamburger" id="hamburger" aria-label="Abrir menú de navegación" aria-controls="menuMovil" aria-expanded="false">☰</button>
 
-                    <!-- logo -->
                     <div class="logo-app">
-                    <img src="<?= BASE_URL ?>imagen/plantilla1.svg" class="logo-desktop">
-                    <span class="marca-movil">🎬 Cinéfilo</span>
+                    <a class="marca-saintcine" href="<?= BASE_URL ?>index.php" aria-label="Saint Cine, inicio">SAINT <span>CINE</span></a>
                     </div>
 
                     <!-- acciones derecha -->
@@ -49,17 +47,16 @@
 
                     <?php endif; ?>
 
-</header>
-
-                    <nav class="menu-movil" id="menuMovil">
+                    <nav class="menu-movil" id="menuMovil" aria-label="Navegación principal">
 
                     <a href="<?= BASE_URL ?>index.php">Inicio</a>
+                    <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
                     <a href="<?= BASE_URL ?>usuario/usuario.php">Cuenta</a>
                     <?php if(isset($query_menu)): ?>
                     <?php while ($cat = mysqli_fetch_assoc($query_menu)): ?>
 
-                    <a href="<?= BASE_URL ?>index.php?menubar=<?= $cat['Idcategoriap'] ?>">
-                    <?= htmlspecialchars($cat['nombre']) ?>
+                    <a href="<?= BASE_URL ?>index.php?menubar=<?= (int) $cat['Idcategoriap'] ?>">
+                    <?= htmlspecialchars($cat['nombre'], ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
                     <?php endwhile; ?>
@@ -76,6 +73,7 @@
                     <?php endif; ?>
 
                     </nav>
+</header>
 
 <script>
                             document.addEventListener("DOMContentLoaded", function(){

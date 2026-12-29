@@ -54,41 +54,128 @@ body.pagina-noticia > .wrapper > .wrapper {
     padding: 0;
 }
 body.saintcine-public .cabecera-app {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: clamp(18px, 3vw, 38px);
     width: 100%;
     max-width: none;
-    margin: 0;
-    padding: 16px 0 6px;
+    margin: 14px 0 0;
+    padding: 14px clamp(16px, 2.4vw, 30px);
+    border: 1px solid #34332f;
+    border-radius: 16px;
+    background: #171715;
+    color: #fff;
+    box-shadow: 0 12px 30px rgba(20, 19, 16, .15);
 }
 body.saintcine-public .logo-app {
-    width: 100%;
-    max-width: none;
+    order: 1;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 190px;
+    margin: 0;
 }
-body.saintcine-public .logo-app img.logo-desktop {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    object-fit: contain;
+body.saintcine-public .marca-saintcine,
+body.saintcine-public .pie-marca {
+    color: #fff;
+    font-size: 1.28rem;
+    font-weight: 900;
+    letter-spacing: .09em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+body.saintcine-public .marca-saintcine span,
+body.saintcine-public .pie-marca span {
+    color: var(--sc-yellow);
+}
+body.saintcine-public .hamburger {
+    display: none;
+}
+body.saintcine-public .acciones-app,
+body.saintcine-public .acciones-app-derecha {
+    order: 3;
+    position: static;
+    flex: 0 0 auto;
+    margin-left: 0;
+}
+body.saintcine-public .acciones-app-derecha {
+    margin-left: 0;
+}
+body.saintcine-public .menu-movil {
+    order: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+}
+body.saintcine-public .menu-movil > a {
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 8px;
+    color: #e8e7e2;
+    font-size: .92rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease;
+}
+body.saintcine-public .menu-movil > a:hover,
+body.saintcine-public .menu-movil > a:focus-visible {
+    background: #2b2a26;
+    color: var(--sc-yellow);
 }
 body.saintcine-public .btn-ver-sitio {
-    background: #1b1b19;
-    color: #fff;
+    background: var(--sc-yellow);
+    color: #171611;
     border-radius: 8px;
 }
 body.saintcine-public .pie {
-    margin: 56px 0 0;
-    padding: 0 0 32px;
-    text-align: center;
-}
-body.saintcine-public .pie a {
-    display: block;
-}
-body.saintcine-public .pie-img {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px 24px;
+    margin: 56px 0 20px;
+    padding: 24px clamp(18px, 3vw, 32px);
+    border: 1px solid #34332f;
     border-radius: 16px;
+    background: #171715;
+    color: #c8c7c1;
+}
+body.saintcine-public .pie-marca {
+    justify-self: start;
+    font-size: 1rem;
+}
+body.saintcine-public .pie-enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 18px;
+}
+body.saintcine-public .pie-enlaces a {
+    color: #e8e7e2;
+    font-size: .9rem;
+    text-decoration: none;
+}
+body.saintcine-public .pie-enlaces a:hover,
+body.saintcine-public .pie-enlaces a:focus-visible {
+    color: var(--sc-yellow);
+}
+body.saintcine-public .pie-creditos {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid #34332f;
+    color: #a9a8a2;
+    font-size: .82rem;
 }
 
 /* >>> Color de portada sin alterar su distribución */
@@ -363,12 +450,14 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
         display: flex;
         align-items: center;
         gap: 10px;
-        padding: 12px 0;
+        margin-top: 8px;
+        padding: 10px 12px;
     }
     body.saintcine-public .wrapper:has(.menu-movil.activo) .cabecera-app {
         z-index: 2020;
     }
     body.saintcine-public .hamburger {
+        order: 0;
         position: relative;
         z-index: 2020;
         display: flex;
@@ -378,7 +467,7 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
         height: 44px;
         border: 0;
         border-radius: 10px;
-        background: #1b1b19;
+        background: #2b2a26;
         color: #f5c518;
         font-size: 20px;
         cursor: pointer;
@@ -386,16 +475,16 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
     body.saintcine-public .logo-app {
         flex: 1 1 auto;
         min-width: 0;
+        max-width: none;
     }
-    body.saintcine-public .logo-app img.logo-desktop {
-        display: block !important;
-    }
-    body.saintcine-public .marca-movil {
-        display: none;
+    body.saintcine-public .marca-saintcine {
+        display: inline-block;
+        font-size: 1.08rem;
     }
     body.saintcine-public .acciones-app {
         position: static;
         flex: 0 0 auto;
+        margin-left: auto;
     }
     body.saintcine-public .menu-movil {
         position: fixed;
@@ -434,6 +523,15 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
     body.saintcine-public .menu-movil a:hover, body.saintcine-public .menu-movil a:focus-visible {
         background: #45443f;
         color: #fff;
+    }
+    body.saintcine-public .pie {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 36px;
+        padding: 20px;
+    }
+    body.saintcine-public .pie-enlaces {
+        justify-content: flex-start;
     }
     body.saintcine-public .respuestas {
         margin-left: 12px;

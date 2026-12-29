@@ -673,3 +673,10 @@ El menú informó `aria-expanded=false` cerrado y `true` abierto. Segundo clic, 
 No se enviaron formularios ni se escribieron bases; la copia solo tuvo transacciones de lectura. El único 404 identificado fue `/favicon.ico` en la raíz del servidor temporal, no un recurso de la aplicación. El iframe de YouTube apareció blanco en la captura y no se validó la reproducción externa.
 
 Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`. Esta revisión cubre los anchos y estados indicados; no certifica otros tamaños, arrastre de ratón ni reproducción de YouTube.
+
+<!-- >>> Ajuste posterior: cabecera y pie con identidad Saint Cine -->
+## Ajuste visual de cabecera y pie
+
+Se sustituyeron los banners gráficos por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros. La navegación compartida muestra Inicio, Catálogo, Cuenta y las categorías en escritorio; en móvil conserva el menú desplegable. El pie incluye Inicio, Catálogo y Cuenta.
+
+`php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron. No se pudo hacer una nueva revisión visual en Chromium porque el servidor temporal de la revisión anterior ya no responde.
