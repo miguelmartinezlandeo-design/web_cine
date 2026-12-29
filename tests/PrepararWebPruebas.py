@@ -28,6 +28,15 @@ def main():
     recursos.mkdir(parents=True, exist_ok=True)
     for nombre in ['poster-prueba.png', 'trailer-prueba.webm']:
         shutil.copyfile(pruebas.PROYECTO / 'tests' / 'recursos' / nombre, recursos / nombre)
+    # >>> Guardar rutas diferentes para las publicaciones ficticias.
+    extensiones_imagen = {'.jpg', '.jpeg', '.jfif', '.png', '.webp', '.gif', '.avif'}
+    rutas_imagenes = sorted(
+        ruta.relative_to(sitio).as_posix()
+        for ruta in (sitio / 'imagen').rglob('*')
+        if ruta.is_file() and ruta.suffix.lower() in extensiones_imagen
+    )
+    if len(rutas_imagenes) < 19:
+        raise RuntimeError('No hay suficientes imágenes distintas para preparar las muestras.')
     clave = secrets.token_urlsafe(15)
     pruebas.php(pruebas.CONEXION + '''
 $destino = $argv[2];
@@ -74,19 +83,20 @@ foreach (['servername'=>$servername,'username'=>$username,'password'=>$password,
 file_put_contents($argv[3].'/php/db_credentials.php', $config);
 chmod($argv[3].'/php/db_credentials.php', 0600);
 ''', str(sitio), clave)
-    # Usar una imagen local existente; los textos y usuarios son ficticios.
-    imagenes = sorted((sitio / 'imagen').rglob('*.jpg'))
-    if not imagenes:
-        imagenes = sorted((sitio / 'imagen').rglob('*.png'))
-    imagen = imagenes[0].relative_to(sitio).as_posix()
     pruebas.php(pruebas.CONEXION + '''
 $c->select_db($argv[2]);
+$rutasImagenes = json_decode($argv[3], true, flags: JSON_THROW_ON_ERROR);
+if (!is_array($rutasImagenes) || count($rutasImagenes) < 19) {
+    throw new RuntimeException('Faltan rutas distintas para las imágenes de muestra.');
+}
+$indiceImagen = 0;
 // >>> Medios locales de ejemplo, no asociados a obras reales.
 $c->query("UPDATE Obras SET poster='imagen/pruebas/poster-prueba.png', trailer='imagen/pruebas/trailer-prueba.webm' WHERE Idobra=1");
-// >>> Asociar una imagen de muestra a las publicaciones del catálogo.
+// >>> Dar una imagen distinta a cada noticia ficticia.
 $stmtFoto = $c->prepare('INSERT INTO FotosP (Idnoticia,Foton) VALUES (?,?)');
 foreach ([1, 2, 3, 4] as $id) {
-    $stmtFoto->bind_param('is', $id, $argv[3]);
+    $ruta = $rutasImagenes[$indiceImagen++];
+    $stmtFoto->bind_param('is', $id, $ruta);
     $stmtFoto->execute();
 }
 $tipos = ['noticia','evaluacion','retrospectiva'];
@@ -101,10 +111,15 @@ for ($i=1; $i<=15; $i++) {
     $stmt->execute();
     $id = $stmt->insert_id;
     $foto = $c->prepare('INSERT INTO FotosP (Idnoticia,Foton) VALUES (?,?)');
-    $foto->bind_param('is',$id,$argv[3]);
+    $ruta = $rutasImagenes[$indiceImagen++];
+    $foto->bind_param('is',$id,$ruta);
     $foto->execute();
 }
-''', imagen)
+$resultado = $c->query('SELECT COUNT(*) total, COUNT(DISTINCT Foton) rutas FROM FotosP')->fetch_assoc();
+if ((int)$resultado['total'] !== 19 || (int)$resultado['rutas'] !== 19) {
+    throw new RuntimeException('Las publicaciones ficticias no quedaron con imágenes distintas.');
+}
+''', json.dumps(rutas_imagenes))
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         puerto = sock.getsockname()[1]

@@ -230,3 +230,24 @@ php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612
 `--aplicar` guarda volcados privados del origen y del destino en `/tmp`, ensaya primero la copia y solo después integra en la base de pruebas indicada. La ejecución ya aplicada se detecta y termina sin repetir inserciones. El verificador consulta en solo lectura el catálogo, los filtros, las fichas, las noticias relacionadas y los comentarios.
 
 La copia web integrada está disponible en [Catálogo](http://localhost:46655/ov1/catalogo.php). Para ver una reseña con su comentario de muestra, abre [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=). El servidor de pruebas debe seguir activo en el equipo local.
+
+<!-- >>> Medios originales visibles en la copia integrada -->
+## Fotos y vídeos de la base integrada
+
+La migración de datos [004_enlazar_medios_integrados.sql](../database/migrations/004_enlazar_medios_integrados.sql) asocia cada ficha DEMO con la primera foto y el primer vídeo de YouTube de su noticia. Solo se aplica a `Noticias_pruebas_2d5207536612`; no es una migración para la base habitual.
+
+Para simular la actualización y luego aplicarla con respaldo:
+
+```bash
+php tests/IntegrarDatosPruebas.php --actualizar-medios
+php tests/IntegrarDatosPruebas.php --actualizar-medios --aplicar
+php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612
+```
+
+El preparador usa imágenes distintas en sus 19 publicaciones ficticias. Para recorrer en Chromium visible la portada, una ficha DEMO y el detalle editorial:
+
+```bash
+/home/miguel/.local/share/saintcine-playwright/bin/python tests/VerificarMediosIntegrados.py http://localhost:46655/ov1/ --salida /home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados
+```
+
+La prueba confirma que las noticias reales aparecen primero, sus fotos cargan y los reproductores de YouTube responden. Las capturas muestran la portada, una ficha DEMO y el detalle de una noticia.

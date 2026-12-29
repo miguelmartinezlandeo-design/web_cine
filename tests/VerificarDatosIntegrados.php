@@ -6,6 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../app/obras/cargar.php';
+require_once __DIR__ . '/../app/vistas/medios_obra.php';
 require __DIR__ . '/../php/db_credentials.php';
 
 use App\Obras\Aplicacion\ConsultarObra;
@@ -63,8 +64,40 @@ try {
     $ficha = $consultar->ejecutar($demo->id);
     comprobarIntegracion(count($ficha['publicaciones']) === 1, 'La ficha muestra su noticia relacionada.');
     comprobarIntegracion($ficha['publicaciones'][0]['tipo'] === 'evaluacion', 'La noticia relacionada está clasificada como evaluación.');
-    comprobarIntegracion($ficha['obra']->poster === 'imagen/pruebas/poster-prueba.png', 'La ficha usa el póster de prueba.');
-    comprobarIntegracion($ficha['obra']->trailer === 'imagen/pruebas/trailer-prueba.webm', 'La ficha usa el tráiler WebM de prueba.');
+    comprobarIntegracion(
+        str_starts_with($ficha['obra']->poster ?? '', 'imagen/'),
+        'La ficha usa la foto local de su noticia relacionada.'
+    );
+    $trailer = prepararTrailerObra($ficha['obra']->trailer);
+    comprobarIntegracion($trailer !== null && $trailer['tipo'] === 'youtube', 'La ficha usa el vídeo de YouTube original.');
+
+    $mediosCorrectos = $conexion->query(
+        "SELECT COUNT(*) cantidad FROM Obras o
+         JOIN NoticiasObras no ON no.Idobra=o.Idobra
+         JOIN (SELECT Idnoticia, MIN(IdFoto) IdFoto FROM FotosP GROUP BY Idnoticia) primera
+           ON primera.Idnoticia=no.Idnoticia
+         JOIN FotosP f ON f.IdFoto=primera.IdFoto
+         JOIN subnoticias s ON s.Idnoticia=no.Idnoticia
+         JOIN Subnoticiafoto sf ON sf.Idsubnoticias=s.Idsubnoticias
+         WHERE o.titulo LIKE 'DEMO %' AND o.poster=f.Foton
+           AND sf.nsfoto=(SELECT MIN(sf2.nsfoto) FROM subnoticias s2
+                          JOIN Subnoticiafoto sf2 ON sf2.Idsubnoticias=s2.Idsubnoticias
+                          WHERE s2.Idnoticia=no.Idnoticia AND sf2.foto REGEXP '^[A-Za-z0-9_-]{11}$')
+           AND o.trailer=sf.foto"
+    )->fetch_assoc();
+    comprobarIntegracion((int) $mediosCorrectos['cantidad'] === 50, 'Las 50 fichas DEMO coinciden con la foto y el vídeo de su noticia.');
+
+    $muestras = $conexion->query(
+        'SELECT COUNT(DISTINCT f.Foton) cantidad FROM Noticias n
+         JOIN FotosP f ON f.Idnoticia=n.Idnoticia WHERE n.Idnoticia BETWEEN 1152 AND 1171'
+    )->fetch_assoc();
+    comprobarIntegracion((int) $muestras['cantidad'] === 20, 'Las 20 publicaciones ficticias tienen fotos distintas.');
+    $fechas = $conexion->query(
+        'SELECT (MAX(CASE WHEN Idnoticia BETWEEN 1152 AND 1171 THEN Fecha END)
+                 < MIN(CASE WHEN Idnoticia BETWEEN 87 AND 136 THEN Fecha END)) AS correcto
+         FROM Noticias'
+    )->fetch_assoc();
+    comprobarIntegracion((int) $fechas['correcto'] === 1, 'Las noticias reales aparecen antes que las publicaciones ficticias.');
 
     $comentarios = $conexion->query(
         "SELECT COUNT(*) cantidad FROM comentarios_noticias

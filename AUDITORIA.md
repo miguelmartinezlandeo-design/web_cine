@@ -634,7 +634,7 @@ Se integró `Noticias` en `Noticias_pruebas_2d5207536612`. La base habitual se u
 
 El resultado conserva 50 noticias reales y las 20 noticias de prueba. Se copiaron los cuatro perfiles y sus valores del campo de credencial, con IDs reasignados para convivir con las tres cuentas ficticias. Las categorías históricas `UCM`, `Disney` y `HBO` se añadieron con IDs nuevos; las tres categorías principales se conservaron. Los IDs de noticias de prueba se movieron por encima de las referencias históricas para que los votos huérfanos no quedaran unidos a artículos ficticios.
 
-Se añadieron 50 fichas de película DEMO y sus relaciones `NoticiasObras`, una por cada reseña real. Las 50 noticias reales quedaron como `evaluacion`. Cada una tiene un comentario aprobado con una sola separación de línea, es decir, dos líneas. Los campos actuales no vacíos de las noticias se conservaron. Las fichas DEMO usan los medios locales de muestra; las obras de prueba anteriores conservan sus datos y solo completan campos opcionales vacíos que aplican.
+Se añadieron 50 fichas de película DEMO y sus relaciones `NoticiasObras`, una por cada reseña real. Las 50 noticias reales quedaron como `evaluacion`. Cada una tiene un comentario aprobado con una sola separación de línea, es decir, dos líneas. Los campos actuales no vacíos de las noticias se conservaron. En la primera integración, las fichas DEMO usaron medios locales de muestra; la corrección registrada a continuación las enlazó con los medios originales de cada reseña.
 
 ### Verificación
 
@@ -642,4 +642,15 @@ La copia integrada tiene 70 noticias, 7 usuarios, 6 categorías de publicación,
 
 `php tests/IntegrarDatosPruebas.php --aplicar` terminó con ensayo temporal y comprobaciones de conteos y relaciones. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó los filtros de película/serie, los tres filtros de género, la ficha enlazada y los 50 comentarios. También pasaron `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `CrearPublicacionTest.php` y `MediosSubnoticiaTest.php`. Una consulta HTTP al detalle real respondió 200 y mostró el comentario DEMO.
 
-La copia web está en [Catálogo de pruebas](http://localhost:46655/ov1/catalogo.php) y una reseña con comentario en [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=). Esta integración se comprobó por HTTP y desde el repositorio MySQL; no se hizo un nuevo recorrido visual en Chromium. La base `Noticias` original conserva su esquema y sus filas.
+La copia web está en [Catálogo de pruebas](http://localhost:46655/ov1/catalogo.php) y una reseña con comentario en [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=). La primera integración se comprobó por HTTP y desde el repositorio MySQL; no se hizo entonces un nuevo recorrido visual en Chromium. La base `Noticias` original conserva su esquema y sus filas.
+
+<!-- >>> Corrección de medios y orden de la portada integrada -->
+## Fotos y vídeos originales en las fichas DEMO
+
+Se aplicó la migración de datos `004_enlazar_medios_integrados.sql` solo en `Noticias_pruebas_2d5207536612`. Cada una de las 50 fichas DEMO usa la foto de su noticia relacionada y el primer identificador de YouTube de sus subnoticias. La base habitual `Noticias` se mantuvo como origen de lectura. El respaldo previo a esta corrección está en `/tmp/ov1-integracion-20261229-151746-6f818f/`.
+
+Las 20 publicaciones ficticias conservan sus filas; sus imágenes quedaron distintas y sus fechas se situaron antes de las reseñas reales. La portada mantiene el orden normal por fecha y muestra primero las 50 noticias integradas. El preparador futuro también asigna imágenes diferentes a sus 19 publicaciones ficticias.
+
+`php tests/IntegrarDatosPruebas.php --actualizar-medios` pasó en una copia temporal antes de aplicar. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó 16 comprobaciones, incluidas las 50 asociaciones foto/vídeo, 20 imágenes ficticias distintas y el orden de portada. También pasaron las suites unitarias de catálogo, gestión de obras, críticas, publicaciones y medios.
+
+`tests/VerificarMediosIntegrados.py` pasó en Chromium visible: cargaron las fotos de portada, el póster de una ficha y las vistas previas de YouTube en la ficha y en el detalle de la noticia. No se inició la reproducción. Las capturas están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados/`. No se modificaron archivos de diseño ni rutas públicas.

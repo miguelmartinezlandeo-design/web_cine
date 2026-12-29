@@ -290,6 +290,129 @@ function remapearNoticiasMuestra(mysqli $conexion, string $base, int $primerId):
     return $mapa;
 }
 
+// >>> Obtener la foto y el primer vídeo de YouTube de una noticia real
+function mediosOriginalesNoticia(mysqli $conexion, string $base, int $idNoticia): array
+{
+    $consultaFoto = $conexion->prepare(
+        'SELECT Foton FROM ' . tabla($base, 'FotosP') . ' WHERE Idnoticia=? ORDER BY IdFoto LIMIT 1'
+    );
+    $consultaFoto->bind_param('i', $idNoticia);
+    $consultaFoto->execute();
+    $foto = $consultaFoto->get_result()->fetch_assoc()['Foton'] ?? null;
+
+    $consultaVideo = $conexion->prepare(
+        'SELECT sf.foto FROM ' . tabla($base, 'subnoticias') . ' s
+         JOIN ' . tabla($base, 'Subnoticiafoto') . ' sf ON sf.Idsubnoticias=s.Idsubnoticias
+         WHERE s.Idnoticia=? AND sf.foto REGEXP \'^[A-Za-z0-9_-]{11}$\'
+         ORDER BY sf.nsfoto LIMIT 1'
+    );
+    $consultaVideo->bind_param('i', $idNoticia);
+    $consultaVideo->execute();
+    $video = $consultaVideo->get_result()->fetch_assoc()['foto'] ?? null;
+
+    return ['poster' => $foto, 'trailer' => $video];
+}
+
+// >>> Dar variedad a las muestras y ponerlas detrás de las noticias antiguas
+function prepararNoticiasMuestra(mysqli $conexion, string $origen, string $destino, array $mapa): void
+{
+    if (!$mapa) {
+        return;
+    }
+
+    $consulta = $conexion->query(
+        'SELECT Foton FROM ' . tabla($origen, 'FotosP') .
+        " WHERE Foton IS NOT NULL AND Foton<>'' GROUP BY Foton ORDER BY MIN(IdFoto)"
+    );
+    $fotos = array_column($consulta->fetch_all(MYSQLI_ASSOC), 'Foton');
+    $idsMuestra = array_values($mapa);
+    if (count($fotos) < count($idsMuestra)) {
+        throw new RuntimeException('Faltan fotos distintas para las publicaciones de muestra.');
+    }
+
+    $actualizarFoto = $conexion->prepare(
+        'UPDATE ' . tabla($destino, 'FotosP') . ' SET Foton=? WHERE Idnoticia=?'
+    );
+    foreach ($idsMuestra as $indice => $idNoticia) {
+        $ruta = $fotos[$indice];
+        $actualizarFoto->bind_param('si', $ruta, $idNoticia);
+        $actualizarFoto->execute();
+    }
+
+    $resultadoFecha = $conexion->query(
+        'SELECT MIN(Fecha) AS fecha FROM ' . tabla($origen, 'Noticias')
+    )->fetch_assoc();
+    if (empty($resultadoFecha['fecha'])) {
+        throw new RuntimeException('No se pudo encontrar la fecha de las noticias reales.');
+    }
+    $fechaMuestra = (new DateTimeImmutable($resultadoFecha['fecha']))->modify('-1 second')->format('Y-m-d H:i:s');
+    $actualizarFecha = $conexion->prepare(
+        'UPDATE ' . tabla($destino, 'Noticias') . ' SET Fecha=? WHERE Idnoticia=?'
+    );
+    foreach ($idsMuestra as $idNoticia) {
+        $actualizarFecha->bind_param('si', $fechaMuestra, $idNoticia);
+        $actualizarFecha->execute();
+    }
+}
+
+// >>> Aplicar la migración de medios solo sobre una copia de pruebas
+function ejecutarMigracionMedios(mysqli $conexion, string $base): void
+{
+    $archivo = dirname(__DIR__) . '/database/migrations/004_enlazar_medios_integrados.sql';
+    $sql = file_get_contents($archivo);
+    if ($sql === false) {
+        throw new RuntimeException('No se pudo leer la migración de medios.');
+    }
+    $conexion->select_db($base);
+    $conexion->multi_query($sql);
+    do {
+        $resultado = $conexion->store_result();
+        if ($resultado instanceof mysqli_result) {
+            $resultado->free();
+        }
+    } while ($conexion->more_results() && $conexion->next_result());
+}
+
+function verificarMediosIntegrados(mysqli $conexion, string $base): void
+{
+    $totalDemo = (int) $conexion->query(
+        'SELECT COUNT(*) cantidad FROM ' . tabla($base, 'Obras') . " WHERE titulo LIKE 'DEMO %'"
+    )->fetch_assoc()['cantidad'];
+    $fotosCorrectas = (int) $conexion->query(
+        'SELECT COUNT(*) cantidad FROM ' . tabla($base, 'Obras') . ' o
+         JOIN ' . tabla($base, 'NoticiasObras') . ' no ON no.Idobra=o.Idobra
+         JOIN (SELECT Idnoticia, MIN(IdFoto) AS IdFoto FROM ' . tabla($base, 'FotosP') . ' GROUP BY Idnoticia) primera
+           ON primera.Idnoticia=no.Idnoticia
+         JOIN ' . tabla($base, 'FotosP') . ' f ON f.IdFoto=primera.IdFoto
+         WHERE o.titulo LIKE \'DEMO %\' AND o.poster=f.Foton'
+    )->fetch_assoc()['cantidad'];
+    $videosCorrectos = (int) $conexion->query(
+        'SELECT COUNT(*) cantidad FROM ' . tabla($base, 'Obras') . ' o
+         JOIN ' . tabla($base, 'NoticiasObras') . ' no ON no.Idobra=o.Idobra
+         JOIN ' . tabla($base, 'subnoticias') . ' s ON s.Idnoticia=no.Idnoticia
+         JOIN ' . tabla($base, 'Subnoticiafoto') . ' sf ON sf.Idsubnoticias=s.Idsubnoticias
+         WHERE o.titulo LIKE \'DEMO %\' AND sf.foto REGEXP \'^[A-Za-z0-9_-]{11}$\'
+           AND sf.nsfoto=(SELECT MIN(sf2.nsfoto) FROM ' . tabla($base, 'subnoticias') . ' s2
+                          JOIN ' . tabla($base, 'Subnoticiafoto') . ' sf2 ON sf2.Idsubnoticias=s2.Idsubnoticias
+                          WHERE s2.Idnoticia=no.Idnoticia AND sf2.foto REGEXP \'^[A-Za-z0-9_-]{11}$\')
+           AND o.trailer=sf.foto'
+    )->fetch_assoc()['cantidad'];
+    $fotosMuestra = (int) $conexion->query(
+        'SELECT COUNT(DISTINCT f.Foton) cantidad FROM ' . tabla($base, 'Noticias') . ' n
+         JOIN ' . tabla($base, 'FotosP') . ' f ON f.Idnoticia=n.Idnoticia WHERE n.Idnoticia BETWEEN 1152 AND 1171'
+    )->fetch_assoc()['cantidad'];
+    $fechasCorrectas = (int) $conexion->query(
+        'SELECT (MAX(CASE WHEN Idnoticia BETWEEN 1152 AND 1171 THEN Fecha END)
+                 < MIN(CASE WHEN Idnoticia BETWEEN 87 AND 136 THEN Fecha END)) AS correcto
+         FROM ' . tabla($base, 'Noticias')
+    )->fetch_assoc()['correcto'];
+
+    if ($totalDemo !== 50 || $fotosCorrectas !== 50 || $videosCorrectos !== 50
+        || $fotosMuestra !== 20 || $fechasCorrectas !== 1) {
+        throw new RuntimeException('La migración no dejó las fotos, vídeos y orden de portada esperados.');
+    }
+}
+
 // >>> Insertar datos antiguos manteniendo el mapa de sus relaciones
 function integrarDatos(mysqli $conexion, string $origen, string $destino): array
 {
@@ -314,6 +437,7 @@ function integrarDatos(mysqli $conexion, string $origen, string $destino): array
     $conexion->begin_transaction();
     try {
         $mapaNoticiasMuestra = remapearNoticiasMuestra($conexion, $destino, $primerIdNoticiaMuestra);
+        prepararNoticiasMuestra($conexion, $origen, $destino, $mapaNoticiasMuestra);
 
         $mapaUsuarios = [];
         $siguienteUsuario = maximo($conexion, $destino, 'Usuarios', 'Idusuario') + 1;
@@ -411,6 +535,7 @@ function integrarDatos(mysqli $conexion, string $origen, string $destino): array
             $tituloNoticia = (string) $noticia['Titulo'];
             $tituloDemo = 'DEMO · ' . cortarTexto($tituloNoticia, 185);
             $sinopsisDemo = 'Ficha DEMO para probar el catálogo y su relación con la reseña: ' . $tituloNoticia;
+            $medios = mediosOriginalesNoticia($conexion, $origen, $idNoticia);
             $obra = [
                 'titulo' => $tituloDemo,
                 'tipo' => 'pelicula',
@@ -419,8 +544,8 @@ function integrarDatos(mysqli $conexion, string $origen, string $destino): array
                 'director' => 'Dirección ficticia DEMO',
                 'duracion' => 90 + ($indice % 40),
                 'temporadas' => null,
-                'poster' => $poster,
-                'trailer' => $trailer,
+                'poster' => $medios['poster'] ?: $poster,
+                'trailer' => $medios['trailer'] ?: $trailer,
             ];
             insertarFila($conexion, $destino, 'Obras', $obra);
             $idObra = (int) $conexion->insert_id;
@@ -610,6 +735,52 @@ $noticiasCompartidas = (int) $conexion->query(
     'SELECT COUNT(*) cantidad FROM ' . tabla(BASE_ORIGEN, 'Noticias') . ' a JOIN ' .
     tabla(BASE_DESTINO, 'Noticias') . ' b ON b.Idnoticia=a.Idnoticia'
 )->fetch_assoc()['cantidad'];
+
+// >>> Corregir los medios de una integración ya existente, primero en ensayo
+if (in_array('--actualizar-medios', $argv, true)) {
+    if ($noticiasCompartidas !== 50 || !integracionCompleta($conexion, BASE_ORIGEN, BASE_DESTINO)) {
+        throw new RuntimeException('La base aislada no contiene la integración completa esperada.');
+    }
+
+    $huellaOriginal = huellaBase($conexion, BASE_ORIGEN);
+    $baseEnsayoMedios = 'Noticias_pruebas_medios_' . bin2hex(random_bytes(3));
+    try {
+        clonarBase($conexion, BASE_DESTINO, $baseEnsayoMedios);
+        ejecutarMigracionMedios($conexion, $baseEnsayoMedios);
+        verificarMediosIntegrados($conexion, $baseEnsayoMedios);
+        $conexion->query('DROP DATABASE ' . identificador($baseEnsayoMedios));
+
+        if (!in_array('--aplicar', $argv, true)) {
+            echo "SIMULACIÓN DE MEDIOS OK\n";
+            echo "Las 50 fichas DEMO usarán la foto y el vídeo de sus noticias.\n";
+            echo "Las 20 publicaciones ficticias tendrán fotos distintas y quedarán después.\n";
+            echo "No se escribió en ninguna base. Para aplicar: php tests/IntegrarDatosPruebas.php --actualizar-medios --aplicar\n";
+            exit(0);
+        }
+
+        $carpetaRespaldo = iniciarRespaldo($servername, $username, $password);
+        $conexion->begin_transaction();
+        try {
+            ejecutarMigracionMedios($conexion, BASE_DESTINO);
+            verificarMediosIntegrados($conexion, BASE_DESTINO);
+            $conexion->commit();
+        } catch (Throwable $error) {
+            $conexion->rollback();
+            throw $error;
+        }
+        if (huellaBase($conexion, BASE_ORIGEN) !== $huellaOriginal) {
+            throw new RuntimeException('La base habitual cambió durante la migración de medios.');
+        }
+        echo "Medios integrados y verificados.\n";
+        echo 'Respaldo privado: ' . $carpetaRespaldo . "\n";
+        echo "Base actualizada: " . BASE_DESTINO . "\n";
+        exit(0);
+    } catch (Throwable $error) {
+        $conexion->query('DROP DATABASE IF EXISTS ' . identificador($baseEnsayoMedios));
+        throw $error;
+    }
+}
+
 if ($noticiasCompartidas > 0) {
     if (integracionCompleta($conexion, BASE_ORIGEN, BASE_DESTINO)) {
         echo "La integración ya está aplicada; no se escribió en ninguna base.\n";
