@@ -136,3 +136,14 @@ La base habitual sigue sin cambios y requiere respaldo verificado, conciliación
 El paso 8 queda funcionalmente verificado con la limitación explícita de que MP4/OGG/OGV no se repitieron en el recorrido 8.6. Después continuar con el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.
+
+## Integración de la base antigua en la copia de pruebas — 2026-12-29
+
+- Se integró la base habitual `Noticias` en `Noticias_pruebas_2d5207536612`, manteniendo el origen sin cambios. Se conservaron los perfiles y el valor del campo de credencial originales; sus IDs se reasignaron para convivir con las cuentas ficticias. Las categorías de subpublicación y los IDs de visualización también se mapearon para no mezclar los nombres distintos.
+- La base resultante tiene 70 noticias (50 reales y 20 de muestra), 7 usuarios (4 reales y 3 ficticios), 58 obras (8 ficticias y 50 fichas DEMO), 58 relaciones noticia-obra, 96 comentarios y 8 críticas. Cada noticia real está clasificada como evaluación, tiene una obra DEMO relacionada y un comentario aprobado de exactamente dos líneas.
+- Se mantuvieron los 44 comentarios antiguos sin noticia y 12 votos antiguos sin noticia, sin asociarlos con artículos de muestra. Las 50 fichas DEMO tienen metadatos de prueba y usan el póster PNG y el vídeo WebM de `tests/recursos/`.
+- Ejecución: `php tests/IntegrarDatosPruebas.php --aplicar`. La simulación, copia temporal y verificación pasaron. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó los filtros, géneros, ficha y comentarios. También pasaron las pruebas aisladas de catálogo, gestión de obras, críticas, publicaciones y medios.
+- Los volcados privados de origen y destino quedaron en `/tmp/ov1-integracion-20261229-144106-fa433e/`, fuera de Git. La base habitual no se migró. Su esquema obsoleto y las migraciones 001/002/003 continúan pendientes; no aplicar esos cambios allí todavía.
+- La web de prueba sigue respondiendo en [Catálogo](http://localhost:46655/ov1/catalogo.php). La reseña con comentario DEMO está en [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=); la consulta HTTP respondió 200 y encontró el comentario.
+
+El trabajo inmediato queda listo para continuar el **paso 9: diseño visual**. Para abrir una web de pruebas hay que usar la copia de código asociada a la base integrada, no `PrepararWebPruebas.py`, que crea otra base ficticia e independiente.

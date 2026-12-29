@@ -626,3 +626,20 @@ En Chromium visible se revisaron catálogo, ficha y moderación, accesos, edici�
 **Límite multimedia:** MP4, OGG y OGV no se repitieron en 8.6 porque ya no estaban los clips sintéticos temporales. La evidencia de 8.3 confirma MP4 H.264 reproducible y OGG/OGV Theora no reproducibles en este Chromium, con descarga alternativa funcional. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso86-catalogo/`, `paso86-accesos-final/`, `paso86-mantenimiento/` y `paso86-interacciones/`.
 
 La fase 8 queda funcionalmente verificada con ese límite registrado. La base habitual sigue sin cambios; migraciones 001/002/003, conciliación de permisos y revisión manual de 44 comentarios y 12 votos huérfanos siguen pendientes antes de desplegar.
+
+<!-- >>> Integración de datos reales en la copia de pruebas -->
+## Integración de la base antigua en la base aislada
+
+Se integró `Noticias` en `Noticias_pruebas_2d5207536612`. La base habitual se usó solo como origen de lectura. Antes de aplicar, se guardaron volcados privados del origen y destino en `/tmp/ov1-integracion-20261229-144106-fa433e/`; el directorio tiene permisos 0700 y los SQL 0600. Se ensayó la combinación en una copia temporal antes de aplicarla al destino. No se probó restaurar los volcados.
+
+El resultado conserva 50 noticias reales y las 20 noticias de prueba. Se copiaron los cuatro perfiles y sus valores del campo de credencial, con IDs reasignados para convivir con las tres cuentas ficticias. Las categorías históricas `UCM`, `Disney` y `HBO` se añadieron con IDs nuevos; las tres categorías principales se conservaron. Los IDs de noticias de prueba se movieron por encima de las referencias históricas para que los votos huérfanos no quedaran unidos a artículos ficticios.
+
+Se añadieron 50 fichas de película DEMO y sus relaciones `NoticiasObras`, una por cada reseña real. Las 50 noticias reales quedaron como `evaluacion`. Cada una tiene un comentario aprobado con una sola separación de línea, es decir, dos líneas. Los campos actuales no vacíos de las noticias se conservaron. Las fichas DEMO usan los medios locales de muestra; las obras de prueba anteriores conservan sus datos y solo completan campos opcionales vacíos que aplican.
+
+### Verificación
+
+La copia integrada tiene 70 noticias, 7 usuarios, 6 categorías de publicación, 14 visualizaciones, 58 obras, 61 relaciones de género, 58 vínculos noticia-obra, 8 críticas, 96 comentarios, 19 votos, 84 visitas y 20 reacciones. Se conservaron los 44 comentarios históricos sin noticia y 12 votos sin noticia sin asociarlos a registros de prueba.
+
+`php tests/IntegrarDatosPruebas.php --aplicar` terminó con ensayo temporal y comprobaciones de conteos y relaciones. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó los filtros de película/serie, los tres filtros de género, la ficha enlazada y los 50 comentarios. También pasaron `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `CrearPublicacionTest.php` y `MediosSubnoticiaTest.php`. Una consulta HTTP al detalle real respondió 200 y mostró el comentario DEMO.
+
+La copia web está en [Catálogo de pruebas](http://localhost:46655/ov1/catalogo.php) y una reseña con comentario en [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=). Esta integración se comprobó por HTTP y desde el repositorio MySQL; no se hizo un nuevo recorrido visual en Chromium. La base `Noticias` original conserva su esquema y sus filas.

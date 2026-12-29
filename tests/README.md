@@ -9,7 +9,7 @@ La instancia actual está disponible en [Portada de pruebas](http://localhost:54
 4. Repite desde [Alta alternativa](http://localhost:54005/ov1/app/paginas/grabar.php?categoria=1).
 5. Vuelve a la portada y comprueba que las noticias nuevas tengan imagen y detalle. Revisa también filtros, paginación y cierre de sesión.
 
-Solo se utiliza la base ficticia `Noticias_pruebas_68193bd4553c`. Esta copia contiene las mismas páginas del proyecto y no tiene un diseño nuevo. La validación automática por HTTP no sustituye revisar su aspecto y sus interacciones en el navegador.
+Esta parte describe la copia ficticia `Noticias_pruebas_68193bd4553c` del paso 2. La base integrada `Noticias_pruebas_2d5207536612` se documenta al final de este archivo; contiene una copia de noticias reales y datos de muestra para el portal.
 
 ## Mantener o volver a preparar el entorno
 
@@ -28,7 +28,7 @@ cd /var/www/html/ov1
 python3 tests/PrepararWebPruebas.py
 ```
 
-Requiere PHP con mysqli, Python 3 y acceso MySQL con permiso de creación de bases. El script imprime la nueva URL y las credenciales ficticias. Cada ejecución crea otra base y carpeta; no borra las anteriores. Las carpetas de `/tmp` pueden desaparecer al reiniciar el equipo. Las cuentas y contraseñas originales no se copian a las tablas de prueba.
+Requiere PHP con mysqli, Python 3 y acceso MySQL con permiso de creación de bases. El script imprime la nueva URL y las credenciales ficticias. Cada ejecución crea otra base y carpeta; no borra las anteriores. Las carpetas de `/tmp` pueden desaparecer al reiniciar el equipo. Este preparador no copia perfiles originales. La integración específica de la base `Noticias_pruebas_2d5207536612` sí conserva los perfiles y el campo de credencial originales, tal como se autorizó; no publiques esa base ni la conectes a producción.
 
 <!-- >>> Recorrido completado en navegador visible -->
 ## Resultado de la revisión básica
@@ -213,3 +213,20 @@ Playwright está instalado en un entorno persistente. Ejecuta las pruebas que us
 La base habitual no se modificó. La consulta de solo lectura registró 44 comentarios sin noticia, 12 votos sin noticia, 0 reacciones sin comentario y 0 grupos de alias duplicados. Antes de desplegar, crear y verificar un respaldo, revisar y conciliar manualmente los huérfanos y permisos; no borrarlos automáticamente. Las migraciones 001, 002 y 003 siguen pendientes allí. Consulta [AUDITORIA.md](../AUDITORIA.md) para el detalle.
 
 También pasaron las regresiones: `tests/VerificarInteracciones.py` 38/38 sobre la copia separada `Noticias_pruebas_4bf733fb1a66`, y `tests/ProbarAltas.py` adaptada con seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`. La huella de las seis tablas originales quedó intacta en esta última prueba.
+
+<!-- >>> Integración de la base antigua en la copia de pruebas -->
+## Base integrada con datos reales y muestras
+
+La base aislada `Noticias_pruebas_2d5207536612` conserva las 50 noticias antiguas, las 20 noticias de muestra y las 8 obras ficticias existentes. Se añadieron 50 fichas de catálogo DEMO enlazadas, un comentario aprobado de dos líneas por noticia real y valores DEMO para metadatos vacíos que correspondían. Los perfiles y valores de credencial originales se copiaron a esta base; la base habitual `Noticias` no se escribió.
+
+La simulación no escribe. Para repetir la integración hace falta restaurar primero el estado inicial de la base destino desde un respaldo privado y luego ejecutar:
+
+```bash
+php tests/IntegrarDatosPruebas.php
+php tests/IntegrarDatosPruebas.php --aplicar
+php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612
+```
+
+`--aplicar` guarda volcados privados del origen y del destino en `/tmp`, ensaya primero la copia y solo después integra en la base de pruebas indicada. La ejecución ya aplicada se detecta y termina sin repetir inserciones. El verificador consulta en solo lectura el catálogo, los filtros, las fichas, las noticias relacionadas y los comentarios.
+
+La copia web integrada está disponible en [Catálogo](http://localhost:46655/ov1/catalogo.php). Para ver una reseña con su comentario de muestra, abre [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=). El servidor de pruebas debe seguir activo en el equipo local.
