@@ -124,6 +124,8 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 
 La próxima sesión debe empezar con el recorrido integrado en Chromium visible, en una copia recién preparada con las migraciones 001/002/003 y datos ficticios. El propósito es comprobar los flujos juntos y dejar una copia utilizable para que el usuario pueda recorrer el portal.
 
+Playwright para Python ya está instalado en el entorno persistente `/home/miguel/.local/share/saintcine-playwright`; ejecutar las pruebas de navegador con `/home/miguel/.local/share/saintcine-playwright/bin/python`. Chromium se conecta mediante CDP al ejecutable disponible en `/snap/bin/chromium`. El Python del sistema no incluye Playwright porque Ubuntu marca ese entorno como administrado externamente.
+
 - Revisar portada, filtros, paginación, catálogo por película/serie/género, fichas, tráileres y noticias relacionadas.
 - Comprobar login, permisos, registro y logout POST con CSRF; alta/edición de noticias y subnoticias, orden público y administrativo, borrados y limpieza de relaciones/medios.
 - Recorrer imagen, WebM y MP4; comprobar YouTube sin atribuir reproducción externa no observada; en OGG/OGV comprobar aviso y enlace de descarga si Chromium no admite Theora.
