@@ -71,6 +71,8 @@ Las pruebas de cuentas y permisos se pueden repetir con `tests/VerificarAccesos.
 
 La fase 8.4 se comprobó con 38 verificaciones HTTP y MySQL en cuatro workers usando `tests/VerificarInteracciones.py`; esta fase no abrió un navegador visible. El recorrido conjunto del portal en navegador queda para la fase 8.6. Consulta la [guía de pruebas](tests/README.md) para repetir las comprobaciones.
 
+La fase 8.6 completó el recorrido funcional conjunto en Chromium visible y las regresiones HTTP/MySQL en bases aisladas. Los resultados y el límite de reproducción OGG/OGV se documentan en [AUDITORIA.md](AUDITORIA.md). Para Playwright de Python, usa `/home/miguel/.local/share/saintcine-playwright/bin/python`.
+
 La fase 8.5 se comprobó con 30 verificaciones HTTP/MySQL, incluidos registro simultáneo y logout con CSRF. Para repetirla en una copia aislada, ejecuta `python3 tests/PrepararWebPruebas.py` y después `python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json`. La migración 003 de alias únicos se aplica solo a la copia. La base habitual tiene migraciones pendientes y filas huérfanas en comentarios/votos que requieren revisión manual y respaldo antes de cualquier cambio.
 
 Las regresiones `VerificarInteracciones.py` (38/38) y `ProbarAltas.py` adaptada (seis altas, permisos y rollback) también pasaron en copias separadas; las seis tablas originales conservaron su huella en la prueba de altas.

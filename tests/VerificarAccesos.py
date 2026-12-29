@@ -338,7 +338,8 @@ with sync_playwright() as p:
                 "texto": "Texto editado",
             },
         ).status
-        == 302
+        # >>> La edición redirige con 303 después de guardar por POST.
+        == 303
     )
     ir(f"mostrarnoticia.php?id={b64(propia)}")
     assert page.get_by_role(

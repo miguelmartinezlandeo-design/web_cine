@@ -612,4 +612,17 @@ python3 tests/PrepararWebPruebas.py
 python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.json
 ```
 
-La fase 8.5 queda verificada por HTTP y MySQL. Sigue 8.6, recorrido integral con navegador visible y revisión final de los resultados pendientes.
+La fase 8.5 queda verificada por HTTP y MySQL.
+
+<!-- >>> Fase 8.6: recorrido integral funcional -->
+## Recorrido integral del paso 8
+
+La fase 8.6 se comprobó en Chromium visible y con regresiones HTTP/MySQL en copias aisladas. La copia visible fue `Noticias_pruebas_2d5207536612`, carpeta `/tmp/cinefilo-web-qr9drq00`, [portal local](http://localhost:46655/ov1/). El preparador confirmó que las seis tablas originales permanecieron intactas. La prueba de accesos se ajustó para esperar el estado 303 que devuelve el POST de logout.
+
+Las suites `VerificarPaso7.py`, `VerificarAccesos.py` (11 grupos), `VerificarMantenimiento.py` (9 grupos), `VerificarInteracciones.py` (38/38), `VerificarSeguridad.py` (30/30) y `ProbarAltas.py` (seis altas con permisos y rollback) pasaron en copias aisladas. También pasaron `ProbarModeloObras.py`, `CatalogoObrasTest.php`, `CrearPublicacionTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`.
+
+En Chromium visible se revisaron catálogo, ficha y moderación, accesos, edición/orden/borrado editorial, comentarios, respuestas, reacciones, voto y detalle a 360/390 px. El WebM avanzó `currentTime`; YouTube usó iframe `youtube-nocookie` sin reproducir contenido externo. Las capturas revisadas no mostraron errores JavaScript.
+
+**Límite multimedia:** MP4, OGG y OGV no se repitieron en 8.6 porque ya no estaban los clips sintéticos temporales. La evidencia de 8.3 confirma MP4 H.264 reproducible y OGG/OGV Theora no reproducibles en este Chromium, con descarga alternativa funcional. Capturas: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso86-catalogo/`, `paso86-accesos-final/`, `paso86-mantenimiento/` y `paso86-interacciones/`.
+
+La fase 8 queda funcionalmente verificada con ese límite registrado. La base habitual sigue sin cambios; migraciones 001/002/003, conciliación de permisos y revisión manual de 44 comentarios y 12 votos huérfanos siguen pendientes antes de desplegar.

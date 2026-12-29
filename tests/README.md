@@ -203,6 +203,13 @@ python3 tests/VerificarSeguridad.py /tmp/cinefilo-web-<identificador>/acceso.jso
 
 La prueba pasó 30 comprobaciones con cuatro procesos, incluida concurrencia de registro con un alias único, intentos XSS/IDs, rollback, altas por ambas rutas, validación de archivos y logout POST/CSRF. La migración `003_unique_usuario_alias.sql` se aplica por el preparador solo en la base aislada. Última copia: `Noticias_pruebas_7f417b9d013a`, `/tmp/cinefilo-web-gvt8r_6_`, [portal local](http://localhost:58903/ov1/).
 
+<!-- >>> Cierre del paso 8 en fase 8.6 -->
+## Fase 8.6 — recorrido conjunto
+
+La verificación integrada en Chromium visible y las suites de regresión se registran en [AUDITORIA.md](../AUDITORIA.md). Se usaron copias aisladas por suite; la base habitual no se modificó. Las evidencias visuales están bajo `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso86-*`.
+
+Playwright está instalado en un entorno persistente. Ejecuta las pruebas que usan Chromium con `/home/miguel/.local/share/saintcine-playwright/bin/python`; se conectan por CDP al Chromium disponible. MP4/OGG/OGV no se repitieron durante 8.6 porque faltaban los clips temporales. La comprobación anterior de 8.3 y su alternativa OGG/OGV están descritas en la auditoría.
+
 La base habitual no se modificó. La consulta de solo lectura registró 44 comentarios sin noticia, 12 votos sin noticia, 0 reacciones sin comentario y 0 grupos de alias duplicados. Antes de desplegar, crear y verificar un respaldo, revisar y conciliar manualmente los huérfanos y permisos; no borrarlos automáticamente. Las migraciones 001, 002 y 003 siguen pendientes allí. Consulta [AUDITORIA.md](../AUDITORIA.md) para el detalle.
 
 También pasaron las regresiones: `tests/VerificarInteracciones.py` 38/38 sobre la copia separada `Noticias_pruebas_4bf733fb1a66`, y `tests/ProbarAltas.py` adaptada con seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`. La huella de las seis tablas originales quedó intacta en esta última prueba.

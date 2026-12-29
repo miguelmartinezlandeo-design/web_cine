@@ -17,7 +17,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
-| 8 | Verificación de flujos completos y permisos | 8.1 a 8.5 verificadas; sigue 8.6 |
+| 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
 | 9 | Diseño visual y experiencia de usuario | Pendiente |
 
 ## Decisiones vigentes
@@ -120,23 +120,19 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 
 ## Siguientes acciones
 
-### Fase 8.6 — pendiente; todavía no iniciada
+### Resultado de la fase 8.6 — recorrido integral
 
-La próxima sesión debe empezar con el recorrido integrado en Chromium visible, en una copia recién preparada con las migraciones 001/002/003 y datos ficticios. El propósito es comprobar los flujos juntos y dejar una copia utilizable para que el usuario pueda recorrer el portal.
+- Suites de regresión: `VerificarPaso7.py` pasó en `Noticias_pruebas_2d5207536612`; `VerificarAccesos.py` pasó 11 grupos en `Noticias_pruebas_86447d360b43`; `VerificarMantenimiento.py` pasó 9 grupos en `Noticias_pruebas_17ec7d1bff33`. `VerificarInteracciones.py` pasó 38/38 y `VerificarSeguridad.py` 30/30 en copias aisladas; `ProbarAltas.py` completó seis altas, permisos y rollback. También pasaron `ProbarModeloObras.py`, `CatalogoObrasTest.php`, `CrearPublicacionTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`.
+- Chromium visible comprobó el catálogo, ficha, edición/moderación, accesos, mantenimiento editorial, comentario/respuesta/reacción/voto y detalle móvil a 360/390 px. El WebM avanzó `currentTime`; el iframe de YouTube usó `youtube-nocookie` sin reproducción externa. No se registraron errores JavaScript en las capturas del catálogo e interacciones.
+- **MP4 y OGG/OGV no se volvieron a reproducir durante 8.6** porque los clips sintéticos temporales ya no estaban disponibles. La verificación anterior de 8.3 confirma MP4 H.264 reproducible y OGG/OGV Theora no compatibles con Chromium, con descarga alternativa. Para repetir 8.6 deben regenerarse los clips o reutilizarse fixtures versionados.
+- Evidencias en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso86-*`. Copia visible `Noticias_pruebas_2d5207536612`, [portal local](http://localhost:46655/ov1/). Los preparadores confirmaron que las seis tablas originales permanecieron intactas.
 
-Playwright para Python ya está instalado en el entorno persistente `/home/miguel/.local/share/saintcine-playwright`; ejecutar las pruebas de navegador con `/home/miguel/.local/share/saintcine-playwright/bin/python`. Chromium se conecta mediante CDP al ejecutable disponible en `/snap/bin/chromium`. El Python del sistema no incluye Playwright porque Ubuntu marca ese entorno como administrado externamente.
-
-- Revisar portada, filtros, paginación, catálogo por película/serie/género, fichas, tráileres y noticias relacionadas.
-- Comprobar login, permisos, registro y logout POST con CSRF; alta/edición de noticias y subnoticias, orden público y administrativo, borrados y limpieza de relaciones/medios.
-- Recorrer imagen, WebM y MP4; comprobar YouTube sin atribuir reproducción externa no observada; en OGG/OGV comprobar aviso y enlace de descarga si Chromium no admite Theora.
-- Comprobar comentario, respuesta, reacción, like/dislike, persistencia al recargar, límite/duplicado y permisos de moderación/borrado.
-- Revisar seguridad visual con entradas inválidas y HTML, consola JavaScript, errores PHP y tamaños efectivos de 360/390 px además de escritorio. Guardar capturas, resultados y consultas MySQL.
-- Usar las suites existentes (`VerificarPaso7.py`, `VerificarAccesos.py`, `VerificarMantenimiento.py`, `VerificarInteracciones.py`, `VerificarSeguridad.py` y `ProbarAltas.py`) como regresión en las copias nuevas que cada una necesita. Mantener el recorrido visible integrado separado, sin repetir en UI las carreras ya verificadas por HTTP.
+Playwright para Python está instalado en `/home/miguel/.local/share/saintcine-playwright`; usar `/home/miguel/.local/share/saintcine-playwright/bin/python` para las pruebas visibles. Chromium se conecta mediante CDP a `/snap/bin/chromium`.
 
 ### Pendientes de la base habitual antes de despliegue
 
 La base habitual sigue sin cambios y requiere respaldo verificado, conciliación de permisos `Privilegios`/`Visualizacion` y revisión manual de 44 comentarios y 12 votos huérfanos. Las migraciones 001/002/003 siguen pendientes allí. No borrar huérfanos automáticamente; aplicar migraciones solo tras revisar el respaldo y con autorización explícita. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
 
-Después de cerrar 8.6, continuar con el diseño final (paso 9).
+El paso 8 queda funcionalmente verificado con la limitación explícita de que MP4/OGG/OGV no se repitieron en el recorrido 8.6. Después continuar con el diseño final (paso 9).
 
 La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.
