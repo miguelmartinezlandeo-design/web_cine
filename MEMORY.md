@@ -18,7 +18,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
 | 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
-| 9 | Diseño visual y experiencia de usuario | Implementado y revisado en Chromium visible; límites registrados |
+| 9 | Diseño visual y experiencia de usuario | Base pública implementada y revisada. Segunda etapa acordada (9.1 a 9.7), pendiente de ejecución |
 
 ## Decisiones vigentes
 
@@ -28,7 +28,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 - La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
 - El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
 - La fase 9 añade una capa visual pública responsive y estado accesible al menú compartido. La verificación observada y sus límites están registrados al final de este documento y en [AUDITORIA.md](AUDITORIA.md).
-- Dirección visual acordada para el siguiente ajuste: cabecera y pie oscuros con acento amarillo, marca tipográfica “SAINT CINE”, enlaces visibles en escritorio y páginas públicas claras. El pie lleva Inicio, Catálogo y Cuenta.
+- Dirección visual acordada y aplicada en la cabecera y el pie: tonos oscuros con acento amarillo, marca tipográfica “SAINT CINE”, enlaces visibles en escritorio y páginas públicas claras. El pie lleva Inicio, Catálogo y Cuenta.
 
 ## Verificación acumulada
 
@@ -167,5 +167,41 @@ La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas
 ## Ajuste visual de cabecera y pie
 
 - Se reemplazaron las imágenes anchas por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros.
-- La navegación compartida muestra Inicio, Catálogo, Cuenta y las categorías en escritorio; mantiene el panel desplegable móvil. El pie enlaza Inicio, Catálogo y Cuenta.
-- `php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron. Falta revisar el resultado en Chromium: el servidor temporal de la revisión anterior ya no responde.
+- La navegación compartida muestra Inicio, Catálogo y Cuenta; las categorías se ocultan en la cabecera de portada para no duplicar la barra de filtros, y siguen disponibles dentro del menú móvil. En otras páginas públicas se muestran en la barra superior. El pie enlaza Inicio, Catálogo y Cuenta.
+- Commit inicial: `ca83d2d` (`Rediseña cabecera y pie públicos`). Después de ese commit se añadieron clases de categoría, estado accesible dinámico del botón y ajustes al panel móvil. Quedaron cambios sin commit en `app/vistas/cabecera.php` y `estilo/saintcine-public.css`.
+- Recorrido manual automatizado con Playwright/Chromium sobre copia temporal conectada en solo lectura a `Noticias_pruebas_2d5207536612`: escritorio 1440 px, portada y Catálogo; móvil 390 px, apertura del menú y cierre con Escape. Antes del último ajuste de alineación, se confirmó `aria-expanded` true/false, texto accesible Abrir/Cerrar, retorno del foco al botón, ancho del documento igual al viewport, cero imágenes rotas y cero errores JavaScript. Catálogo abrió con su título correcto. No se enviaron formularios ni se hicieron escrituras.
+- La revisión detectó categorías repetidas en la portada y enlaces móviles demasiado centrados. Se corrigieron ambos problemas; el recorrido posterior confirmó categorías de cabecera ocultas en escritorio de portada, menú móvil alineado arriba, estado accesible y cierre con Escape. El informe está en la auditoría visual de rutas.
+- La copia de código fue `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada a la base ficticia `Noticias_pruebas_2d5207536612`. El servidor y Chromium ya no están activos. No se dejó una ventana visible: Opera Browser Connector informó que no estaba conectado. Los cambios posteriores a `ca83d2d` siguen sin commit; no hacer push.
+
+## Auditoría visual de rutas y acceso — 2026-12-29
+
+- Revisadas en una copia de código temporal, conectada en solo lectura a la base aislada integrada `Noticias_pruebas_2d5207536612`: portada, catálogo, ficha, detalle, login y registro a 390, 768 y 1440 px. Las 18 vistas respondieron HTTP 200 y no tuvieron desbordamiento horizontal. No hubo errores JavaScript. Después de recorrer las 58 obras, el catálogo terminó con cero imágenes fallidas o pendientes.
+- La cabecera pública oscura carga en las cuatro páginas públicas. El menú móvil abre, expone nombre accesible Abrir/Cerrar, muestra las categorías sin duplicar la barra de portada y Escape lo cierra devolviendo el foco al botón.
+- Hallazgo prioritario: login y registro no cargan `estilo/saintcine-public.css` ni usan la clase `saintcine-public`. Su cabecera compartida sí queda en el DOM, pero sin estilo oscuro; la marca es un enlace azul por defecto y el nombre se parte en móvil. En login `cabecera.php` se incluye dentro de `<head>` antes del `<body>`, lo que produce HTML inválido que el navegador repara. Registro también tiene estructura incompleta: no define `lang`, título ni un `<body>` explícito.
+- Panel de usuario y rutas de administración redirigen al login sin sesión. Su aspecto después de autenticar no se revisó porque no se inició sesión ni se escribió en formularios.
+- El detalle de esta revisión y las capturas del login están en [AUDITORIA.md](AUDITORIA.md). El servidor de revisión está apagado.
+- Pendiente de diseño: corregir la estructura y cargar el marco visual común en login/registro; revisar después las vistas privadas con una cuenta ficticia autorizada. También actualizar la rama indicada en `AGENTS.md` (dice `rediseno-moderno`, el checkout actual es `fase-9-diseno-responsive`) y limpiar los enlaces a servidores temporales antiguos de `tests/README.md`.
+
+## Plan de rediseño acordado — segunda etapa de la fase 9
+
+Las ocho decisiones visuales del usuario quedan incorporadas al plan siguiente. Se mantiene la identidad Saint Cine, con cabecera y pie oscuros, acentos amarillos y contenido claro. La cabecera permanecerá visible al desplazarse, tendrá poco alto y el menú móvil será un panel lateral semitransparente que oscurezca suavemente el contenido detrás.
+
+| Fase | Trabajo acordado | Criterio de aceptación | Estado |
+| --- | --- | --- | --- |
+| 9.1 | Unificar la cabecera, el pie y la navegación | Marco compartido en portada, catálogo, fichas, noticias, login y registro. Enlaces a Inicio, Películas, Series, Catálogo y Cuenta. | Implementado; falta revisión de páginas privadas autenticadas |
+| 9.2 | Cabecera fija y menú móvil | Cabecera compacta que permanece arriba. Panel lateral semitransparente y fondo ligeramente oscurecido, con parte de la página visible detrás. Enlaces legibles, cierre con botón, toque exterior y Escape, y retorno del foco. | Pendiente |
+| 9.3 | Login y registro | Tarjeta clara de formulario junto a una imagen cinematográfica en escritorio. En móvil se adapta a una columna y prioriza el formulario. Cabecera y pie coherentes con el resto del portal. | Pendiente |
+| 9.4 | Portada | Carrusel de varias noticias destacadas con imágenes y títulos, controles de navegación accesibles mediante teclado y táctil. Conservar filtros de género y paginación. | Pendiente |
+| 9.5 | Catálogo, fichas y noticias | Cuadrícula de pósteres con título, género y puntuación real de las críticas aprobadas, indicando cuando no hay valoraciones. En fichas y noticias, imagen protagonista, datos a continuación y lectura cómoda. Mantener acceso a tráiler, artículos relacionados, críticas y comentarios. | Pendiente |
+| 9.6 | Panel de usuario y administración | Menú lateral con navegación clara, tarjetas de acceso y formularios modernos. Adaptar el panel también a pantallas estrechas manteniendo los permisos y destinos existentes. | Pendiente |
+| 9.7 | Revisión integral y cierre | Chromium en escritorio, tablet y móvil (1440, 768, 390 y 320 px), incluidos navegación, menú, carrusel, carga de imágenes, formularios, sesión y rutas privadas con cuentas de pruebas. Registrar evidencias, incidencias y commits. | Pendiente |
+
+### Punto de inicio
+
+Comenzar por 9.1, corrigiendo la estructura HTML de login y registro y centralizando el marco visual compartido. Revisar los cambios previos de cabecera y CSS aún sin commit y guardar su estado con la revisión de la fase. Las comprobaciones se harán en una copia aislada; la base habitual sigue pendiente de migración y solo se modificará con autorización explícita. Trabajar en la rama `fase-9-diseno-responsive`, guardar cada mejora en un commit y hacer push únicamente cuando lo solicite el usuario.
+
+### Resultado parcial de 9.1
+
+- Cabecera y pie con estilos compartidos también en acceso y administración. Login y registro corrigen su estructura de documento. El menú incluye Películas y Series mediante los filtros del catálogo.
+- Chromium sin interfaz revisó portada, catálogo, ficha, noticia, login, registro y login alternativo a 390 y 1440 px, 14 vistas HTTP 200 con cabecera y pie oscuros y sin desbordamiento horizontal. La comprobación usó una copia aislada con la base integrada de pruebas.
+- Falta comprobar visualmente las páginas privadas autenticadas. La fase 9.2 todavía debe introducir el panel lateral semitransparente y la cabecera fija acordados.

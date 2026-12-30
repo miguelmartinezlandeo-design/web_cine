@@ -36,11 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/usuario.css">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=6">
 
-<?php 
-include (__DIR__.'/../app/vistas/cabecera.php');?>
 </head>
 
 <body>
+<?php include (__DIR__.'/../app/vistas/cabecera.php'); ?>
         
                 <div class="main-content">
                     <div class="login-box"> 
@@ -76,7 +75,3 @@ include (__DIR__.'/../app/vistas/cabecera.php');?>
                             include (__DIR__.'/../app/vistas/pie.php');
 
                 ?>
-        
-
-</body>
-</html>

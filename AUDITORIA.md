@@ -677,6 +677,37 @@ Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visu
 <!-- >>> Ajuste posterior: cabecera y pie con identidad Saint Cine -->
 ## Ajuste visual de cabecera y pie
 
-Se sustituyeron los banners gráficos por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros. La navegación compartida muestra Inicio, Catálogo, Cuenta y las categorías en escritorio; en móvil conserva el menú desplegable. El pie incluye Inicio, Catálogo y Cuenta.
+Se sustituyeron los banners gráficos por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros. La navegación compartida muestra Inicio, Catálogo y Cuenta; en escritorio las categorías se ocultan en portada para no repetir la barra de filtros, mientras que se muestran en otras páginas. En móvil siguen en el menú desplegable. El pie incluye Inicio, Catálogo y Cuenta.
 
-`php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron. No se pudo hacer una nueva revisión visual en Chromium porque el servidor temporal de la revisión anterior ya no responde.
+`php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron antes del recorrido. Tras la revisión se ocultaron las categorías repetidas en la portada, se conservaron dentro del menú móvil y se sincronizó el nombre accesible Abrir/Cerrar del botón.
+
+El recorrido con Playwright/Chromium usó una copia de código en `/tmp/saintcine-preview-root-ca83d2d/ov1/` conectada en solo lectura a `Noticias_pruebas_2d5207536612`. A 1440 px, portada y pie cargaron con enlaces; a 390 px, el menú abrió, cambió `aria-expanded`, cerró con Escape y devolvió el foco al botón. La página no excedió el viewport; no hubo imágenes rotas ni errores JavaScript. El enlace Catálogo abrió con el encabezado esperado. No se enviaron formularios ni se escribieron bases.
+
+La primera captura del panel móvil mostró los enlaces centrados verticalmente. El ajuste de alineación se validó después en el recorrido documentado abajo. Los cambios posteriores a `ca83d2d` siguen sin commit en `app/vistas/cabecera.php` y `estilo/saintcine-public.css`; la copia temporal ya no tiene servidor activo.
+
+<!-- >>> Auditoría de presentación y rutas principales -->
+## Auditoría visual de rutas y acceso — 2026-12-29
+
+Se revisó la documentación de continuidad (`AGENTS.md`, `README.md`, `MEMORY.md`, esta auditoría, `tests/README.md` y los documentos de `agentes/`). La revisión visual usó una copia de código temporal en `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada en solo lectura a la base aislada integrada `Noticias_pruebas_2d5207536612`; no se conectó a la base habitual ni se enviaron formularios.
+
+### Páginas públicas
+
+Portada, catálogo, ficha y detalle respondieron HTTP 200 a 390, 768 y 1440 px. En las 12 vistas el documento no excedió el ancho del viewport y la cabecera oscura y el pie se cargaron. El catálogo terminó de cargar sus 58 imágenes al recorrer la página, sin fallos ni cargas pendientes. No se capturaron errores JavaScript. El panel móvil abre con `aria-expanded=true`, cambia el nombre accesible a “Cerrar menú de navegación” y contiene Inicio, Catálogo, Cuenta y las categorías. Escape lo cierra, restablece el nombre y devuelve el foco al botón.
+
+### Login y registro
+
+Ambas rutas respondieron HTTP 200 a 390, 768 y 1440 px y no tuvieron desbordamiento horizontal. **La cabecera está en el DOM, pero no usa el marco visual actual.** En login y registro falta la hoja `estilo/saintcine-public.css` y el `body` no lleva `saintcine-public`. El fondo calculado de cabecera es transparente en escritorio y blanco en ancho estrecho; “SAINT CINE” aparece como enlace azul subrayado, con salto de línea en móvil. Esto explica por qué parece que no hay cabecera aunque el elemento existe.
+
+También hay estructura HTML que conviene corregir: `usuario/usuario.php` incluye `cabecera.php` dentro de `<head>`, pero el componente contiene una apertura de documento y markup de cuerpo. Chromium repara el árbol y coloca una cabecera en el cuerpo, pero la estructura fuente no es válida. `usuario/registro.php` no define `lang`, `<title>` ni apertura explícita de `<body>`, e incluye el mismo componente fuera de una estructura HTML completa. El registro además muestra un espacio vertical grande antes del formulario en móvil. No se hicieron cambios de código en esta auditoría.
+
+### Cobertura de áreas privadas y documentación
+
+El panel y las rutas `admin/grabar.php`, `admin/criticas.php` y `admin/obras.php` redirigieron a login al no haber sesión. Ese comportamiento es coherente con el control de acceso; no se inspeccionó la presentación autenticada porque no se usó una cuenta ficticia. `AGENTS.md` indica `rediseno-moderno`, pero la rama real es `fase-9-diseno-responsive`. `tests/README.md` conserva URLs y credenciales de copias temporales antiguas; sirven como historial, pero no describen un servidor activo. Las capturas usadas para el hallazgo de login están en `/tmp/ov1-auditoria-login-1440.png` y `/tmp/ov1-auditoria-login-mobile-device.png`.
+
+Siguiente corrección recomendada: dar a login y registro un documento HTML válido, colocar la cabecera dentro del cuerpo y aplicar de forma explícita el estilo compartido. Después, revisar el panel y las vistas administrativas con una sesión de pruebas autorizada. Los cambios de cabecera y CSS posteriores a `ca83d2d` siguen sin commit.
+
+El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Incluye el marco compartido, el menú lateral semitransparente, la cabecera fija compacta, login y registro, carrusel de portada, catálogo de pósteres con puntuación, fichas y noticias, panel privado y revisión integral. Todas estas fases están pendientes de ejecución.
+
+## Fase 9.1 — marco compartido
+
+Se añadió `estilo/marco-compartido.css` para aplicar la identidad de cabecera y pie a las páginas de acceso y administración que usan estilos anteriores. Se corrigió la estructura de login y registro y se añadieron enlaces directos a películas y series filtradas. La revisión con Chromium sin interfaz utilizó una copia temporal y base aislada. Portada, catálogo, ficha, noticia, login, registro y login alternativo respondieron 200 a 390 y 1440 px, con cabecera y pie oscuros y sin desbordamiento horizontal. La comprobación no incluyó páginas privadas con sesión iniciada. `php -l` pasó en los PHP modificados y `git diff --check` pasó.

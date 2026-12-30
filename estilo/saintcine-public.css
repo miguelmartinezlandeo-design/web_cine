@@ -133,6 +133,9 @@ body.saintcine-public .menu-movil > a:focus-visible {
     background: #2b2a26;
     color: var(--sc-yellow);
 }
+body.portada.saintcine-public .menu-movil > a.enlace-categoria {
+    display: none;
+}
 body.saintcine-public .btn-ver-sitio {
     background: var(--sc-yellow);
     color: #171611;
@@ -495,7 +498,11 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
         z-index: 2010;
         display: flex;
         flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
         width: min(320px, 86vw);
+        height: calc(100vh - 24px);
+        height: calc(100dvh - 24px);
         max-width: none;
         max-height: none;
         margin: 0;
@@ -513,11 +520,15 @@ body.pagina-noticia .votos-form button:hover, body.pagina-noticia .reacciones bu
         transform: translateX(0);
         visibility: visible;
     }
+    body.portada.saintcine-public .menu-movil > a.enlace-categoria {
+        display: block;
+    }
     body.saintcine-public .menu-movil a {
         padding: 13px 14px;
         border: 0;
         border-radius: 8px;
         color: #fff;
+        text-align: left;
         text-decoration: none;
     }
     body.saintcine-public .menu-movil a:hover, body.saintcine-public .menu-movil a:focus-visible {

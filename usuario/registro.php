@@ -61,12 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 
-<html>
+<!DOCTYPE html>
+<html lang="es">
 <head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crear usuario | Saint Cine</title>
 
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/usuario.css">
 </head>
-<div class="Table">
+<body>
 
 <?php include (__DIR__.'/../app/vistas/cabecera.php'); ?>
 
@@ -122,6 +126,3 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
 <?php include (__DIR__.'/../app/vistas/pie.php'); ?>
-
-        </div>
-</div></html>

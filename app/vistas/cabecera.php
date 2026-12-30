@@ -1,12 +1,10 @@
-<!DOCTYPE html>
-
-
 <div class="wrapper">
 <header class="cabecera-app">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=<?= filemtime(ROOT_PATH.'estilo/estilo1.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/botonvuelta.css?v=<?= filemtime(ROOT_PATH.'estilo/botonvuelta.css') ?>">
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/marco-compartido.css?v=<?= filemtime(ROOT_PATH.'estilo/marco-compartido.css') ?>">
 
                     <!-- >>> Marca y navegación compartidas de Saint Cine -->
                     <button type="button" class="hamburger" id="hamburger" aria-label="Abrir menú de navegación" aria-controls="menuMovil" aria-expanded="false">☰</button>
@@ -50,12 +48,14 @@
                     <nav class="menu-movil" id="menuMovil" aria-label="Navegación principal">
 
                     <a href="<?= BASE_URL ?>index.php">Inicio</a>
+                    <a href="<?= BASE_URL ?>catalogo.php?tipo=pelicula">Películas</a>
+                    <a href="<?= BASE_URL ?>catalogo.php?tipo=serie">Series</a>
                     <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
                     <a href="<?= BASE_URL ?>usuario/usuario.php">Cuenta</a>
                     <?php if(isset($query_menu)): ?>
                     <?php while ($cat = mysqli_fetch_assoc($query_menu)): ?>
 
-                    <a href="<?= BASE_URL ?>index.php?menubar=<?= (int) $cat['Idcategoriap'] ?>">
+                    <a class="enlace-categoria" href="<?= BASE_URL ?>index.php?menubar=<?= (int) $cat['Idcategoriap'] ?>">
                     <?= htmlspecialchars($cat['nombre'], ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
@@ -87,6 +87,7 @@
                     function cambiarMenu(abierto){
                     menuMovil.classList.toggle("activo", abierto);
                     hamburger.setAttribute("aria-expanded", String(abierto));
+                    hamburger.setAttribute("aria-label", abierto ? "Cerrar menú de navegación" : "Abrir menú de navegación");
                     }
 
                     hamburger.addEventListener("click", function(){
