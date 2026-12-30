@@ -127,3 +127,31 @@
 @media (prefers-reduced-motion: reduce) {
     .home-duel-choice { transition: none; }
 }
+
+/* >>> Selector para comparar las dos propuestas de portada */
+.home-variant-band { background: #171715; }
+.home-variant-switch {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+    color: #aaa79d;
+    font-size: 10px;
+    padding: 11px 0 16px;
+}
+.home-variant-switch > span { margin-right: 4px; font-weight: 650; }
+.home-variant-switch a {
+    border: 1px solid #ffffff2a;
+    border-radius: 30px;
+    color: #dad7cd;
+    padding: 7px 10px;
+    font-size: 10px;
+    font-weight: 750;
+}
+.home-variant-switch a.selected { background: var(--yellow); border-color: var(--yellow); color: #171715; }
+.home-variant-switch a:hover { border-color: var(--yellow); }
+@media (max-width: 800px) {
+    .home-variant-switch { padding: 0 0 13px; }
+    .home-variant-switch > span { width: 100%; }
+    .home-variant-switch a { padding: 7px 9px; }
+}

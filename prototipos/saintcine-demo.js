@@ -112,8 +112,15 @@ function homeQuiz() {
 function areas() {
   return `<section class="section wrap" id="areas"><div class="section-head"><div><h1 style="font-size:clamp(34px,5vw,52px)">Explora por universo</h1><p>Cuatro maneras de entrar en Saint Cine.</p></div><a class="section-link" href="#catalogo">Ver catálogo <span>↗</span></a></div><div class="areas-grid">${areaCard('Terror & tensión','terror',films[1])}${areaCard('Mente & intriga','mente',films[0])}${areaCard('Series','series',films[6])}${areaCard('Cortos','cortos',films[4])}</div></section>`;
 }
+function homeVariantSwitch(selected) {
+  return `<nav class="home-variant-switch" aria-label="Variantes de portada">
+    <span>Vista de portada</span>
+    <a class="${selected === 'breve' ? 'selected' : ''}" aria-current="${selected === 'breve' ? 'page' : 'false'}" href="?portada=breve#inicio">Participativa · breve</a>
+    <a class="${selected === 'amplia' ? 'selected' : ''}" aria-current="${selected === 'amplia' ? 'page' : 'false'}" href="?portada=amplia#inicio">Cinematográfica · amplia</a>
+  </nav>`;
+}
 function home() {
-  return `<section class="play-home"><div class="wrap home-wrap">
+  return `<section class="play-home"><div class="wrap home-wrap">${homeVariantSwitch('breve')}
     <div class="home-heading"><div><h1>Cine que te atrapa la mente.</h1><p>Vota, descubre y pon a prueba tu memoria cinéfila.</p></div><a class="button outline" href="#descubrir">✦ Descubrir películas →</a></div>
     <div class="home-games-grid">${homeDuel()}<div class="home-games-side">${homeSwipe()}${homeQuiz()}</div></div>
   </div></section>
@@ -121,6 +128,14 @@ function home() {
     <div class="home-stories">${stories.slice(0,2).map(storyCard).join('')}</div>
     <nav class="home-areas" aria-label="Explorar por área"><a href="#catalogo/terror">Terror y tensión ↗</a><a href="#catalogo/mente">Mente e intriga ↗</a><a href="#catalogo/series">Series ↗</a><a href="#catalogo/cortos">Cortos ↗</a></nav>
   </section>`;
+}
+function homeEditorial() {
+  return `<div class="home-variant-band">${homeVariantSwitch('amplia')}</div>
+  <section class="hero"><div class="wrap hero-inner"><div class="hero-art" aria-hidden="true"></div><div class="hero-copy"><span class="eyebrow">Saint Cine presenta</span><h1>Cine que te atrapa la mente.</h1><p>Historias que inquietan, sorprenden y siguen contigo después de los créditos. Descubre tu próxima película.</p><div class="hero-actions"><a class="button primary" href="#descubrir">✦ Empezar a descubrir</a><a class="button outline" href="#obra/inception">Ver ficha <span>↗</span></a></div><div class="hero-meta">EN PORTADA &nbsp; / &nbsp; INCEPTION · 2010 · CIENCIA FICCIÓN</div></div></div></section>
+  <section class="section wrap" id="areas"><div class="section-head"><div><div class="eyebrow">Encuentra tu próxima historia</div><h2>Explora por universo</h2><p>Cuatro maneras de entrar en Saint Cine.</p></div><a class="section-link" href="#catalogo">Ver catálogo <span>↗</span></a></div><div class="areas-grid">${areaCard('Terror & tensión','terror',films[1])}${areaCard('Mente & intriga','mente',films[0])}${areaCard('Series','series',films[6])}${areaCard('Cortos','cortos',films[4])}</div></section>
+  <section class="section tight wrap"><div class="section-head"><div><div class="eyebrow">Una selección para ti</div><h2>Historias que dejan huella</h2><p>Obras para mirar dos veces y seguir pensando.</p></div><a class="section-link" href="#catalogo">Ver todas <span>↗</span></a></div><div class="poster-grid">${films.slice(0,6).map(poster).join('')}</div></section>
+  <section class="section editorial"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Desde la redacción</div><h2>Historias detrás del cine</h2><p>Noticias, análisis y miradas que invitan a seguir explorando.</p></div><a class="section-link" href="#noticias">Todas las noticias <span>↗</span></a></div><div class="story-grid">${stories.map(storyCard).join('')}</div></div></section>
+  <section class="section wrap"><div class="cta"><div><div class="eyebrow">¿YA LA VISTE?</div><h2>Tu gusto tiene una historia.</h2><p>Desliza películas y descubre tu perfil de cinéfilo.</p></div><a class="button primary" href="#swipe">Probar el modo Swipe →</a></div></section>`;
 }
 function catalog(areaKey) {
   if (areaKey) selectedArea = ({ terror: 'Terror & tensión', mente: 'Mente & intriga', series: 'Series', cortos: 'Cortos' })[areaKey] || 'Todas';
@@ -191,7 +206,7 @@ function route() {
   if (page === 'gustos') discoverTab = 'profile';
   if (page === 'swipe') { discoverTab = 'feed'; discoverMode = 'swipe'; }
   if (page === 'descubrir') discoverTab = 'feed';
-  const views = { inicio: home, areas: areas, catalogo: () => catalog(value), descubrir: renderDiscover, swipe: renderDiscover, vistas: renderDiscover, 'por-ver': renderDiscover, gustos: renderDiscover, obra: () => detail(value), noticias: news, articulo: () => article(value), duelos: duels, cuenta: account, administracion: admin, acceso: () => access(), registro: () => access(true) };
+  const views = { inicio: () => new URLSearchParams(location.search).get('portada') === 'amplia' ? homeEditorial() : home(), areas: areas, catalogo: () => catalog(value), descubrir: renderDiscover, swipe: renderDiscover, vistas: renderDiscover, 'por-ver': renderDiscover, gustos: renderDiscover, obra: () => detail(value), noticias: news, articulo: () => article(value), duelos: duels, cuenta: account, administracion: admin, acceso: () => access(), registro: () => access(true) };
   app.innerHTML = (views[page] || notFound)();
   const active = ['swipe','vistas','por-ver','gustos'].includes(page) ? 'descubrir' : ['obra'].includes(page) ? 'catalogo' : page;
   document.querySelectorAll('.navigation a,.bottom-nav a').forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${active}`));
@@ -220,7 +235,7 @@ function refresh() {
     renderCurrent();
     return;
   }
-  if (page === 'inicio') app.innerHTML = home();
+  if (page === 'inicio') app.innerHTML = new URLSearchParams(location.search).get('portada') === 'amplia' ? homeEditorial() : home();
   else if (page === 'obra') app.innerHTML = detail(value);
   else if (page === 'cuenta') app.innerHTML = account();
   else if (page === 'duelos') app.innerHTML = duels();

@@ -444,11 +444,21 @@ Se propone liberar primero la experiencia esencial de descubrimiento y gustos (1
 
 La siguiente decisión de producto pendiente es si los cinéfilos deben poder registrarse directamente como lectores o seguir entrando por invitación. El diseño visual, el modelo de datos y las fases anteriores se pueden preparar manteniendo el mecanismo vigente. También se concretará si Mis gustos tiene página propia o una pestaña enrutable de Descubrir y qué reglas se aplican al integrar las acciones temporales del visitante.
 
-## 12. Propuesta de portada participativa y retos cortos
+## 12. Dos opciones de portada para decidir más adelante
 
-El propietario valora positivamente el estilo de la demo integral y propone que la portada sea más breve, con acciones de juego desde la primera pantalla. La segunda versión de [la demo integral](prototipos/saintcine-demo.html) explora esa idea con el mismo marco oscuro y amarillo, tres módulos interactivos y un bloque compacto de noticias. Las cuatro áreas siguen accesibles mediante enlaces y la página de Áreas.
+Al propietario le gustan las dos propuestas. Ambas conservan la marca oscura de Saint Cine con amarillo, la misma navegación global y acceso a Catálogo, Noticias y las cuatro áreas. Se pueden comparar en el selector visible de la [demo integral](prototipos/saintcine-demo.html): `?portada=breve` abre la versión participativa y `?portada=amplia` la versión cinematográfica. No se ha elegido una como definitiva.
 
-La propuesta es mostrar un duelo destacado para votar desde la portada, una tarjeta de clasificación con las acciones Ya la vi, Todavía no y Guardar, y un único reto breve. En escritorio el duelo ocupa la zona principal y los otros dos módulos comparten la columna derecha. En móvil aparecen ordenados verticalmente. Las acciones de duelo y Swipe se comparten con sus secciones completas, de modo que no se pide votar o clasificar nuevamente desde otra página. La demo incluye tres pistas de cine y muestra la respuesta después de elegir.
+| Opción | Contenido en la portada | Organización en móvil y escritorio | Valor que ofrece |
+| --- | --- | --- | --- |
+| A. Participativa y breve | Titular corto, Duelo de hoy, clasificación rápida Ya la vi / Todavía no / Guardar, reto Adivina por la pista, dos noticias y enlaces a las cuatro áreas. | Móvil: los juegos aparecen seguidos y se apilan para jugar con el pulgar. Escritorio: el duelo ocupa el bloque principal y Swipe y el reto van a su lado. | Permite votar, clasificar o responder desde el inicio. La portada ocupa menos espacio y reserva el archivo y el catálogo para otras páginas. |
+| B. Cinematográfica y amplia | Imagen protagonista y presentación de Saint Cine, cuatro áreas en tarjetas, seis pósteres, tres artículos destacados y acceso final a Swipe. | Móvil: bloques verticales con tarjetas visuales. Escritorio: portada protagonista, áreas en una fila, pósteres en cuadrícula y artículos en tres columnas. | Presenta con más amplitud la identidad, el catálogo y el contenido editorial antes de llevar a las interacciones. |
+
+Las dos rutas usan la misma web de ejemplo y pueden alternarse con los botones **Participativa · breve** y **Cinematográfica · amplia**. Catálogo, fichas, noticias, cuenta, Duelos, Swipe y perfil siguen accesibles en ambas. Al volver al modo breve se recuperan los resultados de muestra que se hicieron en la otra opción.
+
+Para decidir más adelante, conviene recorrer en ambas la tarea de entrar, elegir una película, guardar o votar y llegar a una noticia. Después se pueden comparar cuál se entiende mejor al abrir la web, si el duelo invita a participar y cuánto hay que desplazarse para llegar al contenido. Si ambas partes funcionan bien, también se puede valorar mezclar el duelo breve con una sola franja de pósteres. Esta decisión queda abierta.
+
+### 12.1. Juegos que se conservan como propuestas
+
 
 | Juego o actividad | Mecánica propuesta | Prioridad |
 | --- | --- | --- |
@@ -458,6 +468,6 @@ La propuesta es mostrar un duelo destacado para votar desde la portada, una tarj
 | ¿Quién la dirigió? | Elegir el director de una obra entre varias opciones. | Segunda etapa, con metadatos de dirección verificados. |
 | Reto temático semanal | Completar una selección voluntaria de cortos, terror psicológico o películas de culto. | Fase 10.9, junto con retos y estadísticas. |
 
-Se propone alternar un solo reto breve en la portada, mostrar resultados al instante y permitir repetir la visita con una selección nueva. Los demás retos tendrían una sección propia cuando se valide su interés. El visitante debe poder jugar desde la portada y guardar su progreso al entrar en su cuenta. Swipe contribuye a la biblioteca y al perfil de gustos. La puntuación de conocimientos cinematográficos se mantiene independiente de ambos y del Elo de los duelos.
+La opción A incluye un reto corto en portada y la opción B deja las interacciones en el acceso a Swipe. Si se elige la opción A, se propone alternar un reto breve, mostrar resultados al instante y permitir repetir la visita con una selección nueva. Los demás retos tendrían una sección propia cuando se valide su interés. El visitante debe poder jugar desde la portada y guardar su progreso al entrar en su cuenta. Swipe contribuye a la biblioteca y al perfil de gustos. La puntuación de conocimientos cinematográficos se mantiene independiente de ambos y del Elo de los duelos.
 
-Para el futuro, la fase 10.4 preparará la estructura compacta de entrada y sus módulos según la disponibilidad de las funciones. La biblioteca real se conectará en 10.5 y el duelo en 10.7. La incorporación de preguntas, resultados, puntuaciones y un reto del día se decidirá tras revisar el prototipo. Se estudiará su encaje en `Retos` y `RetosUsuario` en 10.9. Si se necesitan varias preguntas por reto se definirá un modelo de preguntas, opciones e intentos con una única respuesta válida por cuenta y pregunta. La demo utiliza respuestas y votos locales de ejemplo, no una competición activa.
+Para el futuro, la fase 10.4 preparará la opción de portada acordada y sus módulos según la disponibilidad de las funciones. La biblioteca real se conectará en 10.5 y el duelo en 10.7. La incorporación de preguntas, resultados, puntuaciones y un reto del día se decidirá tras revisar el prototipo. Se estudiará su encaje en `Retos` y `RetosUsuario` en 10.9. Si se necesitan varias preguntas por reto se definirá un modelo de preguntas, opciones e intentos con una única respuesta válida por cuenta y pregunta. La demo utiliza respuestas y votos locales de ejemplo, no una competición activa.
