@@ -162,3 +162,93 @@ Documentación oficial consultada para el diseño:
 Las medidas de producto serán las obras guardadas por sesión de descubrimiento, aperturas de ficha, usuarios que regresan, porcentaje de duelos iniciados que terminan en voto, listas creadas y participación voluntaria en retos. Usar métricas agregadas y los mínimos datos necesarios. Para una primera beta conviene comparar estas medidas antes y después de cada versión, con tiempos de carga y accesibilidad como criterios técnicos.
 
 La prioridad inmediata cuando se retome este plan será la fase 10.1, seguida por el catálogo editorial y el prototipo del feed. Se recomienda lanzar cuanto antes un recorrido pequeño de descubrimiento y votación que permita recoger opiniones del usuario real antes de ampliar las funciones sociales.
+
+## 10. Ampliación del plan — Swipe, películas vistas y perfil de gustos
+
+### Referencias de producto
+
+Se revisaron las páginas públicas y descripciones oficiales de varias aplicaciones de descubrimiento para identificar mecanismos que pueden adaptarse a Saint Cine.
+
+| Referencia | Patrón de interacción | Aplicación propuesta en Saint Cine |
+| --- | --- | --- |
+| [MyMovieTaste](https://mymovietaste.com/) | Tarjetas de películas con gestos laterales, listas independientes, deshacer y afinidad | Clasificar obras con pocos toques y revisar decisiones posteriormente. |
+| [Letterboxd](https://letterboxd.com/faq/) | Registro de películas vistas, opiniones y diario de visionado | Biblioteca de vistas con reacciones rápidas e historial opcional. |
+| [Taste](https://www.taste.io/) | Recomendaciones basadas en gustos de cine y televisión | Personalización por áreas, etiquetas y reacciones a obras conocidas. |
+| [JustWatch](https://support.justwatch.com/article/what-is-justwatch) | Búsqueda y filtros para ayudar a escoger contenido | Selector de duración, tema o ánimo y futura consulta de disponibilidad si se cuenta con una fuente autorizada. |
+
+### Dos momentos de interacción
+
+Se propone un modo para descubrir obras en el feed y otro para clasificar rápidamente títulos que el usuario conoce. El prototipo deberá diferenciar estos estados con texto, iconos y botones equivalentes a los gestos. Esta separación permite aprovechar una acción de clasificación como señal explícita de visionado, y pedir después una opinión cuando corresponda.
+
+```mermaid
+flowchart TD
+    A[Mostrar póster] --> B{¿La has visto?}
+    B -->|Sí| C[Registrar como vista]
+    B -->|Todavía no| D[Registrar como no vista]
+    B -->|Saltar| F[Siguiente tarjeta]
+    C --> E[Opinión rápida opcional]
+    E --> F
+    D --> G[Guardar para ver después o saltar]
+    G --> F
+```
+
+- El registro de vista, el interés por verla y la opinión son tres señales independientes. El usuario puede quitar una marca vista accidental, corregir la última acción, cambiar una opinión y volver a incluir una obra descartada.
+- En una tarjeta de descubrimiento, los controles de Guardar, Me interesa, Ya la vi y Ver ficha deben estar al alcance del pulgar. La reproducción del tráiler sigue siendo voluntaria. El gesto horizontal se activará sobre el póster con umbral suficiente para evitar que un desplazamiento vertical se interprete como clasificación.
+- En Vistas se muestran pósteres y filtros de reacción. En Por ver aparecen las guardadas o de interés aún pendientes. Cuando una obra se marca como vista, se actualizan las listas y el perfil siguiendo las reglas de producto acordadas.
+
+### Una ficha que se puede entender de un vistazo
+
+| Nivel | Contenido |
+| --- | --- |
+| Tarjeta | Póster, título, año, duración, una frase gancho sin spoilers y etiquetas breves. |
+| Vista rápida | Tres puntos editoriales sobre qué tipo de experiencia ofrece la obra, puntuaciones con fuente visible y botón de tráiler. |
+| Ficha completa | Sinopsis, dirección, reparto, géneros, reseñas, noticias relacionadas, fotos y vídeos. Los análisis con spoilers pueden quedar plegados y señalizados. |
+
+El texto histórico de las 50 publicaciones sigue disponible en las fichas y en el archivo editorial. Los ganchos breves y puntos destacados se redactarán y verificarán en la revisión editorial del catálogo. La aplicación cargará primero lo necesario para mostrar una tarjeta y pedirá los detalles cuando el usuario los abra.
+
+### Perfil cinematográfico personal
+
+El perfil traducirá las reacciones a una descripción entretenida de los gustos observados. Ejemplos de arquetipos editoriales son Explorador de enigmas, Amante de la tensión, Viajero temporal y Cazador de joyas ocultas. Un mismo usuario puede tener varias afinidades y cambiar con el tiempo.
+
+Ejemplo ilustrativo de tarjeta (datos ficticios):
+
+> **Explorador de enigmas**
+>
+> Te atraen los misterios, los relatos psicológicos y las películas con giros de guion.
+>
+> 10 obras valoradas · Temas principales: intriga, bucles temporales y misterio.
+
+- Las preferencias se calcularán sobre las obras valoradas, sus etiquetas, áreas y metadatos confirmados. Una película pendiente o desconocida no debe contar como una opinión negativa. Las reacciones explícitas tendrán mayor peso que miradas, saltos y guardados.
+- La primera versión utilizará reglas transparentes y un número mínimo de opiniones. El perfil mostrará la cantidad de valoraciones en que se basa y permitirá ver o actualizar las preferencias. Las descripciones se limitarán a gustos cinematográficos y se presentarán como estimaciones que pueden cambiar.
+- El recomendador equilibrará afinidad, variedad y novedades. Explicará el motivo de una recomendación, por ejemplo, que comparte una etiqueta con varias obras previamente apreciadas. Si se incorporan porcentajes, deberán tener una escala explicable y aparecer como afinidad estimada, sin prometer que una película gustará.
+
+### Ajustes al modelo y fases
+
+| Fase | Ampliación que se propone |
+| --- | --- |
+| 10.2 | Añadir contenido breve editorial y etiquetas descriptivas para el perfil. Evaluar puntos destacados ordenados por obra y distinguirlos del texto original. |
+| 10.4 | Prototipo de tarjeta con Swipe, botones accesibles, navegación superior por estados, confirmación visible y acción Deshacer. |
+| 10.5 | En `UsuarioObras`, definir un estado de visionado con valores desconocida, no vista o vista, reacción personal opcional, guardada e interés independientes, marca de descarte y fechas. La relación única usuario-obra permitirá corregir acciones sin crear duplicados. |
+| 10.6 | Adaptar `PreferenciasUsuario`, `UsuarioAreas`, `UsuarioEtiquetas` y los eventos mínimos de descubrimiento para ponderar reacciones y construir recomendaciones. El perfil de gustos puede calcularse a partir de datos existentes al principio; una caché derivada sería opcional si el rendimiento lo requiere. |
+| 10.9 | Perfil visual con arquetipo, afinidades y estadísticas derivadas de la biblioteca. Opciones de visibilidad y participación sometidas a la decisión del propietario. |
+
+Las reacciones rápidas serán preferencias personales. La crítica de `Criticas`, la media pública y los votos de duelos conservarán sus casos de uso separados. El modelo servirá también para películas, series y cortos. Registrar episodios y temporadas concretos se podrá estudiar después de disponer de metadatos fiables por episodio.
+
+La implementación se comprobará con una secuencia que marque una película como vista, valore, corrija, guarde otra para más tarde y recupere los estados al iniciar sesión de nuevo. El recorrido deberá comprobar el avance con teclado y táctil, la ausencia de acciones involuntarias al hacer scroll y la actualización de las preferencias sin duplicados al reintentar una solicitud.
+
+### Segunda ronda de diez preguntas
+
+Las siguientes opciones se han presentado al propietario para cerrar el diseño. La columna de propuesta recoge una recomendación inicial, pendiente de sus respuestas.
+
+| Nº | Decisión consultada | Propuesta inicial |
+| --- | --- | --- |
+| 1 | Combinación de scroll y Swipe | Feed vertical para descubrir y modo Swipe de clasificación rápida. |
+| 2 | Significado del gesto lateral | Derecha ya la vi; izquierda todavía no la he visto. |
+| 3 | Opinión de una obra vista | Me encantó, me gustó, indiferente, no me gustó o saltar. |
+| 4 | Pestañas superiores | Descubrir, Vistas, Por ver, Mis gustos. |
+| 5 | Primer perfil de gustos | Tras unas 10 obras valoradas; actualizar con nuevas opiniones. |
+| 6 | Descripción de gustos | Un arquetipo divertido, breve descripción y gráficos. |
+| 7 | Tratamiento de la información extensa | Frase gancho, datos esenciales y ampliación por secciones al pulsar. |
+| 8 | Obras vistas, guardadas y descartadas en el feed | Ocultar por defecto en Descubrir; ofrecer filtros y Deshacer. |
+| 9 | Recomendaciones | Obras afines con motivo breve y descubrimientos variados. |
+| 10 | Visibilidad del perfil | Privado por defecto; tarjeta de gustos compartible voluntariamente. |
