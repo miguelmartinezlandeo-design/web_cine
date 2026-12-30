@@ -17,5 +17,5 @@ database/migrations/*
 .DS_Store
 *.log
 
-# Subidas de usuarios (no versionar imágenes generadas/subidas)
-php/imagen1/
+# Medios editoriales generados por las altas desde el portal
+imagen/fotoserieypelis/noticia_*

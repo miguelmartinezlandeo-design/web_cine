@@ -237,5 +237,5 @@ La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo
 ## Limpieza conservadora del repositorio — 2026-12-30
 
 - Confirmadas sin referencias de aplicación y retiradas dos hojas CSS antiguas, el fondo asociado, la vista de tres columnas, un helper de redimensionado sin llamadas y seis recursos gráficos antiguos o sin uso. Se quitó también `imagen/.DS_Store`.
-- Se mantuvo la ruta de compatibilidad `app/paginas/indexmv.php`, que redirige a la portada y aparece en las pruebas de acceso. También se conservaron el directorio de cargas `php/imagen1/`, las credenciales locales, el volcado privado y los archivos de herramientas locales.
+- Se mantuvo la ruta de compatibilidad `app/paginas/indexmv.php`, que redirige a la portada y aparece en las pruebas de acceso. Se retiró `php/imagen1/` porque solo contenía directorios vacíos y no tenía referencias activas; ahora Git ignora los medios generados en `imagen/fotoserieypelis/noticia_*`. Se conservaron las credenciales locales, el volcado privado y los archivos de herramientas locales.
 - Detalle de archivos retirados y criterios en [AUDITORIA.md](AUDITORIA.md). Se actualizaron el mapa de aplicación y el estado de migraciones en [README.md](README.md).
