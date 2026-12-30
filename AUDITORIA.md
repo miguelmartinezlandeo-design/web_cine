@@ -742,3 +742,26 @@ Vista interactiva: [portal local](http://127.0.0.1:49123/ov1/index.php). Evidenc
 ### Demo y evidencias
 
 La [demo interactiva local](http://localhost:42979/ov1/) es una copia limpia con la base ficticia `Noticias_pruebas_59006599c624`; no se conectó ni escribió en la base habitual. Las capturas del recorrido responsive están en `/tmp/ov1-fase9-final/`. Capturas y resultados de las pruebas integradas están en `/tmp/ov1-fase9-pruebas/`.
+
+<!-- >>> Integración final del catálogo histórico en Noticias -->
+## Catálogo integrado en la base habitual — 2026-12-30
+
+Después de cerrar las siete fases del rediseño, se conectaron las noticias existentes con el catálogo de Saint Cine. La fuente `Noticias_pruebas_2d5207536612` pasó primero `php tests/VerificarDatosIntegrados.php` (16 comprobaciones). La simulación contra `Noticias` confirmó 50 publicaciones coincidentes, 50 obras DEMO y 50 relaciones de género antes de aplicar cambios.
+
+### Cambios de base de datos
+
+- Antes de escribir se creó `/tmp/ov1-respaldo-20261230-111740-43e586/Noticias.sql`. `mysqldump` terminó con código 0; el archivo no está vacío y contiene las seis tablas originales. La carpeta tiene permisos `0700` y el volcado `0600`; el archivo de cliente temporal se eliminó.
+- Se aplicaron las migraciones `001_add_tipo_contenido_to_noticias.sql`, `002_crear_obras_y_criticas.sql` y `003_unique_usuario_alias.sql` en la base `Noticias`.
+- Se copiaron solo 50 obras DEMO —todas películas—, sus 50 asociaciones de género, 50 vínculos de noticia y los 50 pares de póster/tráiler. Se marcaron esas mismas 50 publicaciones como `evaluacion`.
+- Resultado de lectura posterior: 50 noticias, 4 usuarios, 50 fotos, 50 subnoticias, 50 obras, 50 asociaciones de género, 50 vínculos con noticias y 0 críticas. No se copiaron las 20 publicaciones de muestra, las ocho obras ficticias, las cuentas ni los comentarios de pruebas. Los 44 comentarios y 12 votos huérfanos preexistentes siguen intactos.
+- La aplicación es idempotente: la simulación posterior no informó migraciones pendientes y la herramienta confirmó los 50 registros, enlaces y medios.
+
+### Verificación de la web
+
+Primero se preparó `Noticias_pruebas_e9e8a930f180`, una copia aislada de `Noticias` con cuentas y datos personales de perfil anonimizados. La integración pasó sus 50 comprobaciones. Chromium recorrió ocho rutas públicas a 320, 390, 768 y 1440 px, más las tres rutas privadas a esos cuatro anchos: 32 respuestas públicas y 12 privadas HTTP 200, cero desbordamientos, cero errores JavaScript, 50 imágenes cargadas y el iframe de YouTube presente. El menú respondió a Escape y la sesión de prueba abrió el panel y la administración.
+
+Después se usó Chromium contra la web local conectada a la base habitual, sin iniciar sesión ni enviar formularios. Las 32 vistas públicas respondieron HTTP 200; la cabecera y el pie estuvieron presentes también en login, no hubo desbordamientos ni errores JavaScript, y cargaron los 50 pósteres. Se confirmó la ficha con iframe de YouTube y el detalle editorial. Las rutas privadas sin sesión redirigieron al login. Capturas y JSON: `/tmp/ov1-base-integrada-final/`.
+
+También pasaron `php tests/CrearPublicacionTest.php`, `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_12a16d52e2` en lectura, `php tests/GestionObrasTest.php` y `php tests/CriticasTest.php`.
+
+Siguen pendientes la conciliación de permisos heredados `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos. No se borraron ni reasignaron esos registros. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.

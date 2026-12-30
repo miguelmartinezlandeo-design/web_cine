@@ -212,6 +212,8 @@ Playwright está instalado en un entorno persistente. Ejecuta las pruebas que us
 
 La base habitual no se modificó. La consulta de solo lectura registró 44 comentarios sin noticia, 12 votos sin noticia, 0 reacciones sin comentario y 0 grupos de alias duplicados. Antes de desplegar, crear y verificar un respaldo, revisar y conciliar manualmente los huérfanos y permisos; no borrarlos automáticamente. Las migraciones 001, 002 y 003 siguen pendientes allí. Consulta [AUDITORIA.md](../AUDITORIA.md) para el detalle.
 
+Esta nota registra el estado al cierre de 8.6. La migración posterior de 2026-12-30 y el estado actual de `Noticias` se documentan al final de este archivo.
+
 También pasaron las regresiones: `tests/VerificarInteracciones.py` 38/38 sobre la copia separada `Noticias_pruebas_4bf733fb1a66`, y `tests/ProbarAltas.py` adaptada con seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`. La huella de las seis tablas originales quedó intacta en esta última prueba.
 
 <!-- >>> Integración de la base antigua en la copia de pruebas -->
@@ -280,3 +282,24 @@ python3 tests/VerificarMantenimiento.py /tmp/cinefilo-web-<identificador>/acceso
 ```
 
 Los tres recorridos pasaron el 2026-12-30 en Chromium visible y bases separadas. Sus capturas están en `/tmp/ov1-fase9-pruebas/`; las capturas responsive están en `/tmp/ov1-fase9-final/`. La memoria y la auditoría incluyen el detalle y el alcance de cada prueba.
+
+<!-- >>> Migración del catálogo integrado y verificación Chrome -->
+## Catálogo integrado en la base habitual
+
+`tests/MigrarCatalogoIntegrado.php` valida la fuente integrada `Noticias_pruebas_2d5207536612` y transfiere únicamente sus 50 obras DEMO enlazadas a las 50 publicaciones originales de `Noticias`. Comprueba los géneros y medios, aplica las migraciones 001/002/003 y marca esos artículos como `evaluacion`. La simulación no escribe. Al aplicar sobre `Noticias`, crea primero un volcado privado con `mysqldump` en `/tmp/ov1-respaldo-<fecha>-<id>/`; solo sigue si puede comprobar el archivo y las tablas esperadas.
+
+```bash
+php tests/MigrarCatalogoIntegrado.php Noticias
+php tests/MigrarCatalogoIntegrado.php Noticias --aplicar
+```
+
+La herramienta también acepta un destino nuevo `Noticias_pruebas_<12 caracteres hexadecimales>` para validar en aislamiento. No uses como destino la base fuente. La operación ya aplicada es idempotente: la simulación informa cero migraciones pendientes y la herramienta vuelve a validar los conteos y las relaciones. La aplicación del 2026-12-30 conservó 50 noticias, 50 fotos, 50 subnoticias y cuatro usuarios; no copió las publicaciones/cuentas de muestra ni sus comentarios. Los huérfanos antiguos continúan pendientes de revisión manual.
+
+Para preparar la copia web privada desde `Noticias`, anonimizar perfiles e inspeccionar rutas con Chromium:
+
+```bash
+python3 tests/PrepararWebIntegrada.py
+python3 tests/VerificarWebIntegrada.py /tmp/cinefilo-web-integrada-<identificador>/acceso.json --salida /tmp/ov1-integrada-test --chromium /snap/bin/chromium
+```
+
+El preparador crea otra base aislada y deja un servidor PHP temporal activo. `acceso.json` contiene una clave ficticia y tiene permisos privados. El verificador recorre páginas públicas y privadas autenticadas a 320, 390, 768 y 1440 px, comprueba los 50 pósteres, el menú, el tráiler y los desbordamientos. En la integración de 2026-12-30, Chromium también revisó en solo lectura el sitio local conectado a `Noticias`: 32 vistas públicas HTTP 200, 50 pósteres cargados, cabecera/pie incluidos en login, cero desbordamientos y cero errores JavaScript; las rutas privadas sin sesión redirigieron al login. Capturas del recorrido: `/tmp/ov1-base-integrada-final/`.

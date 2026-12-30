@@ -132,7 +132,7 @@ Playwright para Python está instalado en `/home/miguel/.local/share/saintcine-p
 
 ### Pendientes de la base habitual antes de despliegue
 
-La base habitual sigue sin cambios y requiere respaldo verificado, conciliación de permisos `Privilegios`/`Visualizacion` y revisión manual de 44 comentarios y 12 votos huérfanos. Las migraciones 001/002/003 siguen pendientes allí. No borrar huérfanos automáticamente; aplicar migraciones solo tras revisar el respaldo y con autorización explícita. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
+La anotación anterior corresponde al cierre de 8.6 y quedó superada el 2026-12-30: se aplicaron 001/002/003 a `Noticias` con respaldo verificado y se añadieron las 50 obras DEMO y sus relaciones. Siguen pendientes la conciliación de permisos `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos; no borrarlos automáticamente. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
 
 El paso 8 queda funcionalmente verificado con la limitación explícita de que MP4/OGG/OGV no se repitieron en el recorrido 8.6. Después continuar con el diseño final (paso 9).
 
@@ -198,7 +198,7 @@ Las ocho decisiones visuales del usuario quedan incorporadas al plan siguiente. 
 
 ### Punto de inicio
 
-La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo interactiva de revisión está en [localhost:42979](http://localhost:42979/ov1/), con datos ficticios en una base aislada. La base habitual no se modificó. El resumen de implementación y pruebas está abajo y en [AUDITORIA.md](AUDITORIA.md).
+La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo interactiva de revisión está en [localhost:42979](http://localhost:42979/ov1/), con datos ficticios en una base aislada. Después se integró el catálogo de las noticias originales en la base habitual `Noticias`; el resultado y sus límites están al final de este documento y en [AUDITORIA.md](AUDITORIA.md).
 
 ### Resultado parcial de 9.1
 
@@ -224,3 +224,12 @@ La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo
 - `VerificarPaso7.py`, `VerificarAccesos.py` y `VerificarMantenimiento.py` pasaron en tres bases ficticias separadas. Sus recorridos cubrieron filtros, fichas, críticas, CSRF, permisos, sesión, invitaciones, altas, ediciones, borrados y archivos compartidos. `ProbarAltas.py` pasó las dos entradas de escritura y comprobó que la huella original no cambió.
 - Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `php -l` en los PHP modificados y `git diff --check`. El catálogo MySQL de muestras del paso 6 también quedó validado.
 - Capturas visuales: `/tmp/ov1-fase9-final/`. Los resultados completos están en [AUDITORIA.md](AUDITORIA.md); las pruebas conservaron sus capturas y resultados bajo `/tmp/ov1-fase9-pruebas/`.
+
+## Integración del catálogo en la base habitual — 2026-12-30
+
+- Se creó y comprobó el respaldo privado `/tmp/ov1-respaldo-20261230-111740-43e586/Noticias.sql` antes de escribir en MySQL. Directorio `0700`, volcado `0600`; el proceso de `mysqldump` terminó correctamente y el archivo contiene las seis tablas originales esperadas.
+- `tests/MigrarCatalogoIntegrado.php` aplicó las migraciones 001, 002 y 003 a `Noticias` y transfirió únicamente las 50 obras DEMO enlazadas: 50 películas, 50 relaciones de género, 50 vínculos de noticias, 50 pósteres y 50 tráileres. Las 50 noticias existentes quedaron como `evaluacion`.
+- Se conservaron las 50 noticias, 50 fotos, 50 subnoticias de vídeo y cuatro cuentas de la base habitual. No se copiaron las 20 publicaciones de muestra, las ocho obras ficticias, las cuentas ni los comentarios de prueba. Los 44 comentarios y 12 votos huérfanos anteriores permanecen sin cambios.
+- La copia aislada `Noticias_pruebas_e9e8a930f180` recibió la misma migración con perfiles anonimizados. Chrome verificó allí las rutas públicas y privadas autenticadas a 320, 390, 768 y 1440 px. Después, Chromium comprobó la web conectada a `Noticias` en 32 vistas públicas: todas HTTP 200, marco oscuro en login y resto de páginas, cero desbordamientos, 50/50 pósteres cargados, un iframe YouTube y cero errores JavaScript. Las rutas privadas sin sesión redirigieron al login.
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php` (incluida lectura MySQL aislada), `GestionObrasTest.php` y `CriticasTest.php`. El simulador posterior informó cero migraciones pendientes.
+- Queda como trabajo posterior revisar permisos antiguos y conciliar manualmente los huérfanos. No se hizo limpieza de esos registros ni se copiaron cuentas de pruebas.
