@@ -178,7 +178,7 @@ Se revisaron las páginas públicas y descripciones oficiales de varias aplicaci
 
 ### Dos momentos de interacción
 
-Se propone un modo para descubrir obras en el feed y otro para clasificar rápidamente títulos que el usuario conoce. El prototipo deberá diferenciar estos estados con texto, iconos y botones equivalentes a los gestos. Esta separación permite aprovechar una acción de clasificación como señal explícita de visionado, y pedir después una opinión cuando corresponda.
+Se acordaron dos modos: feed vertical para descubrir obras y Swipe para clasificar rápidamente títulos que el usuario conoce. Las pestañas superiores serán Descubrir, Vistas, Por ver y Mis gustos; el botón de modo Swipe estará dentro de Descubrir. En Swipe, el gesto a la derecha marca Ya la vi y el gesto a la izquierda marca Todavía no la he visto. El prototipo deberá diferenciar estos estados con texto, iconos y botones equivalentes a los gestos.
 
 ```mermaid
 flowchart TD
@@ -186,7 +186,7 @@ flowchart TD
     B -->|Sí| C[Registrar como vista]
     B -->|Todavía no| D[Registrar como no vista]
     B -->|Saltar| F[Siguiente tarjeta]
-    C --> E[Opinión rápida opcional]
+    C --> E[Me encantó / Me gustó / Indiferente / No me gustó / Saltar]
     E --> F
     D --> G[Guardar para ver después o saltar]
     G --> F
@@ -195,12 +195,13 @@ flowchart TD
 - El registro de vista, el interés por verla y la opinión son tres señales independientes. El usuario puede quitar una marca vista accidental, corregir la última acción, cambiar una opinión y volver a incluir una obra descartada.
 - En una tarjeta de descubrimiento, los controles de Guardar, Me interesa, Ya la vi y Ver ficha deben estar al alcance del pulgar. La reproducción del tráiler sigue siendo voluntaria. El gesto horizontal se activará sobre el póster con umbral suficiente para evitar que un desplazamiento vertical se interprete como clasificación.
 - En Vistas se muestran pósteres y filtros de reacción. En Por ver aparecen las guardadas o de interés aún pendientes. Cuando una obra se marca como vista, se actualizan las listas y el perfil siguiendo las reglas de producto acordadas.
+- Las obras vistas, guardadas y descartadas se ocultan por defecto de Descubrir. Tendrán filtros para recuperarlas y deshacer los cambios. Una obra marcada Todavía no la he visto puede seguir disponible para descubrir si el usuario no la guarda ni la descarta.
 
 ### Una ficha que se puede entender de un vistazo
 
 | Nivel | Contenido |
 | --- | --- |
-| Tarjeta | Póster, título, año, duración, una frase gancho sin spoilers y etiquetas breves. |
+| Tarjeta | Póster, título, una frase gancho sin spoilers y tres datos esenciales (año, duración y etiqueta temática destacada). |
 | Vista rápida | Tres puntos editoriales sobre qué tipo de experiencia ofrece la obra, puntuaciones con fuente visible y botón de tráiler. |
 | Ficha completa | Sinopsis, dirección, reparto, géneros, reseñas, noticias relacionadas, fotos y vídeos. Los análisis con spoilers pueden quedar plegados y señalizados. |
 
@@ -219,8 +220,9 @@ Ejemplo ilustrativo de tarjeta (datos ficticios):
 > 10 obras valoradas · Temas principales: intriga, bucles temporales y misterio.
 
 - Las preferencias se calcularán sobre las obras valoradas, sus etiquetas, áreas y metadatos confirmados. Una película pendiente o desconocida no debe contar como una opinión negativa. Las reacciones explícitas tendrán mayor peso que miradas, saltos y guardados.
-- La primera versión utilizará reglas transparentes y un número mínimo de opiniones. El perfil mostrará la cantidad de valoraciones en que se basa y permitirá ver o actualizar las preferencias. Las descripciones se limitarán a gustos cinematográficos y se presentarán como estimaciones que pueden cambiar.
+- La primera versión utilizará reglas transparentes y mostrará el primer arquetipo al llegar a diez obras distintas vistas y valoradas. Antes mostrará el progreso. La descripción, los gráficos y las afinidades se actualizarán con las interacciones y correcciones posteriores. Las descripciones se limitarán a gustos cinematográficos y se presentarán como estimaciones que pueden cambiar.
 - El recomendador equilibrará afinidad, variedad y novedades. Explicará el motivo de una recomendación, por ejemplo, que comparte una etiqueta con varias obras previamente apreciadas. Si se incorporan porcentajes, deberán tener una escala explicable y aparecer como afinidad estimada, sin prometer que una película gustará.
+- El perfil de gustos será privado por defecto. El usuario podrá compartir voluntariamente una tarjeta con su arquetipo, resumen y gráficos, con una vista previa del contenido antes de compartirla. El permiso de compartir esa tarjeta será independiente de la visibilidad de sus listas, historial y cuenta.
 
 ### Ajustes al modelo y fases
 
@@ -228,9 +230,9 @@ Ejemplo ilustrativo de tarjeta (datos ficticios):
 | --- | --- |
 | 10.2 | Añadir contenido breve editorial y etiquetas descriptivas para el perfil. Evaluar puntos destacados ordenados por obra y distinguirlos del texto original. |
 | 10.4 | Prototipo de tarjeta con Swipe, botones accesibles, navegación superior por estados, confirmación visible y acción Deshacer. |
-| 10.5 | En `UsuarioObras`, definir un estado de visionado con valores desconocida, no vista o vista, reacción personal opcional, guardada e interés independientes, marca de descarte y fechas. La relación única usuario-obra permitirá corregir acciones sin crear duplicados. |
+| 10.5 | En `UsuarioObras`, definir un estado de visionado con valores desconocida, no vista o vista, reacción personal opcional (encantó, gustó, indiferente, no gustó), guardada e interés independientes, marca de descarte y fechas. La relación única usuario-obra permitirá corregir acciones sin crear duplicados. Saltar no genera una opinión; quitar la marca de vista invalida la opinión para el perfil. |
 | 10.6 | Adaptar `PreferenciasUsuario`, `UsuarioAreas`, `UsuarioEtiquetas` y los eventos mínimos de descubrimiento para ponderar reacciones y construir recomendaciones. El perfil de gustos puede calcularse a partir de datos existentes al principio; una caché derivada sería opcional si el rendimiento lo requiere. |
-| 10.9 | Perfil visual con arquetipo, afinidades y estadísticas derivadas de la biblioteca. Opciones de visibilidad y participación sometidas a la decisión del propietario. |
+| 10.9 | Perfil visual privado con arquetipo, afinidades y estadísticas derivadas de la biblioteca. Tarjeta de gustos compartible de forma voluntaria, independiente de los datos privados. |
 
 Las reacciones rápidas serán preferencias personales. La crítica de `Criticas`, la media pública y los votos de duelos conservarán sus casos de uso separados. El modelo servirá también para películas, series y cortos. Registrar episodios y temporadas concretos se podrá estudiar después de disponer de metadatos fiables por episodio.
 
@@ -238,9 +240,9 @@ La implementación se comprobará con una secuencia que marque una película com
 
 ### Segunda ronda de diez preguntas
 
-Las siguientes opciones se han presentado al propietario para cerrar el diseño. La columna de propuesta recoge una recomendación inicial, pendiente de sus respuestas.
+Las siguientes opciones quedaron confirmadas por el propietario tras responder la segunda ronda de preguntas.
 
-| Nº | Decisión consultada | Propuesta inicial |
+| Nº | Decisión consultada | Respuesta acordada |
 | --- | --- | --- |
 | 1 | Combinación de scroll y Swipe | Feed vertical para descubrir y modo Swipe de clasificación rápida. |
 | 2 | Significado del gesto lateral | Derecha ya la vi; izquierda todavía no la he visto. |
