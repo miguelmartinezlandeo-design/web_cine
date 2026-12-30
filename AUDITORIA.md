@@ -842,3 +842,9 @@ Se revisaron las referencias desde PHP, JavaScript, CSS, pruebas y documentació
 - El archivo de Finder `imagen/.DS_Store`, que estaba ignorado por Git.
 
 Se conserva `app/paginas/indexmv.php` porque aún es una ruta de compatibilidad que redirige a la portada actual y aparece en la comprobación de accesos. Se retiró `php/imagen1/` porque solo contenía tres directorios vacíos y el código actual guarda altas en `imagen/fotoserieypelis/`; se añadió una regla de Git para ignorar esos archivos generados. También se conservaron los archivos locales de credenciales, `database/noticias_dump.sql` (respaldo privado) y los ganchos ocultos de herramientas locales. No se borraron datos, credenciales ni volcados.
+
+## Limpieza de guías de agentes — 2026-12-30
+
+Se retiró la carpeta versionada `agentes/` y su referencia en el árbol de `README.md`. Sus cinco archivos describían una coordinación de subagentes y nombres de modelos anteriores; no tenían dependencias desde la aplicación. La carpeta oculta `.agents` está vacía y no está versionada, por lo que permanece como elemento local del entorno.
+
+La revisión de referencias confirmó que `app/vistas/2columnas.php`, las hojas de estilo principales y los scripts compartidos siguen enlazados. `app/paginas/indexmv.php` continúa como ruta de compatibilidad y aparece en una prueba de seguridad. Las demos de `prototipos/` siguen citadas en el plan futuro. No se retiraron imágenes porque algunas se eligen desde filas de noticias en la base. No se encontró otro candidato versionado que pueda eliminarse con seguridad solo mediante búsquedas estáticas.

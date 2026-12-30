@@ -35,8 +35,7 @@ ov1/
 ├── estilo/                 # Hojas de estilo
 ├── imagen/                 # Recursos gráficos
 ├── database/migrations/    # Migraciones SQL
-├── tests/                  # Pruebas y utilidades
-└── agentes/                # Funciones y pautas de los subagentes del proyecto
+└── tests/                  # Pruebas y utilidades
 ```
 
 La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros combinables), `obra.php` (ficha individual) y `mostrarnoticia.php` (detalle editorial).
@@ -89,4 +88,3 @@ La siguiente parte agrupó las consultas de fotos de portada y los medios del de
 - [AUDITORIA.md](AUDITORIA.md) — inventario técnico, hallazgos y evidencias.
 - [MEMORY.md](MEMORY.md) — plan acordado, decisiones y siguiente paso.
 - [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md) — fase futura de descubrimiento, duelos, catálogo ampliado y participación de la comunidad.
-- [agentes/README.md](agentes/README.md) — funciones de coordinación, programación, navegador y documentación.
