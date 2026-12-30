@@ -1,5 +1,11 @@
 /* >>> Cabecera y pie en las páginas de acceso y administración */
+html:has(body:not(.saintcine-public)), body:not(.saintcine-public) {
+    overflow-x: clip;
+}
 body:not(.saintcine-public) .cabecera-app {
+    position: sticky;
+    top: 8px;
+    z-index: 2000;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -12,6 +18,7 @@ body:not(.saintcine-public) .cabecera-app {
     border-radius: 16px;
     background: #171715;
     color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     box-shadow: 0 12px 30px rgba(20, 19, 16, .15);
 }
 body:not(.saintcine-public) .logo-app {
@@ -79,6 +86,13 @@ body:not(.saintcine-public) .menu-movil > a:focus-visible {
     background: #2b2a26;
     color: var(--sc-yellow, #f5c518);
 }
+body:not(.saintcine-public) .menu-movil > a[aria-current="page"] {
+    background: #2b2a26;
+    color: var(--sc-yellow, #f5c518);
+}
+body:not(.saintcine-public) .menu-movil > form {
+    display: none;
+}
 body.portada.saintcine-public .menu-movil > a.enlace-categoria {
     display: none;
 }
@@ -98,6 +112,7 @@ body:not(.saintcine-public) .pie {
     border-radius: 16px;
     background: #171715;
     color: #c8c7c1;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 body:not(.saintcine-public) .pie-marca {
     justify-self: start;
@@ -134,7 +149,16 @@ body:not(.saintcine-public) .pie-creditos {
         align-items: center;
         gap: 10px;
         margin-top: 8px;
+        top: 8px;
         padding: 10px 12px;
+    }
+    /* >>> Mantener visible el contenido bajo el panel móvil */
+    body:not(.saintcine-public):has(.menu-movil.activo)::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1990;
+        background: rgba(15, 15, 14, .25);
     }
     body:not(.saintcine-public) .wrapper:has(.menu-movil.activo) .cabecera-app {
         z-index: 2020;
@@ -180,7 +204,7 @@ body:not(.saintcine-public) .pie-creditos {
         flex-direction: column;
         align-items: stretch;
         justify-content: flex-start;
-        width: min(320px, 86vw);
+        width: min(300px, 78vw);
         height: calc(100vh - 24px);
         height: calc(100dvh - 24px);
         max-width: none;
@@ -190,7 +214,9 @@ body:not(.saintcine-public) .pie-creditos {
         overflow-y: auto;
         border: 1px solid #45443f;
         border-radius: 16px;
-        background: #1b1b19;
+        background: rgba(23, 23, 21, .88);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
         box-shadow: 0 24px 60px rgba(0,0,0,.35);
         transform: translateX(calc(100% + 24px));
         visibility: hidden;
@@ -214,6 +240,13 @@ body:not(.saintcine-public) .pie-creditos {
     body:not(.saintcine-public) .menu-movil a:hover, body:not(.saintcine-public) .menu-movil a:focus-visible {
         background: #45443f;
         color: #fff;
+    }
+    body:not(.saintcine-public) .menu-movil a[aria-current="page"] {
+        background: #45443f;
+        color: var(--sc-yellow, #f5c518);
+    }
+    body:not(.saintcine-public) .menu-movil > form {
+        display: block;
     }
     body:not(.saintcine-public) .pie {
         grid-template-columns: 1fr;

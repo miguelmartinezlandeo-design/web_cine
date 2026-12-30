@@ -1,7 +1,5 @@
 <div class="wrapper">
 <header class="cabecera-app">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=<?= filemtime(ROOT_PATH.'estilo/estilo1.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/botonvuelta.css?v=<?= filemtime(ROOT_PATH.'estilo/botonvuelta.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/marco-compartido.css?v=<?= filemtime(ROOT_PATH.'estilo/marco-compartido.css') ?>">
@@ -13,23 +11,11 @@
                     <a class="marca-saintcine" href="<?= BASE_URL ?>index.php" aria-label="Saint Cine, inicio">SAINT <span>CINE</span></a>
                     </div>
 
-                    <!-- acciones derecha -->
-                    <div class="acciones-app">
-
                     <?php
                     $archivoActual = basename($_SERVER['PHP_SELF']);
-                    if($archivoActual !== 'index.php'):
+                    $tipoActual = is_string($_GET['tipo'] ?? null) ? $_GET['tipo'] : '';
+                    $categoriaActual = is_string($_GET['menubar'] ?? null) ? $_GET['menubar'] : '';
                     ?>
-
-                    <a href="<?= BASE_URL ?>index.php" class="btn-ver-sitio" title="Volver a la página principal">
-                    Inicio
-                    </a>
-
-                    <?php
-                    endif;
-                    ?>
-
-                    </div>
 
                     <?php if($archivoActual == 'modificar.php' || $archivoActual == 'grabar.php' || $archivoActual == 'subnoticiagregar.php'): ?>
 
@@ -47,15 +33,15 @@
 
                     <nav class="menu-movil" id="menuMovil" aria-label="Navegación principal">
 
-                    <a href="<?= BASE_URL ?>index.php">Inicio</a>
-                    <a href="<?= BASE_URL ?>catalogo.php?tipo=pelicula">Películas</a>
-                    <a href="<?= BASE_URL ?>catalogo.php?tipo=serie">Series</a>
-                    <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
-                    <a href="<?= BASE_URL ?>usuario/usuario.php">Cuenta</a>
+                    <a href="<?= BASE_URL ?>index.php" <?= $archivoActual === 'index.php' && $categoriaActual === '' ? 'aria-current="page"' : '' ?>>Inicio</a>
+                    <a href="<?= BASE_URL ?>catalogo.php?tipo=pelicula" <?= $archivoActual === 'catalogo.php' && $tipoActual === 'pelicula' ? 'aria-current="page"' : '' ?>>Películas</a>
+                    <a href="<?= BASE_URL ?>catalogo.php?tipo=serie" <?= $archivoActual === 'catalogo.php' && $tipoActual === 'serie' ? 'aria-current="page"' : '' ?>>Series</a>
+                    <a href="<?= BASE_URL ?>catalogo.php" <?= $archivoActual === 'catalogo.php' && $tipoActual === '' ? 'aria-current="page"' : '' ?>>Catálogo</a>
+                    <a href="<?= BASE_URL ?>usuario/usuario.php" <?= in_array($archivoActual, ['usuario.php', 'usuarioadmin.php', 'registro.php'], true) ? 'aria-current="page"' : '' ?>>Cuenta</a>
                     <?php if(isset($query_menu)): ?>
                     <?php while ($cat = mysqli_fetch_assoc($query_menu)): ?>
 
-                    <a class="enlace-categoria" href="<?= BASE_URL ?>index.php?menubar=<?= (int) $cat['Idcategoriap'] ?>">
+                    <a class="enlace-categoria" href="<?= BASE_URL ?>index.php?menubar=<?= (int) $cat['Idcategoriap'] ?>" <?= $categoriaActual === (string) $cat['Idcategoriap'] ? 'aria-current="page"' : '' ?>>
                     <?= htmlspecialchars($cat['nombre'], ENT_QUOTES, 'UTF-8') ?>
                     </a>
 
@@ -88,6 +74,10 @@
                     menuMovil.classList.toggle("activo", abierto);
                     hamburger.setAttribute("aria-expanded", String(abierto));
                     hamburger.setAttribute("aria-label", abierto ? "Cerrar menú de navegación" : "Abrir menú de navegación");
+                    hamburger.textContent = abierto ? "×" : "☰";
+                    if(!abierto){
+                    hamburger.focus();
+                    }
                     }
 
                     hamburger.addEventListener("click", function(){

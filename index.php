@@ -69,17 +69,9 @@ $result = mysqli_query($conn, $phpnoticia);
 
 <main id="contenido" class="area-noticias-moderna">
 
-    <div class="navbar-filtros" role="group" aria-label="Controles de navegacion y paginacion">
+    <div class="navbar-filtros" role="group" aria-label="Filtros de noticias y paginación">
 
-        <!-- 1. IZQUIERDA: Cuenta -->
-        <div class="nav-cuenta">
-            <a href="<?= BASE_URL ?>usuario/usuario.php" class="btn-usuario">
-                <img src="<?= BASE_URL ?>imagen/user.png" alt="" width="24" height="24">
-                <span>Cuenta</span>
-            </a>
-        </div>
-
-        <!-- 2. CENTRO: Categorias -->
+        <!-- >>> Filtros de portada; Cuenta y Catálogo están en la cabecera común. -->
         <nav class="nav-filtros filtro-botones" aria-label="Filtrar noticias por categoria">
 
             <a href="index.php"
@@ -87,9 +79,6 @@ $result = mysqli_query($conn, $phpnoticia);
             <?= $menubar === 0 ? 'aria-current="page"' : '' ?>>
             Todas
             </a>
-
-            <!-- >>> Acceso al catálogo de películas y series -->
-            <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
 
             <?php
             $query_menu = mysqli_query($conn, $menu);

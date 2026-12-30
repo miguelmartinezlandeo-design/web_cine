@@ -189,7 +189,7 @@ Las ocho decisiones visuales del usuario quedan incorporadas al plan siguiente. 
 | Fase | Trabajo acordado | Criterio de aceptación | Estado |
 | --- | --- | --- | --- |
 | 9.1 | Unificar la cabecera, el pie y la navegación | Marco compartido en portada, catálogo, fichas, noticias, login y registro. Enlaces a Inicio, Películas, Series, Catálogo y Cuenta. | Implementado; falta revisión de páginas privadas autenticadas |
-| 9.2 | Cabecera fija y menú móvil | Cabecera compacta que permanece arriba. Panel lateral semitransparente y fondo ligeramente oscurecido, con parte de la página visible detrás. Enlaces legibles, cierre con botón, toque exterior y Escape, y retorno del foco. | Pendiente |
+| 9.2 | Cabecera fija y menú móvil | Cabecera compacta que permanece arriba. Panel lateral semitransparente y fondo ligeramente oscurecido, con parte de la página visible detrás. Enlaces legibles, cierre con botón, toque exterior y Escape, y retorno del foco. | Implementado; verificado en Chromium |
 | 9.3 | Login y registro | Tarjeta clara de formulario junto a una imagen cinematográfica en escritorio. En móvil se adapta a una columna y prioriza el formulario. Cabecera y pie coherentes con el resto del portal. | Pendiente |
 | 9.4 | Portada | Carrusel de varias noticias destacadas con imágenes y títulos, controles de navegación accesibles mediante teclado y táctil. Conservar filtros de género y paginación. | Pendiente |
 | 9.5 | Catálogo, fichas y noticias | Cuadrícula de pósteres con título, género y puntuación real de las críticas aprobadas, indicando cuando no hay valoraciones. En fichas y noticias, imagen protagonista, datos a continuación y lectura cómoda. Mantener acceso a tráiler, artículos relacionados, críticas y comentarios. | Pendiente |
@@ -198,10 +198,17 @@ Las ocho decisiones visuales del usuario quedan incorporadas al plan siguiente. 
 
 ### Punto de inicio
 
-Comenzar por 9.1, corrigiendo la estructura HTML de login y registro y centralizando el marco visual compartido. Revisar los cambios previos de cabecera y CSS aún sin commit y guardar su estado con la revisión de la fase. Las comprobaciones se harán en una copia aislada; la base habitual sigue pendiente de migración y solo se modificará con autorización explícita. Trabajar en la rama `fase-9-diseno-responsive`, guardar cada mejora en un commit y hacer push únicamente cuando lo solicite el usuario.
+La fase actual es 9.3: modernizar login y registro con tarjeta clara e imagen cinematográfica. Mantener las comprobaciones en una copia aislada; la base habitual sigue pendiente de migración y solo se modificará con autorización explícita. Trabajar en la rama `fase-9-diseno-responsive`, guardar cada mejora en un commit y hacer push únicamente cuando lo solicite el usuario.
 
 ### Resultado parcial de 9.1
 
 - Cabecera y pie con estilos compartidos también en acceso y administración. Login y registro corrigen su estructura de documento. El menú incluye Películas y Series mediante los filtros del catálogo.
 - Chromium sin interfaz revisó portada, catálogo, ficha, noticia, login, registro y login alternativo a 390 y 1440 px, 14 vistas HTTP 200 con cabecera y pie oscuros y sin desbordamiento horizontal. La comprobación usó una copia aislada con la base integrada de pruebas.
-- Falta comprobar visualmente las páginas privadas autenticadas. La fase 9.2 todavía debe introducir el panel lateral semitransparente y la cabecera fija acordados.
+- Falta comprobar visualmente las páginas privadas autenticadas. La fase 9.2 completa el marco fijo y el menú móvil; su recorrido está documentado a continuación.
+
+### Resultado de 9.2 — navegación responsive
+
+- Cabecera compacta sticky a 8 px del borde superior en móvil y escritorio. El panel lateral tiene fondo `rgba(23, 23, 21, .88)`, blur y una capa de oscurecimiento al 25 %. El toque fuera cierra el panel sin activar el contenido que queda debajo; Escape lo cierra y devuelve el foco al botón.
+- La navegación compartida marca la página activa con `aria-current`. Se retiraron el Inicio duplicado en la cabecera y los accesos repetidos a Cuenta y Catálogo de la barra de filtros de portada; esta conserva categorías y paginación.
+- Chromium revisó ocho rutas —portada, catálogo general y filtrado, ficha, noticia, login y registro— a 390 y 1440 px: 16 vistas HTTP 200 con cabecera presente y sin errores JavaScript. A 390 px, la cabecera quedó a 8 px tras desplazar 600 px; se verificaron apertura, toque exterior, Escape, retorno del foco y estado activo de Películas. El login mostró el mismo panel y overlay. A 1440 px, la cabecera también quedó a 8 px tras desplazar la portada.
+- Vista interactiva disponible en [la copia de pruebas local](http://127.0.0.1:49123/ov1/index.php). Capturas del menú en [móvil](/tmp/ov1-nav-menu.png) y [login](/tmp/ov1-nav-login.png). No se enviaron formularios ni se modificó ninguna base.

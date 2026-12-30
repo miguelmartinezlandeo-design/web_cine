@@ -704,10 +704,18 @@ También hay estructura HTML que conviene corregir: `usuario/usuario.php` incluy
 
 El panel y las rutas `admin/grabar.php`, `admin/criticas.php` y `admin/obras.php` redirigieron a login al no haber sesión. Ese comportamiento es coherente con el control de acceso; no se inspeccionó la presentación autenticada porque no se usó una cuenta ficticia. `AGENTS.md` indica `rediseno-moderno`, pero la rama real es `fase-9-diseno-responsive`. `tests/README.md` conserva URLs y credenciales de copias temporales antiguas; sirven como historial, pero no describen un servidor activo. Las capturas usadas para el hallazgo de login están en `/tmp/ov1-auditoria-login-1440.png` y `/tmp/ov1-auditoria-login-mobile-device.png`.
 
-Siguiente corrección recomendada: dar a login y registro un documento HTML válido, colocar la cabecera dentro del cuerpo y aplicar de forma explícita el estilo compartido. Después, revisar el panel y las vistas administrativas con una sesión de pruebas autorizada. Los cambios de cabecera y CSS posteriores a `ca83d2d` siguen sin commit.
+La fase 9.1 posterior corrigió el HTML de login y registro y les aplicó el marco compartido. La revisión de esta auditoría solo cubrió páginas sin sesión; queda pendiente la presentación de paneles autenticados. Los cambios posteriores a `ca83d2d` seguían sin commit al iniciar la fase 9.2.
 
-El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Incluye el marco compartido, el menú lateral semitransparente, la cabecera fija compacta, login y registro, carrusel de portada, catálogo de pósteres con puntuación, fichas y noticias, panel privado y revisión integral. Todas estas fases están pendientes de ejecución.
+El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Las fases 9.1 y 9.2 están implementadas; 9.3 a 9.7 siguen pendientes.
 
 ## Fase 9.1 — marco compartido
 
 Se añadió `estilo/marco-compartido.css` para aplicar la identidad de cabecera y pie a las páginas de acceso y administración que usan estilos anteriores. Se corrigió la estructura de login y registro y se añadieron enlaces directos a películas y series filtradas. La revisión con Chromium sin interfaz utilizó una copia temporal y base aislada. Portada, catálogo, ficha, noticia, login, registro y login alternativo respondieron 200 a 390 y 1440 px, con cabecera y pie oscuros y sin desbordamiento horizontal. La comprobación no incluyó páginas privadas con sesión iniciada. `php -l` pasó en los PHP modificados y `git diff --check` pasó.
+
+## Fase 9.2 — navegación responsive
+
+La cabecera compartida queda compacta y sticky. En móvil, el menú aparece como panel lateral semitransparente con blur y una capa oscura ligera; el contenido sigue visible detrás. La misma interacción se aplica a páginas públicas y al login mediante `estilo/saintcine-public.css` y `estilo/marco-compartido.css`. La cabecera marca la sección activa y la portada ya no repite Cuenta ni Catálogo en la barra de filtros.
+
+La copia de revisión `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada en solo lectura a `Noticias_pruebas_2d5207536612`, se abrió en Chromium. Ocho rutas —portada, catálogo general y filtrado, ficha, noticia, login y registro— respondieron HTTP 200 a 390 y 1440 px (16 vistas); la cabecera compartida apareció en todas y no hubo errores JavaScript. A 390 px el menú abrió, cerró con toque exterior sin navegar y con Escape devolvió el foco al botón. La ruta de películas mostró `aria-current="page"`. El mismo panel y overlay funcionaron en login. Tras desplazar 600 px, la cabecera quedó a 8 px del borde en móvil y escritorio.
+
+Vista interactiva: [portal local](http://127.0.0.1:49123/ov1/index.php). Evidencias: [menú móvil](/tmp/ov1-nav-menu.png) y [menú móvil en login](/tmp/ov1-nav-login.png). No se enviaron formularios ni se escribieron bases.
