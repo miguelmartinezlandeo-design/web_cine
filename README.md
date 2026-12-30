@@ -49,7 +49,7 @@ La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros c
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
 5. Abrir [el portal local](http://localhost/ov1/index.php).
 
-Las migraciones 001, 002 y 003 se aplicaron en la base local `Noticias` el 2026-12-30 después de crear un respaldo privado. Se integraron 50 fichas DEMO con sus publicaciones y medios. Sus metadatos siguen pendientes de verificación antes de publicarse como catálogo definitivo; los permisos heredados también siguen pendientes. Los comentarios, reacciones y votos huérfanos se limpiaron el 2026-12-30. La migración 005 para proteger esas relaciones se probó en aislamiento y aún no se aplicó a `Noticias`. La configuración Apache de protección está preparada en `deploy/apache/`; su instalación requiere privilegios de administrador. No se incluye un esquema completo para instalar desde cero.
+Las migraciones 001, 002, 003 y 005 se aplicaron en la base local `Noticias` después de crear respaldos privados. La 005 añade claves foráneas para comentarios, respuestas, reacciones y votos; su prueba aislada verificó también las eliminaciones en cascada. Se integraron 50 fichas DEMO con sus publicaciones y medios. Sus metadatos siguen pendientes de verificación antes de publicarse como catálogo definitivo; los permisos heredados también siguen pendientes. Los comentarios, reacciones y votos huérfanos se limpiaron el 2026-12-30. La configuración Apache de protección está preparada en `deploy/apache/`; su instalación requiere privilegios de administrador. No se incluye un esquema completo para instalar desde cero.
 
 ## Pruebas
 

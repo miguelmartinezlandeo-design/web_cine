@@ -781,11 +781,11 @@ La revisión fue de solo lectura. El esquema anterior a la integración tenía l
 
 La base habitual previa a la integración ya tenía 50 noticias y sus 50 fotos y 50 subnoticias de vídeo. Las filas `Obras` con metadatos DEMO se incorporaron después al integrar el catálogo; los medios se reutilizaron desde las noticias relacionadas.
 
-### Claves foráneas de interacciones — probadas en aislamiento
+### Claves foráneas de interacciones — aplicadas y verificadas
 
 Se añadió `database/migrations/005_integridad_interacciones.sql`. Añade referencias de comentarios y votos a noticias, de reacciones a comentarios y una relación compuesta de respuestas al comentario padre y a la misma noticia. Las eliminaciones dependientes se propagan con `ON DELETE CASCADE`.
 
-`php tests/IntegridadInteraccionesTest.php` pasó en una base aislada creada para esa ejecución. Rechazó comentarios y votos de noticias inexistentes, respuestas sin padre y respuestas que apuntan a otra noticia; verificó el borrado en cascada de respuestas, reacciones y votos, y conservó los datos de otra noticia. La base temporal se eliminó al terminar. Las comprobaciones de solo lectura previas dieron cero referencias inválidas en `Noticias`. La migración no se aplicó a la base habitual.
+`php tests/IntegridadInteraccionesTest.php` pasó en una base aislada creada para esa ejecución. Rechazó comentarios y votos de noticias inexistentes, respuestas sin padre y respuestas que apuntan a otra noticia; verificó el borrado en cascada de respuestas, reacciones y votos, y conservó los datos de otra noticia. La base temporal se eliminó al terminar. El 2026-12-30, con autorización, se aplicó la migración a `Noticias` después de crear y comprobar `/tmp/ov1-respaldo-20261230-212612-cb7a40/Noticias.sql`. La verificación posterior no encontró referencias inválidas ni migraciones pendientes y confirmó las 50 obras y noticias integradas.
 
 ### Protección HTTP de archivos internos — instalación pendiente
 
