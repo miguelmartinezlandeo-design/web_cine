@@ -132,7 +132,13 @@ Playwright para Python está instalado en `/home/miguel/.local/share/saintcine-p
 
 ### Pendientes de la base habitual antes de despliegue
 
-La anotación anterior corresponde al cierre de 8.6 y quedó superada el 2026-12-30: se aplicaron 001/002/003 a `Noticias` con respaldo verificado y se añadieron las 50 obras DEMO y sus relaciones. Siguen pendientes la conciliación de permisos `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos; no borrarlos automáticamente. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
+La anotación anterior corresponde al cierre de 8.6 y quedó superada el 2026-12-30: se aplicaron 001/002/003 a `Noticias` con respaldo verificado y se añadieron las 50 obras DEMO y sus relaciones. El 2026-12-30, tras autorización, se eliminaron en una transacción 44 comentarios huérfanos, sus 19 reacciones y 12 votos huérfanos; antes se guardó una copia privada en `/tmp/ov1-huerfanos-20261230-203724-14a2be/filas.json`. La verificación posterior encontró cero filas huérfanas en esos vínculos.
+
+La base habitual aún no tiene claves foráneas entre `comentarios_noticias.Idnoticia` y `Noticias.Idnoticia`, en `comentarios_noticias.parent_id`, entre `votos_noticias.Idnoticia` y `Noticias.Idnoticia`, ni entre `reacciones_comentarios.Idcomentario` y `comentarios_noticias.id`. Evaluar una migración preventiva en una base aislada antes de aplicarla.
+
+Permisos pendientes: se confirmaron `CrearNoticia` para usuario 2 en Terror y Ficción, y `Responsable` para usuario 3 en Comedia. Ambos carecen de filas `Visualizacion`; el usuario 1 tiene nueve asignaciones en Terror, Comedia y Ficción, pero ninguna fila de `Privilegios`. No se cambiaron permisos. `Visualizacion` sigue activa: `Noticias.Idcategoria` referencia esa tabla y el código editorial la usa junto con `Privilegios`. Conservarla hasta reemplazar de forma planificada el vínculo y sus usos; decidir después si se crearán las asignaciones necesarias para usuarios 2 y 3.
+
+El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
 
 El paso 8 queda funcionalmente verificado con la limitación explícita de que MP4/OGG/OGV no se repitieron en el recorrido 8.6. Después continuar con el diseño final (paso 9).
 

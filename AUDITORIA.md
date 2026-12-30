@@ -764,7 +764,11 @@ Después se usó Chromium contra la web local conectada a la base habitual, sin 
 
 También pasaron `php tests/CrearPublicacionTest.php`, `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_12a16d52e2` en lectura, `php tests/GestionObrasTest.php` y `php tests/CriticasTest.php`.
 
-Siguen pendientes la conciliación de permisos heredados `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos. No se borraron ni reasignaron esos registros. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.
+El 2026-12-30 se limpiaron, con autorización, 44 comentarios sin noticia existente, las 19 reacciones asociadas a esos comentarios y 12 votos sin noticia. Una copia privada de las filas se guardó fuera de Git antes de la transacción. La comprobación posterior encontró cero comentarios sin noticia, cero votos sin noticia, cero reacciones sin comentario y cero reacciones asociadas a comentarios sin noticia.
+
+La inspección de `information_schema.KEY_COLUMN_USAGE` confirmó que `comentarios_noticias.Idnoticia` y `votos_noticias.Idnoticia` no tienen clave foránea a `Noticias.Idnoticia`; tampoco existe clave foránea para `comentarios_noticias.parent_id` ni de `reacciones_comentarios.Idcomentario` a `comentarios_noticias.id`. Las tablas son InnoDB. Conviene preparar y probar en una base aislada una migración de integridad referencial para evitar nuevos huérfanos.
+
+Los permisos confirmados siguen sin conciliarse con `Visualizacion`: el usuario 2 tiene `CrearNoticia` para Terror y Ficción; el usuario 3, `Responsable` para Comedia; ninguno tiene asignaciones en `Visualizacion`. El usuario 1 conserva nueve asignaciones en Terror, Comedia y Ficción, pero no tiene filas en `Privilegios`. No se modificaron permisos. La tabla `Visualizacion` permanece activa porque `Noticias.Idcategoria` la referencia y el flujo editorial la consulta junto con `Privilegios`; no retirarla hasta migrar esas dependencias. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.
 
 <!-- >>> Refactorización segura de formularios y editor -->
 ## Refactorización de formularios editoriales y editor administrativo
