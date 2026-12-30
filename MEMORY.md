@@ -14,7 +14,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 2 | Alcance funcional y revisión en navegador | Cerrado por decisión del usuario, con incidencias registradas |
 | 3 | Estabilización de filtros y flujos administrativos | Implementado (`bb34d6f`) |
 | 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
-| 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
+| 5 | Separación gradual con Clean Architecture | En curso: alta, mantenimiento editorial, catálogo, críticas, borrado editorial y visitas |
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
 | 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
@@ -24,7 +24,8 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 
 - Rama de trabajo `fase-9-diseno-responsive`, código sencillo y comentarios `>>>` en las secciones modificadas. Seguir [AGENTS.md](AGENTS.md). El PR #1 permanece sin cambios.
 - Mantener `Visualizacion` para la relación usuario-categoría. Los tipos `noticia`, `evaluacion` y `retrospectiva` se guardan en `Noticias.tipo_contenido`. Las publicaciones anteriores permanecen sin clasificar hasta su revisión.
-- Organizar Clean Architecture gradualmente. El módulo `app/contenido/` contiene el caso de uso de alta, su dominio, puerto y adaptador MySQL, compartidos por ambas entradas web.
+- Organizar Clean Architecture gradualmente. `app/contenido/`, `app/obras/` y `app/criticas/` contienen casos de uso, puertos y adaptadores; las entradas públicas y administrativas conservan sus rutas y componen esos módulos.
+- En la continuación actual se extrajeron el borrado transaccional del árbol de comentarios y el contador de visitas a casos de uso y puertos en `app/contenido/`. Sus adaptadores MySQL mantienen las comprobaciones y la semántica previas.
 - La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
 - El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
 - La fase 9 añade una capa visual pública responsive y estado accesible al menú compartido. La verificación observada y sus límites están registrados al final de este documento y en [AUDITORIA.md](AUDITORIA.md).

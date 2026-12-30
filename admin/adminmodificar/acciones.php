@@ -1,76 +1,5 @@
 <?php
 // >>> Procesar acciones editoriales antes de cargar la vista.
-// >>> Eliminar comentarios y sus respuestas junto con todas sus reacciones
-function eliminarArbolComentarioEditorial(mysqli $conn, int $noticia, int $idComentario, int $usuario, string $accion): void
-{
-    $conn->begin_transaction();
-    try {
-        // >>> Bloquear y volver a validar la noticia antes de sus comentarios
-        $permiso = $conn->prepare("SELECT n.Idnoticia FROM Noticias n
-            JOIN Visualizacion v ON v.Idcategoria=n.Idcategoria
-            JOIN Categorias c ON c.Idcategoria=v.Idcategoria1
-            JOIN Privilegios p ON p.Idcategoria=c.Idcategoriap AND p.Idusuario=n.Idusuario
-            WHERE n.Idnoticia=? AND n.Idusuario=?
-              AND p.privilegio IN ('CrearNoticia','Responsable') FOR UPDATE");
-        if (!$permiso) throw new RuntimeException('No se pudo revisar el permiso editorial.');
-        $permiso->bind_param('ii', $noticia, $usuario);
-        if (!$permiso->execute() || !$permiso->get_result()->fetch_assoc()) {
-            throw new DomainException('El permiso editorial ya no está vigente.');
-        }
-        $permiso->close();
-
-        $consulta = $conn->prepare("SELECT c.id, c.parent_id, padre.id AS padre_id, padre.parent_id AS padre_parent_id
-            FROM comentarios_noticias c
-            LEFT JOIN comentarios_noticias padre ON padre.id=c.parent_id AND padre.Idnoticia=c.Idnoticia
-            WHERE c.id=? AND c.Idnoticia=? FOR UPDATE");
-        if (!$consulta) throw new RuntimeException('No se pudo revisar el comentario.');
-        $consulta->bind_param('ii', $idComentario, $noticia);
-        if (!$consulta->execute()) throw new RuntimeException('No se pudo revisar el comentario.');
-        $comentario = $consulta->get_result()->fetch_assoc();
-        $consulta->close();
-        if (!$comentario) throw new DomainException('El comentario no pertenece a esta noticia.');
-
-        $esRespuesta = $comentario['parent_id'] !== null;
-        if (($accion === 'eliminar_completo' && $esRespuesta) || ($accion === 'eliminar_respuesta' && !$esRespuesta)) {
-            throw new DomainException('El tipo de comentario no coincide con la acción.');
-        }
-        if ($esRespuesta && ($comentario['padre_id'] === null || $comentario['padre_parent_id'] !== null)) {
-            throw new DomainException('La respuesta no pertenece a un comentario principal válido.');
-        }
-
-        // >>> Reunir los descendientes para que ninguna respuesta quede huérfana
-        $ids = [(int) $comentario['id']];
-        for ($indice = 0; $indice < count($ids); $indice++) {
-            $hijos = $conn->prepare('SELECT id FROM comentarios_noticias WHERE parent_id=? AND Idnoticia=? FOR UPDATE');
-            if (!$hijos) throw new RuntimeException('No se pudieron revisar las respuestas.');
-            $hijos->bind_param('ii', $ids[$indice], $noticia);
-            if (!$hijos->execute()) throw new RuntimeException('No se pudieron revisar las respuestas.');
-            $filas = $hijos->get_result()->fetch_all(MYSQLI_ASSOC);
-            $hijos->close();
-            foreach ($filas as $fila) {
-                $idHijo = (int) $fila['id'];
-                if (!in_array($idHijo, $ids, true)) $ids[] = $idHijo;
-            }
-        }
-
-        $borrarReacciones = $conn->prepare('DELETE FROM reacciones_comentarios WHERE Idcomentario=?');
-        $borrarComentario = $conn->prepare('DELETE FROM comentarios_noticias WHERE id=? AND Idnoticia=?');
-        if (!$borrarReacciones || !$borrarComentario) throw new RuntimeException('No se pudieron preparar los borrados.');
-        foreach ($ids as $id) {
-            $borrarReacciones->bind_param('i', $id);
-            if (!$borrarReacciones->execute()) throw new RuntimeException('No se pudieron borrar las reacciones.');
-            $borrarComentario->bind_param('ii', $id, $noticia);
-            if (!$borrarComentario->execute()) throw new RuntimeException('No se pudo borrar el comentario.');
-        }
-        $borrarReacciones->close();
-        $borrarComentario->close();
-        $conn->commit();
-    } catch (Throwable $error) {
-        $conn->rollback();
-        throw $error;
-    }
-}
-
 if ($noticiaSeleccionada > 0) {
     exigirNoticiaEditable($conn, $idUsuario, $noticiaSeleccionada, $categoria);
 }
@@ -107,7 +36,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // >>> Borrado confirmado de comentario o respuesta, validando noticia y nivel
     if (in_array($accion, ['eliminar_respuesta', 'eliminar_completo'], true)) {
         try {
-            eliminarArbolComentarioEditorial($conn, $noticiaObjetivo, $idElemento, $idUsuario, $accion);
+            require_once ROOT_PATH . 'php/mantenimiento_editorial.php';
+            $tipoBorrado = $accion === 'eliminar_completo'
+                ? App\Contenido\Dominio\TipoEliminacionComentario::COMENTARIO
+                : App\Contenido\Dominio\TipoEliminacionComentario::RESPUESTA;
+            eliminarArbolComentariosEditorial($conn)->ejecutar($noticiaObjetivo, $idElemento, $idUsuario, $tipoBorrado);
             $_SESSION['mensaje'] = $accion === 'eliminar_completo'
                 ? 'Comentario y respuestas eliminados.' : 'Respuesta y sus respuestas eliminadas.';
         } catch (Throwable $error) {
