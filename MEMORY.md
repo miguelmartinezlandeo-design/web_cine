@@ -261,3 +261,10 @@ La ampliación de [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md#10-ampliación-del-plan-
 El propietario manifestó que le gusta la demo de Swipe y solicitó planificar su integración con el Saint Cine existente. La sección [11 de PLAN_EVOLUCION.md](PLAN_EVOLUCION.md#11-integración-de-la-demo-swipe-con-el-portal-actual) detalla la portada híbrida, navegación móvil y escritorio, continuidad de noticias y fichas, rutas propuestas, tablas y campos MySQL, flujo de acciones personales, Clean Architecture y secuencia de entregas. Se propone adelantar el primer perfil de gustos a 10.6 junto a la personalización, antes de los duelos y torneos.
 
 El trabajo sigue en planificación futura. La demo conserva su utilidad como referencia visual. Las migraciones, páginas, cambios funcionales y escrituras en MySQL están pendientes del inicio de la fase 10.
+
+## Demo integral de la futura web
+
+- El propietario pidió visualizar la web completa en móvil y escritorio antes de implementarla. Se creó [prototipos/saintcine-demo.html](prototipos/saintcine-demo.html), con portada, áreas, catálogo con búsqueda y filtros, fichas, noticias, cuenta, acceso, administración conceptual, feed, Swipe, biblioteca, perfil de gustos y duelos.
+- La demo usa pósteres locales y datos de ejemplo. Guarda en `localStorage` las acciones de la biblioteca y los votos de muestra. El perfil, sus gráficos, el ranking y las noticias son ilustrativos. Las áreas de series y cortos muestran un estado vacío cuando no hay obras de ejemplo. El tráiler, la administración y el acceso representan flujos futuros.
+- Chromium automatizado verificó a 390 y 1440 px portada, búsqueda, ficha, guardado, reacción de Swipe, biblioteca, perfil, voto de ejemplo, artículo y cuenta. A 320 px verificó menú, Escape, arrastres con puntero, deshacer y formulario de acceso de ejemplo. El estado de la base de datos no se consultó durante la demo.
+- Vista previa local de esta sesión: `http://127.0.0.1:39103/prototipos/saintcine-demo.html`. El HTML puede abrirse desde el proyecto. El siguiente paso es recoger las impresiones del propietario sobre el diseño antes de iniciar la implementación del plan.
