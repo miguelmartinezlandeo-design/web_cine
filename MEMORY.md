@@ -239,3 +239,9 @@ La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo
 - Confirmadas sin referencias de aplicación y retiradas dos hojas CSS antiguas, el fondo asociado, la vista de tres columnas, un helper de redimensionado sin llamadas y seis recursos gráficos antiguos o sin uso. Se quitó también `imagen/.DS_Store`.
 - Se mantuvo la ruta de compatibilidad `app/paginas/indexmv.php`, que redirige a la portada y aparece en las pruebas de acceso. Se retiró `php/imagen1/` porque solo contenía directorios vacíos y no tenía referencias activas; ahora Git ignora los medios generados en `imagen/fotoserieypelis/noticia_*`. Se conservaron las credenciales locales, el volcado privado y los archivos de herramientas locales.
 - Detalle de archivos retirados y criterios en [AUDITORIA.md](AUDITORIA.md). Se actualizaron el mapa de aplicación y el estado de migraciones en [README.md](README.md).
+
+## Propuesta acordada para la fase 10 — evolución interactiva
+
+El propietario definió diez decisiones sobre una futura experiencia de descubrimiento de cine. El plan completo se guarda en [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md). Incluye las cuatro áreas editoriales, el feed vertical móvil, los cortos, las listas y las preferencias de usuario, los duelos con votos registrados, los rankings Elo por área, los torneos semanales, TMDb y el perfil con retos y estadísticas.
+
+Se acordó planificar estas mejoras para más adelante. Al retomar, empezar por la fase 10.1 y revisar las dependencias, los permisos y las bases de pruebas. Los cambios funcionales y las migraciones de esta fase están pendientes.

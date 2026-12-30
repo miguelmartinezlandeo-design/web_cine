@@ -84,4 +84,5 @@ La fase 9 pasó `php -l` en los cinco PHP modificados y `git diff --check`. Chro
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.
 - [AUDITORIA.md](AUDITORIA.md) — inventario técnico, hallazgos y evidencias.
 - [MEMORY.md](MEMORY.md) — plan acordado, decisiones y siguiente paso.
+- [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md) — fase futura de descubrimiento, duelos, catálogo ampliado y participación de la comunidad.
 - [agentes/README.md](agentes/README.md) — funciones de coordinación, programación, navegador y documentación.
