@@ -49,7 +49,7 @@ La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros c
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
 5. Abrir [el portal local](http://localhost/ov1/index.php).
 
-Las migraciones `001_add_tipo_contenido_to_noticias.sql` y `002_crear_obras_y_criticas.sql` están verificadas en bases de pruebas y pendientes en la base habitual. Antes de desplegar, revisar también que los permisos de `Privilegios` coincidan con las asignaciones editoriales de `Visualizacion`. Para comprobar el catálogo, usar la prueba aislada del modelo.
+Las migraciones 001, 002 y 003 se aplicaron en la base local `Noticias` el 2026-12-30 después de crear un respaldo privado. Se integraron 50 fichas DEMO con sus publicaciones y medios. Esas fichas necesitan revisión editorial antes de presentarse como catálogo definitivo; también quedan por revisar permisos heredados y registros huérfanos de comentarios/votos. No se incluye un esquema completo para instalar desde cero.
 
 ## Pruebas
 

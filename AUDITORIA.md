@@ -40,9 +40,9 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Área | Archivos principales | Responsabilidad |
 | --- | --- | --- |
 | Portada | `index.php`, `estilo/index-modern.css` | Lee `sigue` y `menubar`, consulta categorías/noticias, muestra la noticia principal y el archivo en tarjetas. Incluye paginación de dos bloques y carril horizontal de categorías. |
-| Portada heredada | `app/paginas/indexmv.php`, `estilo/estilomv.css` | Segunda implementación de listado/filtros con distinto flujo de presentación. Confirmar si sigue enlazada o desplegada antes de retirarla. |
+| Ruta heredada de portada | `app/paginas/indexmv.php` | Conservada por compatibilidad: valida filtros y redirige a `index.php`. Ya no mantiene una implementación ni estilos separados. |
 | Detalle de noticia | `mostrarnoticia.php` | Lee el `id` codificado, presenta noticia, foto, visitas, subnoticias y comentarios. Carga `js/core.js`. |
-| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php`, `3columnas.php` | Cabecera/menú, pie y tarjetas de noticias. La cabecera también contiene el JS del menú móvil. |
+| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php` | Cabecera/menú, pie y tarjetas del archivo de noticias. La cabecera también contiene el JS del menú móvil. |
 | Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
 | Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
 | Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
@@ -57,7 +57,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 - **Público:** portada y filtros por categoría; tarjetas de noticias; detalle de noticia; fotos, videos locales y YouTube; contador de visitas; likes/dislikes de noticias; comentarios, respuestas y reacciones a comentarios.
 - **Cuentas:** inicio de sesión, registro con código de invitación, sesión PHP y pantalla de administración de invitaciones.
 - **Administración/editor:** creación de noticias y subnoticias, carga de imagen principal y medios, edición de noticias/subnoticias, reordenamiento y operaciones de borrado relacionadas.
-- **Todavía no implementado en el código inspeccionado:** puntuación numérica por película/serie o una sección de críticas separada de comentarios/noticias. No se encontró una tabla o endpoint claramente dedicado a ello.
+- **Catálogo y críticas:** catálogo de películas/series, fichas, vínculos editoriales y puntuaciones con moderación. Los datos integrados y los pendientes figuran en la sección final.
 - **Activos:** logo e iconos en `imagen/`; CSS en `estilo/`; JavaScript en `js/` y scripts compartidos emitidos desde `script/`.
 
 ## Flujos principales
@@ -66,7 +66,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 - `index.php` obtiene `sigue` (página inicial o segundo bloque) y `menubar` (categoría) desde la URL.
 - Consulta las categorías de `Categoriaprincipal`. Sin categoría, obtiene noticias recientes; con categoría, enlaza `Noticias` con `Categoriaprincipal` y mantiene `menubar` en los enlaces Anterior/Siguiente.
-- `app/vistas/3columnas.php` pinta el primer bloque y `2columnas.php` el bloque de archivo. Ambos buscan la foto de cada noticia en `FotosP`.
+- `index.php` pinta el carrusel principal y usa `app/vistas/2columnas.php` para el archivo. Esa vista busca la foto de cada noticia en `FotosP`.
 - `estilo/index-modern.css` se carga únicamente en portada y concentra el rediseño bajo `.portada`. El carril de filtros se desplaza táctilmente, con rueda y arrastre de ratón gracias al script local de `index.php`.
 - `app/vistas/cabecera.php` se comparte con otras páginas. Los overrides de portada no deben cambiar las proporciones de cabecera de las páginas internas.
 
@@ -765,3 +765,16 @@ Después se usó Chromium contra la web local conectada a la base habitual, sin 
 También pasaron `php tests/CrearPublicacionTest.php`, `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_12a16d52e2` en lectura, `php tests/GestionObrasTest.php` y `php tests/CriticasTest.php`.
 
 Siguen pendientes la conciliación de permisos heredados `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos. No se borraron ni reasignaron esos registros. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.
+
+<!-- >>> Limpieza de archivos sin referencias de aplicación -->
+## Limpieza conservadora de archivos sin uso — 2026-12-30
+
+Se revisaron las referencias desde PHP, JavaScript, CSS, pruebas y documentación antes de retirar archivos. Se eliminaron:
+
+- Hojas de estilo antiguas sin enlaces activos: `estilo/estilo2.css` y `estilo/estilomv.css`, además de `estilo/fondo.svg`, que solo utilizaba la segunda.
+- La vista no incluida `app/vistas/3columnas.php`; `index.php` usa el carrusel y `app/vistas/2columnas.php`.
+- `php/fotoredimensionar.php`, que no tenía llamadas ni inclusiones en la aplicación.
+- Gráficos sin referencias actuales: `imagen/piedepag.svg`, `imagen/plantilla1.svg`, `imagen/plantilla1.svg-g3174-4294967244.png`, `imagen/likenegro.png`, `imagen/user.png` e `imagen/user.svg`.
+- El archivo de Finder `imagen/.DS_Store`, que estaba ignorado por Git.
+
+Se conserva `app/paginas/indexmv.php` porque aún es una ruta de compatibilidad que redirige a la portada actual y aparece en la comprobación de accesos. También se conservaron `php/imagen1/` (medios locales), los archivos locales de credenciales, `database/noticias_dump.sql` (respaldo privado) y los ganchos ocultos de herramientas locales. No se borraron datos, credenciales ni volcados.

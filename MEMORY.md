@@ -233,3 +233,9 @@ La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo
 - La copia aislada `Noticias_pruebas_e9e8a930f180` recibió la misma migración con perfiles anonimizados. Chrome verificó allí las rutas públicas y privadas autenticadas a 320, 390, 768 y 1440 px. Después, Chromium comprobó la web conectada a `Noticias` en 32 vistas públicas: todas HTTP 200, marco oscuro en login y resto de páginas, cero desbordamientos, 50/50 pósteres cargados, un iframe YouTube y cero errores JavaScript. Las rutas privadas sin sesión redirigieron al login.
 - Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php` (incluida lectura MySQL aislada), `GestionObrasTest.php` y `CriticasTest.php`. El simulador posterior informó cero migraciones pendientes.
 - Queda como trabajo posterior revisar permisos antiguos y conciliar manualmente los huérfanos. No se hizo limpieza de esos registros ni se copiaron cuentas de pruebas.
+
+## Limpieza conservadora del repositorio — 2026-12-30
+
+- Confirmadas sin referencias de aplicación y retiradas dos hojas CSS antiguas, el fondo asociado, la vista de tres columnas, un helper de redimensionado sin llamadas y seis recursos gráficos antiguos o sin uso. Se quitó también `imagen/.DS_Store`.
+- Se mantuvo la ruta de compatibilidad `app/paginas/indexmv.php`, que redirige a la portada y aparece en las pruebas de acceso. También se conservaron el directorio de cargas `php/imagen1/`, las credenciales locales, el volcado privado y los archivos de herramientas locales.
+- Detalle de archivos retirados y criterios en [AUDITORIA.md](AUDITORIA.md). Se actualizaron el mapa de aplicación y el estado de migraciones en [README.md](README.md).
