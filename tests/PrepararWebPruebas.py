@@ -65,6 +65,28 @@ if (!$c->query("SHOW TABLES LIKE 'Obras'")->num_rows) {
     $c->multi_query(file_get_contents($argv[1] . '/database/migrations/002_crear_obras_y_criticas.sql'));
     while ($c->more_results() && $c->next_result()) {}
 }
+// >>> Copias nuevas también ejercitan la integridad de comentarios y votos.
+$clavesInteracciones = ['fk_comentarios_noticia','fk_comentarios_padre','fk_reacciones_comentario','fk_votos_noticia'];
+$presentesInteracciones = 0;
+$consultaForanea = $c->prepare("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME=? AND CONSTRAINT_TYPE='FOREIGN KEY'");
+foreach ($clavesInteracciones as $nombreForanea) {
+    $consultaForanea->bind_param('s', $nombreForanea);
+    $consultaForanea->execute();
+    $presentesInteracciones += (int)$consultaForanea->get_result()->fetch_row()[0];
+}
+$consultaForanea->close();
+if ($presentesInteracciones === 0) {
+    $c->multi_query(file_get_contents($argv[1] . '/database/migrations/005_integridad_interacciones.sql'));
+    do {
+        $resultado = $c->store_result();
+        if ($resultado) $resultado->free();
+        if (!$c->more_results()) break;
+        if (!$c->next_result()) throw new RuntimeException('Falló la migración de integridad.');
+    } while (true);
+} elseif ($presentesInteracciones !== count($clavesInteracciones)) {
+    throw new RuntimeException('La copia tiene una migración parcial de integridad.');
+}
 $c->multi_query(file_get_contents($argv[1] . '/tests/datos_obras.sql'));
 while ($c->more_results() && $c->next_result()) {}
 $hash = password_hash($argv[4], PASSWORD_DEFAULT);

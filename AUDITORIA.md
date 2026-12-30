@@ -781,6 +781,18 @@ La revisión fue de solo lectura. El esquema anterior a la integración tenía l
 
 La base habitual previa a la integración ya tenía 50 noticias y sus 50 fotos y 50 subnoticias de vídeo. Las filas `Obras` con metadatos DEMO se incorporaron después al integrar el catálogo; los medios se reutilizaron desde las noticias relacionadas.
 
+### Claves foráneas de interacciones — probadas en aislamiento
+
+Se añadió `database/migrations/005_integridad_interacciones.sql`. Añade referencias de comentarios y votos a noticias, de reacciones a comentarios y una relación compuesta de respuestas al comentario padre y a la misma noticia. Las eliminaciones dependientes se propagan con `ON DELETE CASCADE`.
+
+`php tests/IntegridadInteraccionesTest.php` pasó en una base aislada creada para esa ejecución. Rechazó comentarios y votos de noticias inexistentes, respuestas sin padre y respuestas que apuntan a otra noticia; verificó el borrado en cascada de respuestas, reacciones y votos, y conservó los datos de otra noticia. La base temporal se eliminó al terminar. Las comprobaciones de solo lectura previas dieron cero referencias inválidas en `Noticias`. La migración no se aplicó a la base habitual.
+
+### Protección HTTP de archivos internos — instalación pendiente
+
+La configuración Apache efectiva usa `AllowOverride None`; no lee `.htaccess`. Antes de aplicar el cambio, comprobaciones de estado HTTP contra `http://localhost/ov1/` observaron HTTP 200 para `.git/HEAD`, el índice de `.git/`, `tests/`, `tests/README.md`, `MEMORY.md`, `AUDITORIA.md`, el inventario CSV y los endpoints `php/config.php` y `php/db_credentials.php`. Las respuestas de configuración PHP no tenían cuerpo. `database/` y un SQL de migración ya respondían 403.
+
+Se preparó `deploy/apache/saintcine-security.conf`, que restringe `.git`, `database`, `tests`, `deploy`, carpetas internas, documentos y configuraciones PHP. Su sintaxis pasó con Apache. La instalación activa requiere privilegios de administrador: el proceso de trabajo no pudo escribir en `/etc/apache2` y no dispone de `sudo` sin interacción. Cuando se ejecute `sudo bash deploy/apache/install-saintcine-security.sh`, verificar con HTTP 403 para rutas internas y HTTP 200 para `index.php`.
+
 <!-- >>> Refactorización segura de formularios y editor -->
 ## Refactorización de formularios editoriales y editor administrativo
 

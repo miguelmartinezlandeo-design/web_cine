@@ -46,7 +46,7 @@ Desde la raíz del proyecto, ejecutar:
 php tests/ProbarModeloObras.php
 ```
 
-Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta y 002, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
+Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta, 002 y 005 si todavía falta integridad de interacciones, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
 
 <!-- >>> Fase 7.1: pruebas de los casos de uso y del adaptador -->
 ## Prueba de arquitectura del catálogo
@@ -63,7 +63,7 @@ La primera orden usa un repositorio falso y comprueba la validación. La segunda
 
 La última copia está en [Catálogo de pruebas](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. Desde la portada se accede con el enlace Catálogo. Contiene seis obras ficticias y sus géneros, publicaciones y críticas. Se puede seleccionar tipo y género, pulsar Filtrar, recargar y Limpiar filtros. La ficha individual se implementará en 7.3.
 
-Para recrearla ejecutar `python3 tests/PrepararWebPruebas.py`, que incorpora ambas migraciones y los datos de muestra. Si se necesita reiniciar la misma copia y existe su carpeta, usar:
+Para recrearla ejecutar `python3 tests/PrepararWebPruebas.py`, que incorpora 001, 002, 003 y 005 cuando hacen falta, junto con los datos de muestra. Si se necesita reiniciar la misma copia y existe su carpeta, usar:
 
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-0auwhbxh/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:58623 -t /tmp/cinefilo-web-0auwhbxh
@@ -286,14 +286,36 @@ Los tres recorridos pasaron el 2026-12-30 en Chromium visible y bases separadas.
 <!-- >>> Migración del catálogo integrado y verificación Chrome -->
 ## Catálogo integrado en la base habitual
 
-`tests/MigrarCatalogoIntegrado.php` valida la fuente integrada `Noticias_pruebas_2d5207536612` y transfiere únicamente sus 50 obras DEMO enlazadas a las 50 publicaciones originales de `Noticias`. Comprueba los géneros y medios, aplica las migraciones 001/002/003 y marca esos artículos como `evaluacion`. La simulación no escribe. Al aplicar sobre `Noticias`, crea primero un volcado privado con `mysqldump` en `/tmp/ov1-respaldo-<fecha>-<id>/`; solo sigue si puede comprobar el archivo y las tablas esperadas.
+`tests/MigrarCatalogoIntegrado.php` valida la fuente integrada `Noticias_pruebas_2d5207536612` y transfiere únicamente sus 50 obras DEMO enlazadas a las 50 publicaciones originales de `Noticias`. Comprueba los géneros y medios, aplica las migraciones 001/002/003/005 y marca esos artículos como `evaluacion`. La simulación no escribe. Al aplicar sobre `Noticias`, crea primero un volcado privado con `mysqldump` en `/tmp/ov1-respaldo-<fecha>-<id>/`; solo sigue si puede comprobar el archivo y las tablas esperadas.
 
 ```bash
 php tests/MigrarCatalogoIntegrado.php Noticias
 php tests/MigrarCatalogoIntegrado.php Noticias --aplicar
 ```
 
-La herramienta también acepta un destino nuevo `Noticias_pruebas_<12 caracteres hexadecimales>` para validar en aislamiento. No uses como destino la base fuente. La operación ya aplicada es idempotente: la simulación informa cero migraciones pendientes y la herramienta vuelve a validar los conteos y las relaciones. La aplicación del 2026-12-30 conservó 50 noticias, 50 fotos, 50 subnoticias y cuatro usuarios; no copió las publicaciones/cuentas de muestra ni sus comentarios. Los huérfanos antiguos continúan pendientes de revisión manual.
+La herramienta también acepta un destino nuevo `Noticias_pruebas_<12 caracteres hexadecimales>` para validar en aislamiento. No uses como destino la base fuente. La aplicación es idempotente: la simulación informa las migraciones pendientes y la herramienta vuelve a validar los conteos y las relaciones. La aplicación del 2026-12-30 conservó 50 noticias, 50 fotos, 50 subnoticias y cuatro usuarios; no copió las publicaciones/cuentas de muestra ni sus comentarios.
+
+<!-- >>> Prueba de claves foráneas de interacciones -->
+## Integridad de comentarios, respuestas, reacciones y votos
+
+```bash
+php tests/IntegridadInteraccionesTest.php
+```
+
+La prueba crea una base nueva con nombres `Noticias_pruebas_integridad_<identificador>`, copia solo las estructuras necesarias y carga filas ficticias. Comprueba que se rechacen comentarios y votos con noticias inexistentes, respuestas sin padre o en otra noticia, y reacciones sin comentario. También verifica las eliminaciones en cascada. La prueba borra su base aislada al terminar y no modifica la base de origen.
+
+La migración `database/migrations/005_integridad_interacciones.sql` añade las claves foráneas a noticias/comentarios. La respuesta queda vinculada al mismo artículo que su comentario padre. La herramienta de integración revisa primero que no haya referencias inválidas y se detiene si encuentra una migración parcial.
+
+<!-- >>> Protección de Apache -->
+## Proteger archivos internos en Apache
+
+El servidor actual usa `AllowOverride None`, por lo que un `.htaccess` del proyecto no puede establecer estas reglas. Para bloquear `.git`, `database`, `tests`, `deploy`, documentos internos, volcados y archivos de configuración PHP, ejecutar desde la raíz con privilegios de administrador:
+
+```bash
+sudo bash deploy/apache/install-saintcine-security.sh
+```
+
+El instalador copia una configuración acotada a `/var/www/html/ov1`, ejecuta `apache2ctl configtest` y recarga Apache de forma gradual. Después comprobar que `/ov1/.git/HEAD`, `/ov1/tests/`, `/ov1/database/`, `/ov1/MEMORY.md` y `/ov1/php/db_credentials.php` respondan 403; `/ov1/index.php` debe seguir respondiendo 200.
 
 Para preparar la copia web privada desde `Noticias`, anonimizar perfiles e inspeccionar rutas con Chromium:
 

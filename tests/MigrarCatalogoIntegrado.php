@@ -16,6 +16,7 @@ const MIGRACIONES = [
     'tipo' => 'database/migrations/001_add_tipo_contenido_to_noticias.sql',
     'catalogo' => 'database/migrations/002_crear_obras_y_criticas.sql',
     'alias' => 'database/migrations/003_unique_usuario_alias.sql',
+    'integridad_interacciones' => 'database/migrations/005_integridad_interacciones.sql',
 ];
 
 $destino = $argv[1] ?? $database;
@@ -73,6 +74,17 @@ function tieneIndice(mysqli $conexion, string $base, string $tabla, string $indi
         'SELECT COUNT(*) cantidad FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=? AND TABLE_NAME=? AND INDEX_NAME=?'
     );
     $consulta->bind_param('sss', $base, $tabla, $indice);
+    $consulta->execute();
+    return (int) $consulta->get_result()->fetch_assoc()['cantidad'] > 0;
+}
+
+function tieneForaneaMigracion(mysqli $conexion, string $base, string $tabla, string $nombre): bool
+{
+    $consulta = $conexion->prepare(
+        'SELECT COUNT(*) cantidad FROM information_schema.TABLE_CONSTRAINTS
+         WHERE CONSTRAINT_SCHEMA=? AND TABLE_NAME=? AND CONSTRAINT_NAME=? AND CONSTRAINT_TYPE=\'FOREIGN KEY\''
+    );
+    $consulta->bind_param('sss', $base, $tabla, $nombre);
     $consulta->execute();
     return (int) $consulta->get_result()->fetch_assoc()['cantidad'] > 0;
 }
@@ -168,6 +180,29 @@ if (!tieneTabla($conexion, BASE_INTEGRADA, 'Obras')) {
 if (!tieneTabla($conexion, $destino, 'Noticias') || !tieneTabla($conexion, $destino, 'Usuarios')) {
     throw new RuntimeException('El destino no tiene las tablas originales de Saint Cine.');
 }
+foreach (['comentarios_noticias', 'reacciones_comentarios', 'votos_noticias'] as $tabla) {
+    if (!tieneTabla($conexion, $destino, $tabla)) {
+        throw new RuntimeException('Falta una tabla de interacciones necesaria para verificar el destino.');
+    }
+}
+
+// >>> Verificar integridad existente antes de añadir claves foráneas
+$referenciasInvalidas = [
+    'comentarios sin noticia' => 'SELECT COUNT(*) FROM ' . tablaMigracion($destino, 'comentarios_noticias') . ' c
+        LEFT JOIN ' . tablaMigracion($destino, 'Noticias') . ' n ON n.Idnoticia=c.Idnoticia WHERE n.Idnoticia IS NULL',
+    'respuestas sin padre válido' => 'SELECT COUNT(*) FROM ' . tablaMigracion($destino, 'comentarios_noticias') . ' c
+        LEFT JOIN ' . tablaMigracion($destino, 'comentarios_noticias') . ' p ON p.id=c.parent_id
+        WHERE c.parent_id IS NOT NULL AND (p.id IS NULL OR p.Idnoticia<>c.Idnoticia)',
+    'reacciones sin comentario' => 'SELECT COUNT(*) FROM ' . tablaMigracion($destino, 'reacciones_comentarios') . ' r
+        LEFT JOIN ' . tablaMigracion($destino, 'comentarios_noticias') . ' c ON c.id=r.Idcomentario WHERE c.id IS NULL',
+    'votos sin noticia' => 'SELECT COUNT(*) FROM ' . tablaMigracion($destino, 'votos_noticias') . ' v
+        LEFT JOIN ' . tablaMigracion($destino, 'Noticias') . ' n ON n.Idnoticia=v.Idnoticia WHERE n.Idnoticia IS NULL',
+];
+foreach ($referenciasInvalidas as $tipo => $sql) {
+    if ((int) $conexion->query($sql)->fetch_row()[0] !== 0) {
+        throw new RuntimeException('El destino conserva ' . $tipo . '; no se aplicará la migración.');
+    }
+}
 
 // >>> Exigir las 50 relaciones verificadas de noticias antiguas con obras DEMO
 $integradas = $conexion->query(
@@ -202,10 +237,26 @@ if ($categoriasAusentes !== 0) {
     throw new RuntimeException('Faltan géneros originales necesarios para las obras.');
 }
 
+$foraneasEsperadas = [
+    'comentarios_noticias' => ['fk_comentarios_noticia', 'fk_comentarios_padre'],
+    'reacciones_comentarios' => ['fk_reacciones_comentario'],
+    'votos_noticias' => ['fk_votos_noticia'],
+];
+$cantidadForaneas = 0;
+foreach ($foraneasEsperadas as $tabla => $nombres) {
+    foreach ($nombres as $nombre) {
+        $cantidadForaneas += tieneForaneaMigracion($conexion, $destino, $tabla, $nombre) ? 1 : 0;
+    }
+}
+if ($cantidadForaneas !== 0 && $cantidadForaneas !== 4) {
+    throw new RuntimeException('El destino tiene una migración parcial de integridad; se detiene sin cambios.');
+}
+
 $migraciones = [
     'tipo' => !tieneColumna($conexion, $destino, 'Noticias', 'tipo_contenido'),
     'catalogo' => !tieneTabla($conexion, $destino, 'Obras'),
     'alias' => !tieneIndice($conexion, $destino, 'Usuarios', 'uq_usuarios_alias'),
+    'integridad_interacciones' => $cantidadForaneas === 0,
 ];
 $tablasCatalogo = ['Obras', 'ObrasCategorias', 'NoticiasObras', 'Criticas'];
 $tablasExistentes = count(array_filter(

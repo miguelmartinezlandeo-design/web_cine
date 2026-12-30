@@ -49,7 +49,7 @@ La raíz contiene `index.php` (portada), `catalogo.php` (catálogo con filtros c
 4. Disponer del esquema existente de la base `Noticias`. El repositorio incluye migraciones incrementales, pero todavía carece de un esquema completo de instalación desde cero.
 5. Abrir [el portal local](http://localhost/ov1/index.php).
 
-Las migraciones 001, 002 y 003 se aplicaron en la base local `Noticias` el 2026-12-30 después de crear un respaldo privado. Se integraron 50 fichas DEMO con sus publicaciones y medios. Sus metadatos siguen pendientes de verificación antes de publicarse como catálogo definitivo; los permisos heredados también siguen pendientes. Los comentarios, reacciones y votos huérfanos se limpiaron el 2026-12-30. No se incluye un esquema completo para instalar desde cero.
+Las migraciones 001, 002 y 003 se aplicaron en la base local `Noticias` el 2026-12-30 después de crear un respaldo privado. Se integraron 50 fichas DEMO con sus publicaciones y medios. Sus metadatos siguen pendientes de verificación antes de publicarse como catálogo definitivo; los permisos heredados también siguen pendientes. Los comentarios, reacciones y votos huérfanos se limpiaron el 2026-12-30. La migración 005 para proteger esas relaciones se probó en aislamiento y aún no se aplicó a `Noticias`. La configuración Apache de protección está preparada en `deploy/apache/`; su instalación requiere privilegios de administrador. No se incluye un esquema completo para instalar desde cero.
 
 ## Pruebas
 
@@ -63,7 +63,7 @@ php tests/CriticasTest.php
 python3 tests/PrepararWebPruebas.py
 ```
 
-Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web aplica ambas migraciones, añade obras ficticias con medios de muestra y abre un servidor PHP local con URL y cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
+Las herramientas Python requieren Python 3. La prueba de integración, la del modelo de obras y el preparador web requieren acceso MySQL para crear bases nuevas con datos ficticios. El preparador web aplica las migraciones que hagan falta (001, 002, 003 y 005), añade obras ficticias con medios de muestra y abre un servidor PHP local con URL y cuenta de pruebas. `CatalogoObrasTest.php` también admite como argumento el nombre de una base aislada del paso 6 para verificar el adaptador MySQL. Consultar la [guía de pruebas](tests/README.md).
 
 La verificación conjunta del catálogo se puede repetir con `tests/VerificarPaso7.py` en una copia web nueva, utilizando Playwright y Chromium visible. Las instrucciones están en la [guía de pruebas](tests/README.md).
 
