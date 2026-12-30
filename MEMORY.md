@@ -255,3 +255,9 @@ La ampliación de [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md#10-ampliación-del-plan-
 - Vista previa local de esta sesión: `http://127.0.0.1:39102/prototipos/swipe-demo.html?v=2`. Para abrirla más adelante, iniciar `php -S 127.0.0.1:39102 -t /var/www/html/ov1` y visitar esa ruta.
 - Comprobaciones realizadas: parseo de JavaScript válido, HTML servido con HTTP 200 y pósteres solicitados desde la carpeta correcta. La automatización de Chromium no pudo ejecutarse porque el Chromium disponible depende de Snap, bloqueado en este entorno; Opera Browser Connector tampoco estaba conectado. Pendiente validar manualmente gestos y reacciones al revisar la demo.
 - Siguiente paso: revisar el prototipo en móvil con el propietario, anotar ajustes visuales y de flujo, y solo después implementar fase 10.1 sobre la aplicación real.
+
+## Plan futuro de integración de la demo con la web
+
+El propietario manifestó que le gusta la demo de Swipe y solicitó planificar su integración con el Saint Cine existente. La sección [11 de PLAN_EVOLUCION.md](PLAN_EVOLUCION.md#11-integración-de-la-demo-swipe-con-el-portal-actual) detalla la portada híbrida, navegación móvil y escritorio, continuidad de noticias y fichas, rutas propuestas, tablas y campos MySQL, flujo de acciones personales, Clean Architecture y secuencia de entregas. Se propone adelantar el primer perfil de gustos a 10.6 junto a la personalización, antes de los duelos y torneos.
+
+El trabajo sigue en planificación futura. La demo conserva su utilidad como referencia visual. Las migraciones, páginas, cambios funcionales y escrituras en MySQL están pendientes del inicio de la fase 10.
