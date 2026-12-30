@@ -90,6 +90,27 @@ try {
         ejecutarSql($conn, __DIR__ . '/../database/migrations/001_add_tipo_contenido_to_noticias.sql');
     }
     ejecutarSql($conn, __DIR__ . '/../database/migrations/002_crear_obras_y_criticas.sql');
+    // >>> Asegurar la misma integridad de interacciones en la copia aislada
+    $foraneasInteracciones = [
+        'fk_comentarios_noticia', 'fk_comentarios_padre',
+        'fk_reacciones_comentario', 'fk_votos_noticia',
+    ];
+    $presentes = 0;
+    $consultaForanea = $conn->prepare(
+        "SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+         WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME=? AND CONSTRAINT_TYPE='FOREIGN KEY'"
+    );
+    foreach ($foraneasInteracciones as $nombreForanea) {
+        $consultaForanea->bind_param('s', $nombreForanea);
+        $consultaForanea->execute();
+        $presentes += (int) $consultaForanea->get_result()->fetch_row()[0];
+    }
+    $consultaForanea->close();
+    if ($presentes === 0) {
+        ejecutarSql($conn, __DIR__ . '/../database/migrations/005_integridad_interacciones.sql');
+    } elseif ($presentes !== count($foraneasInteracciones)) {
+        throw new RuntimeException('La copia tiene una migración parcial de integridad.');
+    }
     ejecutarSql($conn, __DIR__ . '/datos_obras.sql');
 
     // >>> Combinaciones reales de tipo y género, sin repetir obras

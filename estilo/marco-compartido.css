@@ -1,0 +1,260 @@
+/* >>> Cabecera y pie en las páginas de acceso y administración */
+html:has(body:not(.saintcine-public)), body:not(.saintcine-public) {
+    overflow-x: clip;
+}
+body:not(.saintcine-public) .cabecera-app {
+    position: sticky;
+    top: 8px;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: clamp(18px, 3vw, 38px);
+    width: 100%;
+    max-width: none;
+    margin: 14px 0 0;
+    padding: 14px clamp(16px, 2.4vw, 30px);
+    border: 1px solid #34332f;
+    border-radius: 16px;
+    background: #171715;
+    color: #fff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 12px 30px rgba(20, 19, 16, .15);
+}
+body:not(.saintcine-public) .logo-app {
+    order: 1;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: 190px;
+    margin: 0;
+}
+body:not(.saintcine-public) .marca-saintcine,
+body:not(.saintcine-public) .pie-marca {
+    color: #fff;
+    font-size: 1.28rem;
+    font-weight: 900;
+    letter-spacing: .09em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+body:not(.saintcine-public) .marca-saintcine span,
+body:not(.saintcine-public) .pie-marca span {
+    color: var(--sc-yellow, #f5c518);
+}
+body:not(.saintcine-public) .hamburger {
+    display: none;
+}
+body:not(.saintcine-public) .acciones-app,
+body:not(.saintcine-public) .acciones-app-derecha {
+    order: 3;
+    position: static;
+    flex: 0 0 auto;
+    margin-left: 0;
+}
+body:not(.saintcine-public) .acciones-app-derecha {
+    margin-left: 0;
+}
+body:not(.saintcine-public) .menu-movil {
+    order: 2;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+}
+body:not(.saintcine-public) .menu-movil > a {
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 8px;
+    color: #e8e7e2;
+    font-size: .92rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color .18s ease, background-color .18s ease;
+}
+body:not(.saintcine-public) .menu-movil > a:hover,
+body:not(.saintcine-public) .menu-movil > a:focus-visible {
+    background: #2b2a26;
+    color: var(--sc-yellow, #f5c518);
+}
+body:not(.saintcine-public) .menu-movil > a[aria-current="page"] {
+    background: #2b2a26;
+    color: var(--sc-yellow, #f5c518);
+}
+body:not(.saintcine-public) .menu-movil > form {
+    display: none;
+}
+body.portada.saintcine-public .menu-movil > a.enlace-categoria {
+    display: none;
+}
+body:not(.saintcine-public) .btn-ver-sitio {
+    background: var(--sc-yellow, #f5c518);
+    color: #171611;
+    border-radius: 8px;
+}
+body:not(.saintcine-public) .pie {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px 24px;
+    margin: 56px 0 20px;
+    padding: 24px clamp(18px, 3vw, 32px);
+    border: 1px solid #34332f;
+    border-radius: 16px;
+    background: #171715;
+    color: #c8c7c1;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+body:not(.saintcine-public) .pie-marca {
+    justify-self: start;
+    font-size: 1rem;
+}
+body:not(.saintcine-public) .pie-enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 18px;
+}
+body:not(.saintcine-public) .pie-enlaces a {
+    color: #e8e7e2;
+    font-size: .9rem;
+    text-decoration: none;
+}
+body:not(.saintcine-public) .pie-enlaces a:hover,
+body:not(.saintcine-public) .pie-enlaces a:focus-visible {
+    color: var(--sc-yellow, #f5c518);
+}
+body:not(.saintcine-public) .pie-creditos {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid #34332f;
+    color: #a9a8a2;
+    font-size: .82rem;
+}
+
+
+@media (max-width: 768px) {
+    body:not(.saintcine-public) .cabecera-app {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+        top: 8px;
+        padding: 10px 12px;
+    }
+    /* >>> Mantener visible el contenido bajo el panel móvil */
+    body:not(.saintcine-public):has(.menu-movil.activo)::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1990;
+        background: rgba(15, 15, 14, .25);
+    }
+    body:not(.saintcine-public) .wrapper:has(.menu-movil.activo) .cabecera-app {
+        z-index: 2020;
+    }
+    body:not(.saintcine-public) .hamburger {
+        order: 0;
+        position: relative;
+        z-index: 2020;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 10px;
+        background: #2b2a26;
+        color: #f5c518;
+        font-size: 20px;
+        cursor: pointer;
+    }
+    body:not(.saintcine-public) .logo-app {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+    }
+    body:not(.saintcine-public) .marca-saintcine {
+        display: inline-block;
+        font-size: 1.08rem;
+    }
+    body:not(.saintcine-public) .acciones-app {
+        position: static;
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+    body:not(.saintcine-public) .menu-movil {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        left: auto;
+        z-index: 2010;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        width: min(300px, 78vw);
+        height: calc(100vh - 24px);
+        height: calc(100dvh - 24px);
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 18px 14px;
+        overflow-y: auto;
+        border: 1px solid #45443f;
+        border-radius: 16px;
+        background: rgba(23, 23, 21, .88);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 24px 60px rgba(0,0,0,.35);
+        transform: translateX(calc(100% + 24px));
+        visibility: hidden;
+        transition: transform .25s, visibility .25s;
+    }
+    body:not(.saintcine-public) .menu-movil.activo {
+        transform: translateX(0);
+        visibility: visible;
+    }
+    body.portada.saintcine-public .menu-movil > a.enlace-categoria {
+        display: block;
+    }
+    body:not(.saintcine-public) .menu-movil a {
+        padding: 13px 14px;
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        text-align: left;
+        text-decoration: none;
+    }
+    body:not(.saintcine-public) .menu-movil a:hover, body:not(.saintcine-public) .menu-movil a:focus-visible {
+        background: #45443f;
+        color: #fff;
+    }
+    body:not(.saintcine-public) .menu-movil a[aria-current="page"] {
+        background: #45443f;
+        color: var(--sc-yellow, #f5c518);
+    }
+    body:not(.saintcine-public) .menu-movil > form {
+        display: block;
+    }
+    body:not(.saintcine-public) .pie {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        margin-top: 36px;
+        padding: 20px;
+    }
+    body:not(.saintcine-public) .pie-enlaces {
+        justify-content: flex-start;
+    }
+}

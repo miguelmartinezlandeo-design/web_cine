@@ -81,11 +81,14 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Moderar críticas | Saint Cine</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>estilo/catalogo.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>estilo/admin.css?v=<?= filemtime(ROOT_PATH . 'estilo/admin.css') ?>">
 </head>
 <body>
 <?php require ROOT_PATH . 'app/vistas/layout_privado_cabezera.php'; ?>
-<main class="catalogo moderacion-criticas">
-    <a href="<?= BASE_URL ?>usuario/usuarioadmin.php">Volver al panel</a>
+<main class="admin-dashboard admin-tools-dashboard" id="contenido">
+    <?php $seccionActivaAdmin = 'criticas'; $mostrarHerramientasAdmin = true; include ROOT_PATH . 'app/vistas/navegacion_admin.php'; ?>
+    <div class="admin-dashboard-content">
+      <section class="catalogo moderacion-criticas">
     <h1>Moderar críticas del público</h1>
     <?php if ($aviso !== ''): ?><p role="alert"><?= escaparModeracion($aviso) ?></p><?php endif; ?>
     <?php if ($exito !== ''): ?><p role="status"><?= escaparModeracion($exito) ?></p><?php endif; ?>
@@ -117,5 +120,7 @@ try {
             </article>
         <?php endforeach; ?>
     <?php endif; ?>
+      </section>
+    </div>
 </main>
 <?php require ROOT_PATH . 'app/vistas/layout_privado_pie.php'; ?>

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#10100f">
+    <title>Saint Cine · Swipe y perfil de gustos</title>
+    <style>
+        /* >>> Prototipo móvil autónomo de Swipe y gustos */
+        :root {
+            color-scheme: dark;
+            --fondo: #10100f;
+            --panel: #1b1b19;
+            --panel-2: #252420;
+            --texto: #f7f5ef;
+            --suave: #b7b4ab;
+            --amarillo: #f5c518;
+            --borde: rgba(255,255,255,.1);
+            --radio: 24px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--texto);
+            background:
+                radial-gradient(ellipse at 50% -18%, rgba(245,197,24,.13), transparent 44%),
+                var(--fondo);
+        }
+        button { color: inherit; font: inherit; }
+        .app { width: min(100%, 520px); margin: 0 auto; padding: 0 16px 34px; }
+        .topbar { display:flex; align-items:center; justify-content:space-between; min-height:66px; }
+        .brand { display:flex; align-items:center; gap:9px; font-size:15px; font-weight:850; letter-spacing:.12em; }
+        .brand-mark { width:30px; height:30px; display:grid; place-items:center; border-radius:10px; color:#191813; background:var(--amarillo); font-size:15px; }
+        .brand span:last-child { color:var(--amarillo); }
+        .demo-tag { color:var(--suave); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+        .tabs { display:flex; gap:5px; overflow-x:auto; padding:4px 0 12px; scrollbar-width:none; border-bottom:1px solid var(--borde); }
+        .tabs::-webkit-scrollbar { display:none; }
+        .tab { flex:0 0 auto; border:0; border-radius:999px; padding:10px 13px; color:var(--suave); background:transparent; font-size:12px; font-weight:700; cursor:pointer; }
+        .tab[aria-selected="true"] { color:#171613; background:var(--amarillo); }
+        main { padding-top:19px; }
+        .eyebrow { color:var(--amarillo); font-size:10px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; }
+        h1 { margin:7px 0 4px; font-size:clamp(24px, 7vw, 32px); line-height:1.04; letter-spacing:-.04em; }
+        .lede { max-width:430px; margin:0; color:var(--suave); font-size:13px; line-height:1.45; }
+        .mode-line { display:flex; align-items:center; justify-content:space-between; margin:17px 0 10px; }
+        .mode-label { display:flex; align-items:center; gap:8px; color:#e7e4dc; font-size:12px; font-weight:750; }
+        .spark { color:var(--amarillo); }
+        .step-count { color:var(--suave); font-size:11px; font-variant-numeric:tabular-nums; }
+        .card {
+            position:relative;
+            isolation:isolate;
+            overflow:hidden;
+            min-height:min(56vh, 510px);
+            height:clamp(380px, 56vh, 510px);
+            border:1px solid rgba(255,255,255,.12);
+            border-radius:var(--radio);
+            background:#292722;
+            box-shadow:0 22px 60px rgba(0,0,0,.4);
+            touch-action:pan-y;
+            user-select:none;
+            cursor:grab;
+            transition:transform .22s ease, opacity .22s ease;
+        }
+        .card:active { cursor:grabbing; }
+        .card img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 25%; z-index:-2; }
+        .card::after { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(8,8,7,.28),transparent 30%,rgba(8,8,7,.12) 48%,rgba(8,8,7,.94) 100%); }
+        .card-top { position:absolute; inset:14px 14px auto; display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+        .chip { display:inline-flex; align-items:center; min-height:27px; padding:0 10px; border:1px solid rgba(255,255,255,.22); border-radius:999px; color:white; background:rgba(15,15,14,.62); backdrop-filter:blur(12px); font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+        .chip.yellow { color:#191813; border-color:var(--amarillo); background:var(--amarillo); }
+        .swipe-stamp { position:absolute; top:76px; left:20px; transform:rotate(-12deg); border:3px solid currentColor; border-radius:9px; padding:6px 11px; color:#bdf2cd; font-size:22px; font-weight:950; letter-spacing:.09em; opacity:0; pointer-events:none; }
+        .card-content { position:absolute; inset:auto 18px 18px; }
+        .film-meta { margin-bottom:9px; color:#eeeae0; font-size:11px; font-weight:750; letter-spacing:.05em; }
+        .card h2 { margin:0; font-size:clamp(30px, 9vw, 44px); line-height:.98; letter-spacing:-.05em; }
+        .hook { max-width:390px; margin:10px 0 12px; color:#f2efe8; font-size:14px; line-height:1.4; }
+        .card-bottom { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+        .badge-row { display:flex; flex-wrap:wrap; gap:6px; }
+        .badge { padding:6px 9px; border:1px solid rgba(255,255,255,.15); border-radius:999px; color:#eeeae1; background:rgba(16,16,15,.55); font-size:10px; font-weight:700; }
+        .info-button { display:grid; flex:0 0 34px; width:34px; height:34px; place-items:center; border:1px solid rgba(255,255,255,.24); border-radius:50%; color:white; background:rgba(15,15,14,.5); font-weight:800; cursor:pointer; }
+        .action-row { display:grid; grid-template-columns:1fr .74fr 1fr; gap:9px; margin-top:12px; }
+        .action { min-height:53px; display:flex; align-items:center; justify-content:center; gap:8px; border:1px solid var(--borde); border-radius:16px; background:var(--panel); font-size:12px; font-weight:800; cursor:pointer; transition:transform .15s ease, background .15s ease; }
+        .action:hover { transform:translateY(-2px); background:var(--panel-2); }
+        .action .icon { font-size:19px; }
+        .action.seen { border-color:rgba(245,197,24,.6); color:#181711; background:var(--amarillo); }
+        .action.seen:hover { background:#ffd633; }
+        .undo-row { min-height:34px; display:flex; align-items:center; justify-content:center; gap:6px; color:var(--suave); font-size:11px; }
+        .text-button { padding:4px; border:0; color:var(--amarillo); background:transparent; font-size:11px; font-weight:800; cursor:pointer; }
+        .hint { margin:2px 0 0; color:#929087; text-align:center; font-size:10px; }
+        .panel { margin-top:18px; padding:17px; border:1px solid var(--borde); border-radius:20px; background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.025)); }
+        .panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .panel h2 { margin:0; font-size:17px; letter-spacing:-.02em; }
+        .panel p { margin:6px 0 0; color:var(--suave); font-size:12px; line-height:1.5; }
+        .progress { height:6px; margin-top:12px; overflow:hidden; border-radius:999px; background:#393832; }
+        .progress span { display:block; height:100%; width:100%; border-radius:inherit; background:var(--amarillo); }
+        .list-title { display:flex; align-items:center; justify-content:space-between; margin:14px 2px 10px; color:var(--suave); font-size:11px; }
+        .film-list { display:grid; gap:8px; }
+        .list-card { display:flex; align-items:center; gap:11px; padding:9px; border:1px solid var(--borde); border-radius:15px; background:rgba(255,255,255,.035); }
+        .list-card img { width:45px; height:58px; object-fit:cover; border-radius:8px; background:#383731; }
+        .list-card-copy { min-width:0; flex:1; }
+        .list-card-copy strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+        .list-card-copy small { display:block; margin-top:4px; color:var(--suave); font-size:10px; }
+        .status-dot { flex:0 0 auto; width:8px; height:8px; border-radius:50%; background:var(--amarillo); }
+        .profile-hero { position:relative; overflow:hidden; margin-top:16px; padding:19px; border:1px solid rgba(245,197,24,.25); border-radius:23px; background:radial-gradient(circle at 100% 0%,rgba(245,197,24,.18),transparent 40%),linear-gradient(140deg,#26251f,#1a1a18); }
+        .profile-icon { width:48px; height:48px; display:grid; place-items:center; margin-bottom:15px; border:1px solid rgba(245,197,24,.35); border-radius:16px; color:var(--amarillo); background:rgba(245,197,24,.1); font-size:24px; }
+        .profile-hero h2 { max-width:350px; margin:6px 0 8px; font-size:28px; line-height:1.02; letter-spacing:-.04em; }
+        .profile-hero p { margin:0; color:#d5d1c8; font-size:13px; line-height:1.5; }
+        .private-pill { display:inline-flex; align-items:center; gap:6px; margin-top:14px; padding:7px 10px; border:1px solid var(--borde); border-radius:999px; color:#dad6cc; font-size:10px; font-weight:750; }
+        .taste-bars { display:grid; gap:13px; margin-top:15px; }
+        .bar-label { display:flex; justify-content:space-between; margin-bottom:6px; color:#eeeae0; font-size:11px; }
+        .bar-track { height:7px; overflow:hidden; border-radius:999px; background:#3a3933; }
+        .bar-fill { height:100%; border-radius:inherit; background:linear-gradient(90deg,#d2a500,var(--amarillo)); }
+        .stat-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:13px; }
+        .stat { padding:12px 9px; border:1px solid var(--borde); border-radius:15px; background:rgba(255,255,255,.03); }
+        .stat strong { display:block; color:var(--amarillo); font-size:20px; }
+        .stat span { display:block; margin-top:3px; color:var(--suave); font-size:9px; line-height:1.3; }
+        .share-row { display:flex; gap:9px; margin-top:14px; }
+        .secondary-button { min-height:42px; flex:1; border:1px solid var(--borde); border-radius:13px; color:#eeeae0; background:#24231f; font-size:11px; font-weight:800; cursor:pointer; }
+        .secondary-button.primary { border-color:var(--amarillo); color:#1b1912; background:var(--amarillo); }
+        .empty { display:grid; min-height:230px; place-items:center; padding:24px; border:1px dashed rgba(255,255,255,.18); border-radius:20px; color:var(--suave); text-align:center; font-size:13px; line-height:1.5; }
+        .toast { position:fixed; z-index:20; left:50%; bottom:22px; display:flex; align-items:center; gap:10px; max-width:calc(100% - 32px); padding:11px 14px; transform:translate(-50%,18px); border:1px solid var(--borde); border-radius:14px; color:white; background:#292821; box-shadow:0 12px 36px #0008; opacity:0; pointer-events:none; transition:.2s ease; font-size:12px; }
+        .toast.show { transform:translate(-50%,0); opacity:1; pointer-events:auto; }
+        .sheet-backdrop { position:fixed; z-index:30; inset:0; display:grid; align-items:end; background:rgba(0,0,0,.64); opacity:0; pointer-events:none; transition:opacity .18s ease; }
+        .sheet-backdrop.open { opacity:1; pointer-events:auto; }
+        .sheet { width:min(100%,520px); margin:0 auto; padding:21px 18px max(22px,env(safe-area-inset-bottom)); transform:translateY(25px); border:1px solid var(--borde); border-bottom:0; border-radius:24px 24px 0 0; background:#20201d; transition:transform .2s ease; }
+        .open .sheet { transform:translateY(0); }
+        .sheet-handle { width:38px; height:4px; margin:0 auto 17px; border-radius:99px; background:#646157; }
+        .sheet h2 { margin:6px 0; font-size:23px; letter-spacing:-.035em; }
+        .sheet p { margin:0 0 15px; color:var(--suave); font-size:12px; }
+        .reaction-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .reaction { min-height:51px; border:1px solid var(--borde); border-radius:14px; color:var(--texto); background:#2a2924; font-size:12px; font-weight:800; cursor:pointer; }
+        .reaction:hover { border-color:var(--amarillo); }
+        .reaction span { margin-right:6px; font-size:16px; }
+        .sheet-skip { width:100%; margin-top:8px; min-height:40px; border:0; color:var(--suave); background:transparent; font-size:11px; font-weight:750; cursor:pointer; }
+        .footer-note { margin:25px 0 0; color:#77756d; text-align:center; font-size:10px; line-height:1.5; }
+        @media (min-width:700px) { body { padding:22px 0; } .app { padding:0 20px 26px; border:1px solid var(--borde); border-radius:30px; background:rgba(16,16,15,.74); box-shadow:0 30px 90px #0007; } .card { height:500px; } }
+        @media (max-height:700px) and (max-width:699px) { .card { min-height:350px; height:48vh; } .lede { font-size:12px; } main { padding-top:13px; } }
+        @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition-duration:.01ms !important; animation-duration:.01ms !important; } }
+    </style>
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <div class="brand" aria-label="Saint Cine"><span class="brand-mark">✦</span><span>SAINT <span>CINE</span></span></div>
+        <span class="demo-tag">demo interactiva</span>
+    </header>
+    <nav class="tabs" aria-label="Tu biblioteca" role="tablist">
+        <button class="tab" type="button" role="tab" data-view="discover" aria-selected="true">Descubrir</button>
+        <button class="tab" type="button" role="tab" data-view="seen" aria-selected="false">Vistas <span id="seen-count">0</span></button>
+        <button class="tab" type="button" role="tab" data-view="watchlist" aria-selected="false">Por ver <span id="save-count">0</span></button>
+        <button class="tab" type="button" role="tab" data-view="profile" aria-selected="false">Mis gustos</button>
+    </nav>
+    <main id="main" tabindex="-1"></main>
+    <p class="footer-note">Prototipo con datos de ejemplo. Tus acciones se guardan solo en este navegador.</p>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sheet-backdrop" id="reaction-sheet" aria-hidden="true">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <div class="sheet-handle"></div>
+        <div class="eyebrow">Película marcada como vista</div>
+        <h2 id="sheet-title">¿Qué te pareció?</h2>
+        <p>Una reacción rápida ayuda a encontrar recomendaciones mejores.</p>
+        <div class="reaction-grid">
+            <button class="reaction" data-reaction="loved"><span>😍</span>Me encantó</button>
+            <button class="reaction" data-reaction="liked"><span>🙂</span>Me gustó</button>
+            <button class="reaction" data-reaction="neutral"><span>😐</span>Indiferente</button>
+            <button class="reaction" data-reaction="disliked"><span>🙁</span>No me gustó</button>
+        </div>
+        <button class="sheet-skip" id="skip-reaction" type="button">Saltar por ahora</button>
+    </section>
+</div>
+<script>
+// >>> Catálogo ficticio e interacción local del prototipo
+const films = [
+    {id:1,title:'Inception',year:2010,minutes:148,area:'Mente & intriga',tags:['Giro brutal','Sueños'],hook:'Un ladrón se adentra en los sueños para implantar una idea imposible.',poster:'../imagen/fotoserieypelis/1789891652_inception.webp',weights:{mente:5,terror:0,misterio:3}},
+    {id:2,title:'Sinister',year:2012,minutes:110,area:'Terror & tensión',tags:['Tensión alta','Sobrenatural'],hook:'Un escritor encuentra grabaciones que conectan varias muertes inquietantes.',poster:'../imagen/fotoserieypelis/1789891996_siniestro.jpg',weights:{mente:2,terror:5,misterio:3}},
+    {id:3,title:'Interstellar',year:2014,minutes:169,area:'Mente & intriga',tags:['Viaje temporal','Espacio'],hook:'Una misión imposible une el destino de una familia con el futuro humano.',poster:'../imagen/fotoserieypelis/1789980129_Interstellar.jpg',weights:{mente:4,terror:0,misterio:2}},
+    {id:4,title:'The Matrix',year:1999,minutes:136,area:'Mente & intriga',tags:['Realidad','Culto'],hook:'Un programador empieza a sospechar que el mundo no funciona como parece.',poster:'../imagen/fotoserieypelis/1790317943_matrix.jpeg',weights:{mente:5,terror:1,misterio:2}},
+    {id:5,title:'Alien',year:1979,minutes:117,area:'Terror & tensión',tags:['Supervivencia','Espacio'],hook:'Una tripulación aislada afronta una amenaza que no puede controlar.',poster:'../imagen/fotoserieypelis/1789890221_alien.webp',weights:{mente:1,terror:5,misterio:2}},
+    {id:6,title:'Arrival',year:2016,minutes:116,area:'Mente & intriga',tags:['Misterio','Tiempo'],hook:'Descifrar un mensaje extraterrestre cambia la forma de entender el tiempo.',poster:'../imagen/fotoserieypelis/1790334467_arrival.jpg',weights:{mente:5,terror:0,misterio:4}},
+    {id:7,title:'Dune',year:2021,minutes:155,area:'Mente & intriga',tags:['Ciencia ficción','Mundos'],hook:'Un heredero llega a un planeta que guarda el recurso más codiciado.',poster:'../imagen/fotoserieypelis/1789980020_dune.avif',weights:{mente:3,terror:0,misterio:2}},
+    {id:8,title:'The Babadook',year:2014,minutes:94,area:'Terror & tensión',tags:['Psicológico','Duelo'],hook:'Un cuento inquietante empieza a mezclarse con la vida de una madre.',poster:'../imagen/fotoserieypelis/1790087465_babadook.jpg',weights:{mente:4,terror:5,misterio:2}},
+    {id:9,title:'Minority Report',year:2002,minutes:145,area:'Mente & intriga',tags:['Futuro','Investigación'],hook:'Un agente debe escapar de un sistema que predice sus propios crímenes.',poster:'../imagen/fotoserieypelis/1789891449_minority-report.webp',weights:{mente:4,terror:0,misterio:4}},
+    {id:10,title:'The Thing',year:1982,minutes:109,area:'Terror & tensión',tags:['Aislamiento','Paranoia'],hook:'En una base remota, nadie sabe quién sigue siendo humano.',poster:'../imagen/fotoserieypelis/1789980872_the-thing.jpg',weights:{mente:3,terror:5,misterio:4}}
+];
+const seedProfile = [
+    ['loved',{mente:5,terror:0,misterio:3}],['liked',{mente:4,terror:1,misterio:2}],
+    ['loved',{mente:5,terror:0,misterio:2}],['liked',{mente:3,terror:0,misterio:2}],
+    ['neutral',{mente:2,terror:2,misterio:2}],['loved',{mente:4,terror:0,misterio:3}],
+    ['liked',{mente:3,terror:1,misterio:2}],['loved',{mente:4,terror:0,misterio:3}],
+    ['liked',{mente:3,terror:1,misterio:2}],['loved',{mente:5,terror:0,misterio:4}]
+].map(([reaction,weights],index)=>({id:900+index,reaction,weights}));
+const storageKey='saintcine-swipe-demo-v1';
+function initialState(){return {index:0,seen:[],unseen:[],saved:[],votes:JSON.parse(JSON.stringify(seedProfile))}}
+let state=loadState();
+let activeView='discover';
+let pendingFilm=null;
+let lastAction=null;
+let toastTimer=null;
+const main=document.getElementById('main');
+const sheet=document.getElementById('reaction-sheet');
+function loadState(){try{const stored=JSON.parse(localStorage.getItem(storageKey)||'null');if(!stored)return initialState();return { ...initialState(), ...stored, seen:Array.isArray(stored.seen)?stored.seen:[], unseen:Array.isArray(stored.unseen)?stored.unseen:[], saved:Array.isArray(stored.saved)?stored.saved:[], votes:Array.isArray(stored.votes)?stored.votes:JSON.parse(JSON.stringify(seedProfile)) }}catch{return initialState()}}
+function saveState(){localStorage.setItem(storageKey,JSON.stringify(state));updateCounts()}
+function updateCounts(){document.getElementById('seen-count').textContent=state.seen.length;document.getElementById('save-count').textContent=state.saved.length}
+function toast(message,undo=false){const node=document.getElementById('toast');node.innerHTML=`<span>${message}</span>${undo?'<button class="text-button" id="undo-action" type="button">Deshacer</button>':''}`;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),undo?5000:1900);if(undo)document.getElementById('undo-action').onclick=undoLast}
+function openReaction(film){pendingFilm=film;document.getElementById('sheet-title').textContent=`¿Qué te pareció ${film.title}?`;sheet.classList.add('open');sheet.setAttribute('aria-hidden','false');sheet.querySelector('.reaction').focus()}
+function closeReaction(){sheet.classList.remove('open');sheet.setAttribute('aria-hidden','true');pendingFilm=null}
+function currentFilm(){for(let step=0;step<films.length;step++){const candidate=films[(state.index+step)%films.length];if(!state.seen.some(item=>item.id===candidate.id)&&!state.saved.includes(candidate.id)&&!state.unseen.includes(candidate.id))return candidate}return null}
+function render(){updateCounts();document.querySelectorAll('.tab').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.view===activeView)));if(activeView==='discover')renderDiscover();else if(activeView==='seen')renderList('seen');else if(activeView==='watchlist')renderList('saved');else renderProfile()}
+function renderDiscover(){const film=currentFilm();if(!film){main.innerHTML=`<div class="eyebrow">Descubrir</div><h1>Ya viste el mazo completo</h1><p class="lede">Puedes revisar tus Vistas y Por ver, o empezar de nuevo.</p><section class="panel"><button class="secondary-button primary" id="restart-deck" type="button">Empezar de nuevo</button></section>`;document.getElementById('restart-deck').onclick=()=>{state=initialState();lastAction=null;saveState();render()};return}
+    main.innerHTML=`<div class="eyebrow">Una película para tu próxima noche</div><h1>¿Te suena esta historia?</h1><p class="lede">Desliza para clasificarla; los botones hacen lo mismo.</p><div class="mode-line"><span class="mode-label"><span class="spark">✦</span> MODO SWIPE <span style="color:#89867c;font-weight:600">· ejemplo móvil</span></span><span class="step-count">${Math.min(state.index+1,films.length)} / ${films.length}</span></div><article class="card" id="swipe-card" aria-label="${film.title}. ${film.year}, ${film.minutes} minutos. ${film.area}"><img src="${film.poster}" alt="Póster de ${film.title}"><div class="card-top"><span class="chip">${film.area}</span><span class="chip yellow">${film.year} · ${film.minutes} min</span></div><div class="swipe-stamp" id="stamp">YA LA VI</div><div class="card-content"><div class="film-meta">${film.tags.map(tag=>`<span class="badge">${tag}</span>`).join(' ')}</div><h2>${film.title}</h2><p class="hook">${film.hook}</p><div class="card-bottom"><div class="badge-row"><span class="badge">Desliza o elige</span></div><button class="info-button" id="film-info" type="button" aria-label="Ver ficha de ${film.title}">i</button></div></div></article><div class="action-row"><button class="action" id="mark-unseen" type="button"><span class="icon">←</span><span>Todavía no</span></button><button class="action" id="save-film" type="button"><span class="icon">♡</span><span>Guardar</span></button><button class="action seen" id="mark-seen" type="button"><span class="icon">→</span><span>Ya la vi</span></button></div><div class="undo-row"><span>10 valoraciones de ejemplo</span><span>·</span><button class="text-button" id="profile-link" type="button">Ver mis gustos</button></div><p class="hint">← Todavía no la he visto · → Ya la vi · Teclado: ← / →</p>`;
+    document.getElementById('mark-unseen').onclick=()=>markUnseen(film);document.getElementById('mark-seen').onclick=()=>markSeen(film);document.getElementById('save-film').onclick=()=>saveFilm(film);document.getElementById('film-info').onclick=()=>toast(`${film.title} · ${film.year} · ${film.minutes} min`);document.getElementById('profile-link').onclick=()=>switchView('profile');attachSwipe(document.getElementById('swipe-card'),film);
+}
+function snapshot(){lastAction=JSON.parse(JSON.stringify(state))}
+function advance(){state.index=(state.index+1)%films.length;saveState();render()}
+function markUnseen(film){snapshot();if(!state.unseen.includes(film.id))state.unseen.push(film.id);advance();toast('Marcada como todavía no vista',true)}
+function markSeen(film){snapshot();if(!state.seen.some(item=>item.id===film.id))state.seen.push({id:film.id,title:film.title,poster:film.poster,reaction:null,weights:film.weights});closeReaction();advance();openReaction(film)}
+function saveFilm(film){snapshot();if(!state.saved.includes(film.id))state.saved.push(film.id);advance();toast('Guardada en Por ver',true)}
+function setReaction(reaction){if(!pendingFilm)return;const seen=state.seen.find(item=>item.id===pendingFilm.id);if(seen){seen.reaction=reaction;seen.weights=pendingFilm.weights;state.votes.push({id:pendingFilm.id,reaction,weights:pendingFilm.weights})}const title=pendingFilm.title;closeReaction();saveState();activeView='discover';render();toast(`${title}: ${reactionLabel(reaction)}`)}
+function skipReaction(){const title=pendingFilm?.title;closeReaction();render();if(title)toast(`${title} queda como vista, sin opinión`)}
+function reactionLabel(reaction){return {loved:'me encantó',liked:'me gustó',neutral:'indiferente',disliked:'no me gustó'}[reaction]||'sin opinión'}
+function undoLast(){if(!lastAction)return;state=lastAction;lastAction=null;saveState();render();document.getElementById('toast').classList.remove('show')}
+function attachSwipe(card,film){let startX=0,startY=0;card.addEventListener('pointerdown',event=>{if(event.target.closest('button'))return;startX=event.clientX;startY=event.clientY});card.addEventListener('pointerup',event=>{if(!startX)return;const dx=event.clientX-startX,dy=event.clientY-startY;startX=0;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.25){const stamp=document.getElementById('stamp');if(dx>0){stamp.style.opacity='1';setTimeout(()=>markSeen(film),120)}else{stamp.textContent='TODAVÍA NO';stamp.style.color='#f5c518';stamp.style.opacity='1';setTimeout(()=>markUnseen(film),120)}}})}
+function switchView(view){activeView=view;render();main.focus({preventScroll:true})}
+function renderList(kind){const items=kind==='seen'?state.seen:state.saved.map(id=>films.find(film=>film.id===id)).filter(Boolean);const title=kind==='seen'?'Películas vistas':'Por ver';const intro=kind==='seen'?'Tus marcas y opiniones rápidas.':'Lo que quieres guardar para otro momento.';main.innerHTML=`<div class="eyebrow">Tu biblioteca</div><h1>${title}</h1><p class="lede">${intro}</p><div class="list-title"><span>${items.length} ${items.length===1?'película':'películas'}</span>${kind==='seen'?'<button class="text-button" id="clear-seen">Reiniciar ejemplo</button>':''}</div>${items.length?`<div class="film-list">${items.map(item=>`<article class="list-card"><img src="${item.poster}" alt=""><div class="list-card-copy"><strong>${item.title}</strong><small>${item.reaction?reactionLabel(item.reaction):kind==='seen'?'Vista · sin opinión':'Guardada para ver después'}</small></div><span class="status-dot" aria-hidden="true"></span></article>`).join('')}</div>`:`<div class="empty">${kind==='seen'?'Aún no has marcado ninguna película como vista. Vuelve a Descubrir y prueba el gesto a la derecha.':'Todavía no hay películas guardadas. Guarda una desde Descubrir para verla aquí.'}</div>`}`;const clear=document.getElementById('clear-seen');if(clear)clear.onclick=()=>{state.seen=[];state.votes=JSON.parse(JSON.stringify(seedProfile));state.index=0;saveState();render()}}
+function renderProfile(){const values={mente:0,terror:0,misterio:0};state.votes.forEach(vote=>{const factor=vote.reaction==='loved'?1.5:vote.reaction==='liked'?1:vote.reaction==='disliked'?0.35:vote.reaction==='neutral'?0.65:0.8;Object.keys(values).forEach(key=>values[key]+=(vote.weights?.[key]||0)*factor)});const total=state.votes.length;const max=Math.max(1,...Object.values(values));const sorted=Object.entries(values).sort((a,b)=>b[1]-a[1]);const archetype=sorted[0][0]==='mente'?'Exploradora de enigmas':sorted[0][0]==='terror'?'Amante de la tensión':'Cazadora de misterios';const description=sorted[0][0]==='mente'?'Te atraen los relatos psicológicos, los misterios y las historias que siguen rondando después de los créditos.':sorted[0][0]==='terror'?'Buscas tensión, atmósferas intensas y películas que no te dejan bajar la guardia.':'Te gustan las pistas, las preguntas abiertas y las historias que esconden más de una lectura.';const ready=total>=10;main.innerHTML=`<div class="eyebrow">Tu perfil de cine</div><h1>Mis gustos</h1><p class="lede">Un retrato que cambia con cada opinión.</p><section class="profile-hero"><div class="profile-icon">✦</div><div class="eyebrow">${ready?'TU ARQUETIPO':'PERFIL EN PROGRESO'}</div><h2>${ready?archetype:`${total} / 10 valoraciones`}</h2><p>${ready?description:'Valora diez películas para descubrir qué tipo de cinéfilo eres. Tus reacciones pueden cambiar este resultado.'}</p><span class="private-pill">🔒 Privado · solo tú lo ves</span></section><section class="panel"><div class="panel-head"><h2>Lo que te atrae</h2><span class="demo-tag">${total} señales</span></div><div class="taste-bars">${[['Mente & intriga','mente'],['Terror & tensión','terror'],['Misterio','misterio']].map(([label,key])=>`<div><div class="bar-label"><span>${label}</span><strong>${Math.round(values[key]/max*100)}%</strong></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(7,values[key]/max*100)}%"></div></div></div>`).join('')}</div></section><div class="stat-grid"><div class="stat"><strong>${total}</strong><span>obras valoradas en el ejemplo</span></div><div class="stat"><strong>${state.saved.length}</strong><span>por ver</span></div><div class="stat"><strong>${state.seen.length}</strong><span>vistas aquí</span></div></div><div class="share-row"><button class="secondary-button" id="reset-demo" type="button">Reiniciar demo</button><button class="secondary-button primary" id="share-card" type="button">Compartir tarjeta</button></div>`;document.getElementById('reset-demo').onclick=()=>{localStorage.removeItem(storageKey);state=initialState();lastAction=null;activeView='discover';render();toast('Demo reiniciada')};document.getElementById('share-card').onclick=async()=>{const text=`${archetype} · ${description}`;try{await navigator.clipboard.writeText(text);toast('Resumen copiado para compartir')}catch{toast('Tu tarjeta está lista para compartir cuando lo decidas')}}}
+document.querySelectorAll('.tab').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
+document.querySelectorAll('.reaction').forEach(button=>button.addEventListener('click',()=>setReaction(button.dataset.reaction)));
+document.getElementById('skip-reaction').addEventListener('click',skipReaction);
+sheet.addEventListener('click',event=>{if(event.target===sheet)skipReaction()});
+document.addEventListener('keydown',event=>{if(sheet.classList.contains('open')){if(event.key==='Escape')skipReaction();return}if(activeView==='discover'&&event.target.tagName!=='BUTTON'){if(event.key==='ArrowRight'){const film=currentFilm();if(film)markSeen(film)}if(event.key==='ArrowLeft'){const film=currentFilm();if(film)markUnseen(film)}}});
+render();
+</script>
+</body>
+</html>

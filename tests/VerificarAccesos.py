@@ -185,7 +185,7 @@ with sync_playwright() as p:
     assert page.get_by_text("Sin código activo", exact=True).is_visible()
     page.get_by_role("button", name="Generar nuevo código").click()
     page.wait_for_load_state()
-    codigo = page.locator(".codigo-invite strong").inner_text()
+    codigo = page.locator(".admin-invite-card strong").inner_text()
     assert len(codigo) == 8
     captura("01-panel-responsable")
     ok("Responsable genera invitación y dispone de enlaces de gestión")
@@ -231,7 +231,7 @@ with sync_playwright() as p:
     assert page.get_by_text("Ese alias ya está registrado.", exact=True).is_visible()
     login("lector_nuevo_prueba", "PruebaSegura123")
     assert page.get_by_text(
-        "No tienes categorías editoriales asignadas.", exact=True
+        "No tienes categorías editoriales asignadas", exact=True
     ).is_visible()
     assert page.get_by_role("button", name="Generar nuevo código").count() == 0
     captura("02-panel-lector-nuevo")

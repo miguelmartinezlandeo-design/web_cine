@@ -40,9 +40,9 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 | Área | Archivos principales | Responsabilidad |
 | --- | --- | --- |
 | Portada | `index.php`, `estilo/index-modern.css` | Lee `sigue` y `menubar`, consulta categorías/noticias, muestra la noticia principal y el archivo en tarjetas. Incluye paginación de dos bloques y carril horizontal de categorías. |
-| Portada heredada | `app/paginas/indexmv.php`, `estilo/estilomv.css` | Segunda implementación de listado/filtros con distinto flujo de presentación. Confirmar si sigue enlazada o desplegada antes de retirarla. |
+| Ruta heredada de portada | `app/paginas/indexmv.php` | Conservada por compatibilidad: valida filtros y redirige a `index.php`. Ya no mantiene una implementación ni estilos separados. |
 | Detalle de noticia | `mostrarnoticia.php` | Lee el `id` codificado, presenta noticia, foto, visitas, subnoticias y comentarios. Carga `js/core.js`. |
-| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php`, `3columnas.php` | Cabecera/menú, pie y tarjetas de noticias. La cabecera también contiene el JS del menú móvil. |
+| Vistas compartidas | `app/vistas/cabecera.php`, `pie.php`, `2columnas.php` | Cabecera/menú, pie y tarjetas del archivo de noticias. La cabecera también contiene el JS del menú móvil. |
 | Cuenta | `usuario/usuario.php`, `registro.php`, `usuarioadmin.php` | Inicio de sesión, registro por invitación y administración de invitaciones. Usa sesiones PHP y contraseñas verificadas con `password_verify`; el registro guarda hashes con `password_hash`. |
 | Administración/editor | `admin/`, `admin/adminmodificar/`, `app/paginas/` | Formularios y acciones para crear/editar noticias y subnoticias, asociar fotos/videos y ordenar elementos. Hay rutas antiguas y rutas bajo `app/paginas` con responsabilidades parcialmente duplicadas. |
 | Procesamiento | `app/procesar/` | Endpoints para comentarios, votos, reacciones y creación de contenido; varios responden JSON para el navegador. |
@@ -57,7 +57,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 - **Público:** portada y filtros por categoría; tarjetas de noticias; detalle de noticia; fotos, videos locales y YouTube; contador de visitas; likes/dislikes de noticias; comentarios, respuestas y reacciones a comentarios.
 - **Cuentas:** inicio de sesión, registro con código de invitación, sesión PHP y pantalla de administración de invitaciones.
 - **Administración/editor:** creación de noticias y subnoticias, carga de imagen principal y medios, edición de noticias/subnoticias, reordenamiento y operaciones de borrado relacionadas.
-- **Todavía no implementado en el código inspeccionado:** puntuación numérica por película/serie o una sección de críticas separada de comentarios/noticias. No se encontró una tabla o endpoint claramente dedicado a ello.
+- **Catálogo y críticas:** catálogo de películas/series, fichas, vínculos editoriales y puntuaciones con moderación. Los datos integrados y los pendientes figuran en la sección final.
 - **Activos:** logo e iconos en `imagen/`; CSS en `estilo/`; JavaScript en `js/` y scripts compartidos emitidos desde `script/`.
 
 ## Flujos principales
@@ -66,7 +66,7 @@ Aplicación web PHP tradicional para publicar noticias sobre películas y series
 
 - `index.php` obtiene `sigue` (página inicial o segundo bloque) y `menubar` (categoría) desde la URL.
 - Consulta las categorías de `Categoriaprincipal`. Sin categoría, obtiene noticias recientes; con categoría, enlaza `Noticias` con `Categoriaprincipal` y mantiene `menubar` en los enlaces Anterior/Siguiente.
-- `app/vistas/3columnas.php` pinta el primer bloque y `2columnas.php` el bloque de archivo. Ambos buscan la foto de cada noticia en `FotosP`.
+- `index.php` pinta el carrusel principal y usa `app/vistas/2columnas.php` para el archivo. Esa vista busca la foto de cada noticia en `FotosP`.
 - `estilo/index-modern.css` se carga únicamente en portada y concentra el rediseño bajo `.portada`. El carril de filtros se desplaza táctilmente, con rueda y arrastre de ratón gracias al script local de `index.php`.
 - `app/vistas/cabecera.php` se comparte con otras páginas. Los overrides de portada no deben cambiar las proporciones de cabecera de las páginas internas.
 
@@ -654,3 +654,197 @@ Las 20 publicaciones ficticias conservan sus filas; sus imágenes quedaron disti
 `php tests/IntegrarDatosPruebas.php --actualizar-medios` pasó en una copia temporal antes de aplicar. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó 16 comprobaciones, incluidas las 50 asociaciones foto/vídeo, 20 imágenes ficticias distintas y el orden de portada. También pasaron las suites unitarias de catálogo, gestión de obras, críticas, publicaciones y medios.
 
 `tests/VerificarMediosIntegrados.py` pasó en Chromium visible: cargaron las fotos de portada, el póster de una ficha y las vistas previas de YouTube en la ficha y en el detalle de la noticia. No se inició la reproducción. Las capturas están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados/`. No se modificaron archivos de diseño ni rutas públicas.
+
+<!-- >>> Fase 9: diseño visual y revisión responsive -->
+## Fase 9 — diseño visual responsive
+
+La rama de trabajo es `fase-9-diseno-responsive`; el PR #1 permanece sin cambios. Se añadió la capa pública `estilo/saintcine-public.css`, se asignaron scopes de página en `index.php`, `catalogo.php`, `obra.php` y `mostrarnoticia.php`, y se incorporaron atributos y estado accesible al menú compartido en `app/vistas/cabecera.php`.
+
+### Verificación de código
+
+`php -l` pasó en los cinco PHP modificados: `index.php`, `catalogo.php`, `obra.php`, `mostrarnoticia.php` y `app/vistas/cabecera.php`. `git diff --check` también pasó.
+
+### Chromium visible y responsive
+
+La revisión se hizo en Chromium visible contra [la copia web temporal](http://localhost:46656/ov1/), conectada a `Noticias_pruebas_2d5207536612` con sesiones MySQL de solo lectura. Se revisaron 15 vistas: portada, catálogo, catálogo filtrado, ficha y detalle de noticia, cada una a 1440, 768 y 390 px. Todas respondieron HTTP 200; no se observó ningún documento más ancho que el viewport ni imágenes rotas en la muestra visible.
+
+El menú informó `aria-expanded=false` cerrado y `true` abierto. Segundo clic, clic fuera y Escape lo cerraron y restauraron `false`; Escape devolvió el foco al botón. A 390 px, el carril desplazable avanzó `scrollLeft` de 0 a 61 con gesto táctil simulado y rueda. El arrastre con ratón no fue concluyente. El catálogo quedó completo y separado del control Siguiente; el filtro Terror permaneció activo y Siguiente conservó `menubar=1`.
+
+No se enviaron formularios ni se escribieron bases; la copia solo tuvo transacciones de lectura. El único 404 identificado fue `/favicon.ico` en la raíz del servidor temporal, no un recurso de la aplicación. El iframe de YouTube apareció blanco en la captura y no se validó la reproducción externa.
+
+Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`. Esta revisión cubre los anchos y estados indicados; no certifica otros tamaños, arrastre de ratón ni reproducción de YouTube.
+
+<!-- >>> Ajuste posterior: cabecera y pie con identidad Saint Cine -->
+## Ajuste visual de cabecera y pie
+
+Se sustituyeron los banners gráficos por una cabecera y un pie oscuros, con marca tipográfica “SAINT CINE” y acento amarillo. Las páginas públicas mantienen sus fondos claros. La navegación compartida muestra Inicio, Catálogo y Cuenta; en escritorio las categorías se ocultan en portada para no repetir la barra de filtros, mientras que se muestran en otras páginas. En móvil siguen en el menú desplegable. El pie incluye Inicio, Catálogo y Cuenta.
+
+`php -l app/vistas/cabecera.php`, `php -l app/vistas/pie.php` y `git diff --check` pasaron antes del recorrido. Tras la revisión se ocultaron las categorías repetidas en la portada, se conservaron dentro del menú móvil y se sincronizó el nombre accesible Abrir/Cerrar del botón.
+
+El recorrido con Playwright/Chromium usó una copia de código en `/tmp/saintcine-preview-root-ca83d2d/ov1/` conectada en solo lectura a `Noticias_pruebas_2d5207536612`. A 1440 px, portada y pie cargaron con enlaces; a 390 px, el menú abrió, cambió `aria-expanded`, cerró con Escape y devolvió el foco al botón. La página no excedió el viewport; no hubo imágenes rotas ni errores JavaScript. El enlace Catálogo abrió con el encabezado esperado. No se enviaron formularios ni se escribieron bases.
+
+La primera captura del panel móvil mostró los enlaces centrados verticalmente. El ajuste de alineación se validó después en el recorrido documentado abajo. Los cambios posteriores a `ca83d2d` siguen sin commit en `app/vistas/cabecera.php` y `estilo/saintcine-public.css`; la copia temporal ya no tiene servidor activo.
+
+<!-- >>> Auditoría de presentación y rutas principales -->
+## Auditoría visual de rutas y acceso — 2026-12-29
+
+Se revisó la documentación de continuidad (`AGENTS.md`, `README.md`, `MEMORY.md`, esta auditoría, `tests/README.md` y los documentos de `agentes/`). La revisión visual usó una copia de código temporal en `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada en solo lectura a la base aislada integrada `Noticias_pruebas_2d5207536612`; no se conectó a la base habitual ni se enviaron formularios.
+
+### Páginas públicas
+
+Portada, catálogo, ficha y detalle respondieron HTTP 200 a 390, 768 y 1440 px. En las 12 vistas el documento no excedió el ancho del viewport y la cabecera oscura y el pie se cargaron. El catálogo terminó de cargar sus 58 imágenes al recorrer la página, sin fallos ni cargas pendientes. No se capturaron errores JavaScript. El panel móvil abre con `aria-expanded=true`, cambia el nombre accesible a “Cerrar menú de navegación” y contiene Inicio, Catálogo, Cuenta y las categorías. Escape lo cierra, restablece el nombre y devuelve el foco al botón.
+
+### Login y registro
+
+En la auditoría inicial ambas rutas respondieron HTTP 200 a 390, 768 y 1440 px y no tuvieron desbordamiento horizontal, pero la cabecera carecía del marco visual compartido. **Hallazgo resuelto en la fase 9.3:** login y registro ahora cargan el diseño común, muestran la marca correctamente y se adaptan al móvil.
+
+La misma revisión encontró estructura HTML incompleta en esas páginas. La fase 9.3 añadió `lang`, título y elementos de documento válidos, separó la cabecera del `<head>` y redujo el espacio excesivo antes del formulario en móvil.
+
+### Cobertura de áreas privadas y documentación
+
+En la auditoría inicial el panel y las rutas de administración protegían el contenido mediante redirección al login; su presentación autenticada se verificó después en 9.6 y 9.7. `AGENTS.md` indica `rediseno-moderno`, pero la rama real es `fase-9-diseno-responsive`. Las capturas iniciales del hallazgo están en `/tmp/ov1-auditoria-login-1440.png` y `/tmp/ov1-auditoria-login-mobile-device.png`.
+
+Las fases 9.3 y 9.6 resolvieron los pendientes de acceso y de presentación privada señalados aquí. El cierre completo y la prueba integrada se registran a continuación.
+
+El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Las siete fases se completaron el 2026-12-30; el resultado final figura después de la fase 9.2.
+
+## Fase 9.1 — marco compartido
+
+Se añadió `estilo/marco-compartido.css` para aplicar la identidad de cabecera y pie a las páginas de acceso y administración que usan estilos anteriores. Se corrigió la estructura de login y registro y se añadieron enlaces directos a películas y series filtradas. La revisión con Chromium sin interfaz utilizó una copia temporal y base aislada. Portada, catálogo, ficha, noticia, login, registro y login alternativo respondieron 200 a 390 y 1440 px, con cabecera y pie oscuros y sin desbordamiento horizontal. La comprobación no incluyó páginas privadas con sesión iniciada. `php -l` pasó en los PHP modificados y `git diff --check` pasó.
+
+## Fase 9.2 — navegación responsive
+
+La cabecera compartida queda compacta y sticky. En móvil, el menú aparece como panel lateral semitransparente con blur y una capa oscura ligera; el contenido sigue visible detrás. La misma interacción se aplica a páginas públicas y al login mediante `estilo/saintcine-public.css` y `estilo/marco-compartido.css`. La cabecera marca la sección activa y la portada ya no repite Cuenta ni Catálogo en la barra de filtros.
+
+La copia de revisión `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada en solo lectura a `Noticias_pruebas_2d5207536612`, se abrió en Chromium. Ocho rutas —portada, catálogo general y filtrado, ficha, noticia, login y registro— respondieron HTTP 200 a 390 y 1440 px (16 vistas); la cabecera compartida apareció en todas y no hubo errores JavaScript. A 390 px el menú abrió, cerró con toque exterior sin navegar y con Escape devolvió el foco al botón. La ruta de películas mostró `aria-current="page"`. El mismo panel y overlay funcionaron en login. Tras desplazar 600 px, la cabecera quedó a 8 px del borde en móvil y escritorio.
+
+Vista interactiva: [portal local](http://127.0.0.1:49123/ov1/index.php). Evidencias: [menú móvil](/tmp/ov1-nav-menu.png) y [menú móvil en login](/tmp/ov1-nav-login.png). No se enviaron formularios ni se escribieron bases.
+
+<!-- >>> Fases 9.3 a 9.7: autenticación, portada, catálogo y área privada -->
+## Fases 9.3–9.7 — rediseño completo y prueba integrada (2026-12-30)
+
+### Cambios implementados
+
+- **Acceso:** login y registro tienen documento HTML válido, cabecera y pie compartidos y una tarjeta clara. En escritorio se muestran junto a una imagen cinematográfica; en móvil la tarjeta ocupa una columna y prioriza el formulario. Se conservaron acciones, nombres de campos, redirecciones, sesión y CSRF.
+- **Portada:** la zona protagonista pasó a un carrusel horizontal de siete noticias destacadas con controles anterior/siguiente, indicador de posición, enlaces e imágenes. Soporta teclado y desplazamiento táctil, respeta movimiento reducido y conserva filtros y paginación.
+- **Catálogo, fichas y noticias:** el catálogo muestra póster, tipo, título, géneros, sinopsis y promedio de críticas aprobadas, o “Sin valoraciones”. Géneros y valoraciones se incorporan mediante dos consultas agrupadas de lectura. Fichas y noticias presentan primero la imagen protagonista; se mantienen tráileres, publicaciones relacionadas, críticas y comentarios.
+- **Área privada:** `usuario/usuarioadmin.php`, `admin/obras.php` y `admin/criticas.php` comparten una navegación lateral. Se modernizaron las tarjetas, formularios, críticas y herramientas administrativas, y se conservaron los destinos, nombres de controles, permisos y protección CSRF. En móvil los enlaces laterales envuelven su texto y no quedan cortados.
+
+### Verificación
+
+- Matriz visual de Chromium: portada, catálogo, filtros por tipo, ficha, detalle de noticia, login y registro a 320, 390, 768 y 1440 px. Resultado: 32 de 32 respuestas HTTP 200, cero desbordamientos horizontales, cero cabeceras inesperadas y cero errores JavaScript. Las siete imágenes del carrusel cargaron.
+- Comprobación adicional de las rutas privadas `usuario/usuarioadmin.php`, `admin/obras.php` y `admin/criticas.php` a los mismos cuatro anchos: 12 respuestas HTTP 200, sin desbordamientos y con todos los nombres de navegación dentro de sus enlaces. El menú móvil abrió y se cerró con Escape, devolviendo el foco al botón.
+- `VerificarPaso7.py` pasó en `Noticias_pruebas_513fc467dda4`: filtros y caso vacío, entradas inválidas, ficha, tráiler, alta/edición de obras, rollback, CSRF, crítica y moderación por permiso. La herramienta verificó que la estructura y los datos de las tablas originales seguían idénticos.
+- `VerificarAccesos.py` pasó en `Noticias_pruebas_e9609bbdf9e4`: nueve rutas privadas, login alternativo, rechazo de credenciales/CSRF, sesión, invitaciones, registro, alias duplicado, altas, ediciones, permisos por categoría y comentarios. `ProbarAltas.py` pasó en `Noticias_pruebas_0fc580acd97c` para las dos entradas, seis altas ficticias, validación, permisos, rollback y archivos huérfanos; verificó que las seis tablas originales conservaron su huella.
+- `VerificarMantenimiento.py` pasó en `Noticias_pruebas_a34a82bc8e09`: noticias, subnoticias, orden, rollback simulado, reemplazo y limpieza de medios, preservación de archivos compartidos y bloqueo de contenido ajeno. La prueba prepara explícitamente la foto compartida porque el preparador general asigna imágenes distintas a cada publicación.
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php` y `CriticasTest.php`; también `php -l` en todos los PHP nuevos o modificados y `git diff --check`. El modelo de catálogo quedó validado antes en `Noticias_pruebas_obras_12a16d52e2` con la prueba de solo lectura.
+
+### Demo y evidencias
+
+La [demo interactiva local](http://localhost:42979/ov1/) es una copia limpia con la base ficticia `Noticias_pruebas_59006599c624`; no se conectó ni escribió en la base habitual. Las capturas del recorrido responsive están en `/tmp/ov1-fase9-final/`. Capturas y resultados de las pruebas integradas están en `/tmp/ov1-fase9-pruebas/`.
+
+<!-- >>> Integración final del catálogo histórico en Noticias -->
+## Catálogo integrado en la base habitual — 2026-12-30
+
+Después de cerrar las siete fases del rediseño, se conectaron las noticias existentes con el catálogo de Saint Cine. La fuente `Noticias_pruebas_2d5207536612` pasó primero `php tests/VerificarDatosIntegrados.php` (16 comprobaciones). La simulación contra `Noticias` confirmó 50 publicaciones coincidentes, 50 obras DEMO y 50 relaciones de género antes de aplicar cambios.
+
+### Cambios de base de datos
+
+- Antes de escribir se creó `/tmp/ov1-respaldo-20261230-111740-43e586/Noticias.sql`. `mysqldump` terminó con código 0; el archivo no está vacío y contiene las seis tablas originales. La carpeta tiene permisos `0700` y el volcado `0600`; el archivo de cliente temporal se eliminó.
+- Se aplicaron las migraciones `001_add_tipo_contenido_to_noticias.sql`, `002_crear_obras_y_criticas.sql` y `003_unique_usuario_alias.sql` en la base `Noticias`.
+- Se copiaron solo 50 obras DEMO —todas películas—, sus 50 asociaciones de género, 50 vínculos de noticia y los 50 pares de póster/tráiler. Se marcaron esas mismas 50 publicaciones como `evaluacion`.
+- Resultado de lectura posterior: 50 noticias, 4 usuarios, 50 fotos, 50 subnoticias, 50 obras, 50 asociaciones de género, 50 vínculos con noticias y 0 críticas. No se copiaron las 20 publicaciones de muestra, las ocho obras ficticias, las cuentas ni los comentarios de pruebas. Los 44 comentarios y 12 votos huérfanos preexistentes siguen intactos.
+- La aplicación es idempotente: la simulación posterior no informó migraciones pendientes y la herramienta confirmó los 50 registros, enlaces y medios.
+
+### Verificación de la web
+
+Primero se preparó `Noticias_pruebas_e9e8a930f180`, una copia aislada de `Noticias` con cuentas y datos personales de perfil anonimizados. La integración pasó sus 50 comprobaciones. Chromium recorrió ocho rutas públicas a 320, 390, 768 y 1440 px, más las tres rutas privadas a esos cuatro anchos: 32 respuestas públicas y 12 privadas HTTP 200, cero desbordamientos, cero errores JavaScript, 50 imágenes cargadas y el iframe de YouTube presente. El menú respondió a Escape y la sesión de prueba abrió el panel y la administración.
+
+Después se usó Chromium contra la web local conectada a la base habitual, sin iniciar sesión ni enviar formularios. Las 32 vistas públicas respondieron HTTP 200; la cabecera y el pie estuvieron presentes también en login, no hubo desbordamientos ni errores JavaScript, y cargaron los 50 pósteres. Se confirmó la ficha con iframe de YouTube y el detalle editorial. Las rutas privadas sin sesión redirigieron al login. Capturas y JSON: `/tmp/ov1-base-integrada-final/`.
+
+También pasaron `php tests/CrearPublicacionTest.php`, `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_12a16d52e2` en lectura, `php tests/GestionObrasTest.php` y `php tests/CriticasTest.php`.
+
+El 2026-12-30 se limpiaron, con autorización, 44 comentarios sin noticia existente, las 19 reacciones asociadas a esos comentarios y 12 votos sin noticia. Una copia privada de las filas se guardó fuera de Git antes de la transacción. La comprobación posterior encontró cero comentarios sin noticia, cero votos sin noticia, cero reacciones sin comentario y cero reacciones asociadas a comentarios sin noticia.
+
+La inspección de `information_schema.KEY_COLUMN_USAGE` confirmó que `comentarios_noticias.Idnoticia` y `votos_noticias.Idnoticia` no tienen clave foránea a `Noticias.Idnoticia`; tampoco existe clave foránea para `comentarios_noticias.parent_id` ni de `reacciones_comentarios.Idcomentario` a `comentarios_noticias.id`. Las tablas son InnoDB. Conviene preparar y probar en una base aislada una migración de integridad referencial para evitar nuevos huérfanos.
+
+Los permisos confirmados siguen sin conciliarse con `Visualizacion`: el usuario 2 tiene `CrearNoticia` para Terror y Ficción; el usuario 3, `Responsable` para Comedia; ninguno tiene asignaciones en `Visualizacion`. El usuario 1 conserva nueve asignaciones en Terror, Comedia y Ficción, pero no tiene filas en `Privilegios`. No se modificaron permisos. La tabla `Visualizacion` permanece activa porque `Noticias.Idcategoria` la referencia y el flujo editorial la consulta junto con `Privilegios`; no retirarla hasta migrar esas dependencias. Las 50 fichas siguen siendo DEMO mientras se valida su metadata.
+
+### Primera revisión de las 50 fichas DEMO — 2026-12-30
+
+La revisión fue de solo lectura. El esquema anterior a la integración tenía las publicaciones históricas y sus fotos/subnoticias; la migración de catálogo añadió 50 filas en `Obras` y 50 vínculos en `NoticiasObras`. Las 50 obras actuales son películas y cada una enlaza con una noticia distinta.
+
+- Las 50 filas tienen `fecha_estreno` en 2025 y director `Dirección ficticia DEMO`; sus duraciones van de 90 a 129 minutos de manera secuencial. Los nombres de obra son titulares editoriales con prefijo `DEMO`, no nombres canónicos de películas.
+- En las 50 relaciones, `Obras.poster` coincide con la primera `FotosP.Foton` de la noticia y `Obras.trailer` con el primer ID de YouTube de 11 caracteres guardado en las subnoticias. Los 50 archivos locales de póster existen y los 50 IDs tienen el formato esperado. La asociación con una noticia no prueba por sí sola que el contenido represente esa obra.
+- El inventario de solo lectura está en [CATALOGO_DEMO_INVENTARIO.csv](CATALOGO_DEMO_INVENTARIO.csv). No se modificó ninguna fila ni medio.
+- No hay credencial de lectura de TMDb configurada en el entorno. La búsqueda oficial requiere un token Bearer; quedan pendientes los cruces con el catálogo de TMDb y la revisión de candidatos antes de corregir las fichas.
+
+La base habitual previa a la integración ya tenía 50 noticias y sus 50 fotos y 50 subnoticias de vídeo. Las filas `Obras` con metadatos DEMO se incorporaron después al integrar el catálogo; los medios se reutilizaron desde las noticias relacionadas.
+
+### Claves foráneas de interacciones — aplicadas y verificadas
+
+Se añadió `database/migrations/005_integridad_interacciones.sql`. Añade referencias de comentarios y votos a noticias, de reacciones a comentarios y una relación compuesta de respuestas al comentario padre y a la misma noticia. Las eliminaciones dependientes se propagan con `ON DELETE CASCADE`.
+
+`php tests/IntegridadInteraccionesTest.php` pasó en una base aislada creada para esa ejecución. Rechazó comentarios y votos de noticias inexistentes, respuestas sin padre y respuestas que apuntan a otra noticia; verificó el borrado en cascada de respuestas, reacciones y votos, y conservó los datos de otra noticia. La base temporal se eliminó al terminar. El 2026-12-30, con autorización, se aplicó la migración a `Noticias` después de crear y comprobar `/tmp/ov1-respaldo-20261230-212612-cb7a40/Noticias.sql`. La verificación posterior no encontró referencias inválidas ni migraciones pendientes y confirmó las 50 obras y noticias integradas.
+
+### Protección HTTP de archivos internos — instalación pendiente
+
+La configuración Apache efectiva usa `AllowOverride None`; no lee `.htaccess`. Antes de aplicar el cambio, comprobaciones de estado HTTP contra `http://localhost/ov1/` observaron HTTP 200 para `.git/HEAD`, el índice de `.git/`, `tests/`, `tests/README.md`, `MEMORY.md`, `AUDITORIA.md`, el inventario CSV y los endpoints `php/config.php` y `php/db_credentials.php`. Las respuestas de configuración PHP no tenían cuerpo. `database/` y un SQL de migración ya respondían 403.
+
+Se preparó `deploy/apache/saintcine-security.conf`, que restringe `.git`, `database`, `tests`, `deploy`, carpetas internas, documentos y configuraciones PHP. Su sintaxis pasó con Apache. La instalación activa requiere privilegios de administrador: el proceso de trabajo no pudo escribir en `/etc/apache2` y no dispone de `sudo` sin interacción. Cuando se ejecute `sudo bash deploy/apache/install-saintcine-security.sh`, verificar con HTTP 403 para rutas internas y HTTP 200 para `index.php`.
+
+<!-- >>> Refactorización segura de formularios y editor -->
+## Refactorización de formularios editoriales y editor administrativo
+
+Se redujo la duplicación de los formularios de alta sin cambiar sus direcciones públicas. `admin/grabar.php` y `app/paginas/grabar.php` delegan en `app/paginas/compartidas/grabar.php`, con el destino del formulario configurado para cada ruta. `admin/subnoticiagregar.php` y `app/paginas/subnoticiagregar.php` delegan en `app/paginas/compartidas/subnoticiagregar.php` y conservan sus procesadores respectivos. La vista común de subnoticias valida sesión, autoría y permiso, y carga publicación, foto y subnoticias con consultas preparadas.
+
+El editor de 593 líneas se separó en un punto de entrada, [acciones.php](admin/adminmodificar/acciones.php), [datos.php](admin/adminmodificar/datos.php) y [vista.php](admin/adminmodificar/vista.php). El punto de entrada valida sesión y categoría, procesa acciones, carga datos y presenta la vista. Las consultas de lectura salieron del HTML y usan parámetros; la vista trabaja con arreglos ya preparados. La lógica de escrituras editoriales, el control CSRF, la comprobación de permisos, la limpieza posterior al commit y la transacción para borrar comentarios y respuestas se conservaron.
+
+La eliminación de comentarios se movió a `app/contenido/aplicacion/EliminarArbolComentarios.php`, con el puerto `RepositorioComentariosEditorial` y el adaptador `MySqlRepositorioComentariosEditorial`. La entrada HTTP conserva el mapeo de acciones, CSRF, sesión y redirección; el adaptador vuelve a revisar autoría/permisos dentro de la transacción y conserva la eliminación del árbol de respuestas y sus reacciones.
+
+El contador de visitas se movió a `app/contenido/aplicacion/RegistrarVisita.php`, `RepositorioVisitas` y `MySqlRepositorioVisitas`. `php/visitas.php` conserva `controlarVisitas()` como composición compatible para `mostrarnoticia.php`; el bloqueo de la noticia, la deduplicación por IP o cookie, el incremento transaccional y la preservación de la fecha continúan en el adaptador.
+
+Los diez archivos PHP implicados pasaron `php -l` y `git diff --check` quedó limpio. No se ejecutaron recorridos de integración en esta edición. Un inventario estático deja como candidatos posteriores el registro y autenticación (`usuario/registro.php`, `php/acceso.php`), las consultas de portada y detalle (`index.php`, `mostrarnoticia.php`) y las lecturas de comentarios/reacciones y del editor. Conviene tratarlos por caso de uso, comenzando por el registro o una consulta pública acotada; no hacer una reescritura global.
+
+La prueba `tests/ProbarAltas.py` ahora detecta si el esquema fuente ya tiene `Noticias.tipo_contenido` y aplica la migración 001 únicamente si falta. Esto permite preparar la base ficticia después de la integración de migraciones en la base habitual.
+
+### Verificación de este cambio
+
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`.
+- `ProbarAltas.py` pasó seis altas ficticias entre las dos entradas, validaciones de tipos y datos, permisos, sesión, rollback y limpieza de archivos. Confirmó que la estructura y los datos de las seis tablas originales conservaron su huella. La prueba usó `Noticias_pruebas_61475104fb5a`.
+- `VerificarAccesos.py` pasó con Chromium en `Noticias_pruebas_e7bd4af69a75`: entradas privadas, login, alta de subnoticia, registro, edición propia y bloqueo de rutas ajenas. La primera ejecución descubrió una carga duplicada de `php/media.php`; se cambió a `require_once` y la repetición terminó con `FIN []`.
+- `VerificarMantenimiento.py` pasó con Chromium en la base ficticia independiente `Noticias_pruebas_fb994639cb0d`: edición, rollback, altas, orden, reemplazo y borrado de subnoticias, preservación de medios compartidos y rechazo de contenido ajeno.
+- `php -l` pasó en los diez PHP nuevos o modificados y `git diff --check` terminó limpio. La base habitual no se escribió.
+
+<!-- >>> Precarga de imágenes, medios e interacciones editoriales -->
+## Consultas agrupadas de portada y detalle
+
+`index.php` ya no consulta la foto principal por cada noticia. Primero obtiene las filas del carrusel y del archivo; luego consulta en conjunto sus fotos y elige para cada noticia la primera según `IdFoto`, como hacía la consulta individual. `app/vistas/2columnas.php` quedó como vista de presentación. La portada obtiene una vez las categorías y vuelve a posicionar el resultado para reutilizarlo tanto en el marco de navegación como en los filtros.
+
+`mostrarnoticia.php` obtiene la lista ordenada de subnoticias y consulta sus medios en un único grupo, respetando el orden `nsfoto`. También prepara comentarios aprobados, respuestas ordenadas por fecha y reacciones agrupadas. `renderComentario()` y `mostrarReacciones()` aceptan estos datos precargados; cuando se usan para la respuesta de una sola alta de comentario, conservan el modo de consulta individual.
+
+### Verificación
+
+- `VerificarInteracciones.py` pasó sus 38 verificaciones HTTP/MySQL en `Noticias_pruebas_6003b9dbd353`, incluidas respuestas, votos, reacciones, límites y borrado editorial.
+- `VerificarPaso7.py` pasó en Chromium visible sobre `Noticias_pruebas_48dad68233a3`: filtros del catálogo, caso sin resultados, póster, tráiler, permisos, críticas y revisión móvil. La huella de las tablas originales quedó idéntica.
+- En esa copia, una comprobación HTTP de la portada y `mostrarnoticia.php?id=MQ==` confirmó que los medios locales encontrados respondieron 200: 13 en portada y 1 en el detalle revisado.
+- `php -l` pasó en `index.php`, `app/vistas/2columnas.php`, `mostrarnoticia.php`, `php/comentario.php` y `php/reacciones.php`; `git diff --check` no detectó errores. La base habitual no se modificó.
+
+<!-- >>> Limpieza de archivos sin referencias de aplicación -->
+## Limpieza conservadora de archivos sin uso — 2026-12-30
+
+Se revisaron las referencias desde PHP, JavaScript, CSS, pruebas y documentación antes de retirar archivos. Se eliminaron:
+
+- Hojas de estilo antiguas sin enlaces activos: `estilo/estilo2.css` y `estilo/estilomv.css`, además de `estilo/fondo.svg`, que solo utilizaba la segunda.
+- La vista no incluida `app/vistas/3columnas.php`; `index.php` usa el carrusel y `app/vistas/2columnas.php`.
+- `php/fotoredimensionar.php`, que no tenía llamadas ni inclusiones en la aplicación.
+- Gráficos sin referencias actuales: `imagen/piedepag.svg`, `imagen/plantilla1.svg`, `imagen/plantilla1.svg-g3174-4294967244.png`, `imagen/likenegro.png`, `imagen/user.png` e `imagen/user.svg`.
+- El archivo de Finder `imagen/.DS_Store`, que estaba ignorado por Git.
+
+Se conserva `app/paginas/indexmv.php` porque aún es una ruta de compatibilidad que redirige a la portada actual y aparece en la comprobación de accesos. Se retiró `php/imagen1/` porque solo contenía tres directorios vacíos y el código actual guarda altas en `imagen/fotoserieypelis/`; se añadió una regla de Git para ignorar esos archivos generados. También se conservaron los archivos locales de credenciales, `database/noticias_dump.sql` (respaldo privado) y los ganchos ocultos de herramientas locales. No se borraron datos, credenciales ni volcados.
+
+## Limpieza de guías de agentes — 2026-12-30
+
+Se retiró la carpeta versionada `agentes/` y su referencia en el árbol de `README.md`. Sus cinco archivos describían una coordinación de subagentes y nombres de modelos anteriores; no tenían dependencias desde la aplicación. La carpeta oculta `.agents` está vacía y no está versionada, por lo que permanece como elemento local del entorno.
+
+La revisión de referencias confirmó que `app/vistas/2columnas.php`, las hojas de estilo principales y los scripts compartidos siguen enlazados. `app/paginas/indexmv.php` continúa como ruta de compatibilidad y aparece en una prueba de seguridad. Las demos de `prototipos/` siguen citadas en el plan futuro. No se retiraron imágenes porque algunas se eligen desde filas de noticias en la base. No se encontró otro candidato versionado que pueda eliminarse con seguridad solo mediante búsquedas estáticas.

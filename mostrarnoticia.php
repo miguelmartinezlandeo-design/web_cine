@@ -40,6 +40,73 @@ try {
 } catch (Throwable $error) {
     error_log($error->getMessage());
 }
+$consultaFotoPrincipal = mysqli_query($conn, "SELECT Foton FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
+$fotoPrincipal = $consultaFotoPrincipal ? mysqli_fetch_assoc($consultaFotoPrincipal) : null;
+$urlFotoPrincipal = urlMedioObra($fotoPrincipal['Foton'] ?? null);
+
+// >>> Cargar subnoticias y todos sus medios antes de presentar la vista.
+$consultaSubnoticias = $conn->prepare("SELECT * FROM subnoticias WHERE Idnoticia=?
+    ORDER BY CASE WHEN orden > 0 THEN 0 ELSE 1 END,
+             CASE WHEN orden > 0 THEN orden ELSE Idsubnoticias END, Idsubnoticias");
+$consultaSubnoticias->bind_param('i', $id);
+$consultaSubnoticias->execute();
+$subnoticias = $consultaSubnoticias->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaSubnoticias->close();
+
+$mediosSubnoticia = [];
+$idsSubnoticias = array_map(static fn(array $subnoticia): int => (int) $subnoticia['Idsubnoticias'], $subnoticias);
+if ($idsSubnoticias) {
+    $idsSql = implode(',', $idsSubnoticias);
+    $consultaMedios = mysqli_query($conn, "SELECT Idsubnoticias, foto, descripcion FROM Subnoticiafoto
+        WHERE Idsubnoticias IN ($idsSql) ORDER BY Idsubnoticias, nsfoto");
+    if ($consultaMedios) {
+        while ($medio = mysqli_fetch_assoc($consultaMedios)) {
+            $mediosSubnoticia[(int) $medio['Idsubnoticias']][] = $medio;
+        }
+    }
+}
+
+// >>> Cargar comentarios, respuestas y sus reacciones por grupos.
+$consultaComentarios = $conn->prepare("SELECT * FROM comentarios_noticias
+    WHERE Idnoticia=? AND estado='aprobado'
+    ORDER BY CASE WHEN parent_id IS NULL THEN 0 ELSE 1 END,
+             CASE WHEN parent_id IS NULL THEN fecha END DESC,
+             CASE WHEN parent_id IS NOT NULL THEN fecha END ASC, id ASC");
+$consultaComentarios->bind_param('i', $id);
+$consultaComentarios->execute();
+$filasComentarios = $consultaComentarios->get_result()->fetch_all(MYSQLI_ASSOC);
+$consultaComentarios->close();
+
+$comentariosPrincipales = [];
+$respuestasPorPadre = [];
+$idsComentarios = [];
+foreach ($filasComentarios as $comentario) {
+    if ($comentario['parent_id'] === null) {
+        $comentariosPrincipales[] = $comentario;
+        $respuestasPorPadre[(int) $comentario['id']] = [];
+        $idsComentarios[] = (int) $comentario['id'];
+    }
+}
+foreach ($filasComentarios as $comentario) {
+    if ($comentario['parent_id'] === null) continue;
+    $idPadre = (int) $comentario['parent_id'];
+    if (array_key_exists($idPadre, $respuestasPorPadre)) {
+        $respuestasPorPadre[$idPadre][] = $comentario;
+        $idsComentarios[] = (int) $comentario['id'];
+    }
+}
+
+$reaccionesPorComentario = [];
+if ($idsComentarios) {
+    $idsSql = implode(',', array_unique($idsComentarios));
+    $consultaReacciones = mysqli_query($conn, "SELECT Idcomentario, tipo, COUNT(*) AS total
+        FROM reacciones_comentarios WHERE Idcomentario IN ($idsSql) GROUP BY Idcomentario, tipo");
+    if ($consultaReacciones) {
+        while ($reaccion = mysqli_fetch_assoc($consultaReacciones)) {
+            $reaccionesPorComentario[(int) $reaccion['Idcomentario']][$reaccion['tipo']] = (int) $reaccion['total'];
+        }
+    }
+}
 ?>
 
 <!DOCTYPE html>
@@ -51,13 +118,22 @@ try {
 <title><?= escaparPortal($noticia['Titulo']) ?></title>
 <link href="estilo/estilo1.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+<!-- >>> Capa visual común de las páginas públicas -->
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
 </head>
-<body>
+<body class="saintcine-public pagina-noticia">
+<!-- >>> Acceso directo al contenido principal -->
+<a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 
 <div class="wrapper">
 <?php require_once 'app/vistas/cabecera.php'; ?>
 
-<article class="noticia-completa">
+<article class="noticia-completa" id="contenido">
+<?php if ($urlFotoPrincipal !== null): ?>
+    <figure class="foto-noticia-principal">
+        <img src="<?= escaparPortal($urlFotoPrincipal) ?>" alt="Imagen de la noticia: <?= escaparPortal($noticia['Titulo']) ?>" fetchpriority="high">
+    </figure>
+<?php endif; ?>
 
 <header class="header-noticia">
 <h1><?= escaparPortal($noticia['Titulo']) ?></h1>
@@ -82,17 +158,6 @@ try {
 				</div>
 
 <?php
-/* ===============================
-   3. Imagen principal
-================================= */
-$res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
-if($foto_p = mysqli_fetch_array($res_f)){
-    $url = urlMedioObra($foto_p['Foton'] ?? null);
-    if ($url !== null) {
-        echo "<div class='foto-noticia-principal'><img src='" . escaparPortal($url) . "' alt='Portada'></div>";
-    }
-}
-
 echo "<div class='contador-visitas'>
 👁 ".$visitas_actuales." visitas
 </div>";
@@ -108,50 +173,33 @@ La opción de me gusta y no me gusta y el contador de visitas que tenemos arriba
 
 <div class="subnoticias-contenedor">
 
-<?php
-/* ===============================
-   4. Subnoticias
-================================= */
-$res_sub = mysqli_query($conn, "SELECT * FROM subnoticias WHERE Idnoticia = '$id' ORDER BY CASE WHEN orden > 0 THEN 0 ELSE 1 END, CASE WHEN orden > 0 THEN orden ELSE Idsubnoticias END, Idsubnoticias");
-
-while($sub = mysqli_fetch_array($res_sub)){
-
-    echo "<div class='subnoticia-item'>";
-
-    if(!empty($sub['Titulo'])){
-        echo "<h2>".escaparPortal($sub['Titulo'])."</h2>";
-    }
-
-    $id_sub = (int) $sub['Idsubnoticias'];
-    // >>> Mismo orden y reproductor multimedia que en administración.
-    $res_sf = mysqli_query($conn, "SELECT * FROM Subnoticiafoto WHERE Idsubnoticias = '$id_sub' ORDER BY nsfoto");
-
-	/*=======================================================
-	 aquí me están dando los videos y las fotos y el YouTube mediante la web media.php
-============================================================ */
-				while($sf = mysqli_fetch_array($res_sf)){
-						renderMedia($sf['foto'], $sf['descripcion'] ?? $sub['subtitulo'] ?? '');
-				}
-
-    $texto_mostrar = $sub['Texto'] ?? $sub['subtitulo'] ?? '';
-    if(!empty($texto_mostrar)){
-        echo "<div class='texto-sub'><b>".nl2br(escaparPortal($texto_mostrar))."</b></div>";
-		echo "<div class='texto-sub'>".nl2br(escaparPortal($sub['descripcion']))."</div>";
-    }
-
-    echo "</div>";
-}
-?>
+<?php foreach ($subnoticias as $sub): ?>
+    <div class="subnoticia-item">
+        <?php if (!empty($sub['Titulo'])): ?>
+            <h2><?= escaparPortal($sub['Titulo']) ?></h2>
+        <?php endif; ?>
+        <?php foreach ($mediosSubnoticia[(int) $sub['Idsubnoticias']] ?? [] as $medio): ?>
+            <?php renderMedia($medio['foto'], $medio['descripcion'] ?? $sub['subtitulo'] ?? ''); ?>
+        <?php endforeach; ?>
+        <?php $textoMostrar = $sub['Texto'] ?? $sub['subtitulo'] ?? ''; ?>
+        <?php if (!empty($textoMostrar)): ?>
+            <div class="texto-sub"><b><?= nl2br(escaparPortal($textoMostrar)) ?></b></div>
+            <div class="texto-sub"><?= nl2br(escaparPortal($sub['descripcion'] ?? '')) ?></div>
+        <?php endif; ?>
+    </div>
+<?php endforeach; ?>
 
 </div>
 </article>
 
 				<div class="comentarios-seccion">
 					<h3>💬 Comentarios</h3>
+					<!-- >>> Nombres accesibles para los campos del comentario -->
 					<form id="form-comentario" class="form-comentario">
 					<input type="hidden" name="id" value="<?= $id ?>">	
-					<input type="text" name="nombre" placeholder="Tu nombre" required maxlength="80">
+					<input type="text" name="nombre" aria-label="Tu nombre" placeholder="Tu nombre" required maxlength="80">
 						<textarea name="comentario"
+								aria-label="Tu comentario"
 								placeholder="Escribe tu comentario..."
 								maxlength="200"
 								required></textarea>
@@ -163,20 +211,10 @@ while($sub = mysqli_fetch_array($res_sub)){
 					<div id="mensaje-comentario"></div>
 				</div>
 
-											<?php
-																			
-											$res_com = mysqli_query($conn,"
-												SELECT * FROM comentarios_noticias
-												WHERE Idnoticia='$id'
-												AND estado='aprobado'
-												AND parent_id IS NULL
-												ORDER BY fecha DESC
-											");
-													?>		
 											<div class="lista-comentarios">
 													<?php
-													while($com = mysqli_fetch_assoc($res_com)){
-														renderComentario($conn, $com);
+													foreach ($comentariosPrincipales as $com) {
+														renderComentario($conn, $com, $respuestasPorPadre, $reaccionesPorComentario);
 													}
 													?>
 											</div>

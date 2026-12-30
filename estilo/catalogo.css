@@ -75,3 +75,8 @@
 .moderacion-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .moderacion-acciones button { padding: 8px 14px; border: 1px solid #001f5b; border-radius: 6px; color: #001f5b; background: white; font: inherit; cursor: pointer; }
 .moderacion-acciones button:disabled { opacity: .5; cursor: default; }
+
+/* >>> Géneros y valoración en las tarjetas públicas */
+.catalogo-obra .catalogo-generos { color: #595952; font-size: .9rem; }
+.catalogo-obra .catalogo-valoracion { color: #595952; font-size: .9rem; }
+.catalogo-obra .catalogo-valoracion strong { color: #1b1b19; background: #f5c518; border-radius: 6px; padding: 3px 7px; }

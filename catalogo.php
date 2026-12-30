@@ -5,6 +5,7 @@ require_once __DIR__ . '/app/obras/cargar.php';
 require_once __DIR__ . '/app/vistas/medios_obra.php';
 
 use App\Obras\Aplicacion\ListarGeneros;
+use App\Obras\Aplicacion\ConsultarDatosCatalogo;
 use App\Obras\Aplicacion\ListarObras;
 use App\Obras\Dominio\TipoObra;
 use App\Obras\Infraestructura\MySqlRepositorioObras;
@@ -12,6 +13,7 @@ use App\Obras\Infraestructura\MySqlRepositorioObras;
 $tipo = null;
 $idGenero = null;
 $obras = [];
+$datosCatalogo = [];
 $generos = [];
 $aviso = '';
 
@@ -42,6 +44,7 @@ try {
     }
 
     $obras = (new ListarObras($repositorio))->ejecutar($tipo, $idGenero);
+    $datosCatalogo = (new ConsultarDatosCatalogo($repositorio))->ejecutar($obras);
 } catch (InvalidArgumentException $error) {
     http_response_code(400);
     $aviso = $error->getMessage();
@@ -58,8 +61,12 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo | Saint Cine</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>estilo/catalogo.css">
+<!-- >>> Capa visual común de las páginas públicas -->
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
 </head>
-<body>
+<body class="saintcine-public pagina-catalogo">
+<!-- >>> Acceso directo al contenido principal -->
+<a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 <?php require __DIR__ . '/app/vistas/cabecera.php'; ?>
 <main class="catalogo" id="contenido">
     <h1>Catálogo de películas y series</h1>
@@ -111,6 +118,13 @@ try {
                         <p class="catalogo-tipo"><?= $obra->tipo === TipoObra::SERIE ? 'Serie' : 'Película' ?><?php if ($obra->fechaEstreno): ?> · <?= escaparCatalogo(substr($obra->fechaEstreno, 0, 4)) ?><?php endif; ?></p>
                         <!-- >>> Abrir la ficha individual de la obra -->
                         <h2><a href="obra.php?id=<?= $obra->id ?>"><?= escaparCatalogo($obra->titulo) ?></a></h2>
+                        <!-- >>> Géneros y puntuación pública de la obra -->
+                        <?php $datos = $datosCatalogo[$obra->id]; ?>
+                        <p class="catalogo-generos"><?= $datos['generos'] ? escaparCatalogo(implode(' · ', $datos['generos'])) : 'Sin géneros' ?></p>
+                        <p class="catalogo-valoracion"><?php if ($datos['promedio'] !== null): ?>
+                            <strong><?= number_format($datos['promedio'], 1, ',', '') ?>/10</strong>
+                            <span>(<?= $datos['total'] ?> <?= $datos['total'] === 1 ? 'valoración' : 'valoraciones' ?>)</span>
+                        <?php else: ?>Sin valoraciones<?php endif; ?></p>
                         <p><?= escaparCatalogo($obra->sinopsis) ?></p>
                     </div>
                 </article>

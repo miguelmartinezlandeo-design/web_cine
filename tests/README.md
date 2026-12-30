@@ -46,7 +46,7 @@ Desde la raíz del proyecto, ejecutar:
 php tests/ProbarModeloObras.php
 ```
 
-Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta y 002, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
+Requiere PHP CLI con mysqli y permiso para crear una base MySQL nueva. Copia las estructuras existentes en una base `Noticias_pruebas_obras_<identificador>`, aplica las migraciones 001 si hace falta, 002 y 005 si todavía falta integridad de interacciones, inserta [datos ficticios](datos_obras.sql) y verifica las combinaciones película/serie y género, las críticas y la integridad de las relaciones. La base queda disponible para inspección, y se verifica la huella de la base original al terminar. Esta prueba es del modelo de datos, la integración con la web se realiza en el paso 7.
 
 <!-- >>> Fase 7.1: pruebas de los casos de uso y del adaptador -->
 ## Prueba de arquitectura del catálogo
@@ -63,7 +63,7 @@ La primera orden usa un repositorio falso y comprueba la validación. La segunda
 
 La última copia está en [Catálogo de pruebas](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. Desde la portada se accede con el enlace Catálogo. Contiene seis obras ficticias y sus géneros, publicaciones y críticas. Se puede seleccionar tipo y género, pulsar Filtrar, recargar y Limpiar filtros. La ficha individual se implementará en 7.3.
 
-Para recrearla ejecutar `python3 tests/PrepararWebPruebas.py`, que incorpora ambas migraciones y los datos de muestra. Si se necesita reiniciar la misma copia y existe su carpeta, usar:
+Para recrearla ejecutar `python3 tests/PrepararWebPruebas.py`, que incorpora 001, 002, 003 y 005 cuando hacen falta, junto con los datos de muestra. Si se necesita reiniciar la misma copia y existe su carpeta, usar:
 
 ```bash
 php -d session.save_path=/tmp/cinefilo-web-0auwhbxh/sesiones -d session.name=OV1PRUEBAS -S 127.0.0.1:58623 -t /tmp/cinefilo-web-0auwhbxh
@@ -212,6 +212,8 @@ Playwright está instalado en un entorno persistente. Ejecuta las pruebas que us
 
 La base habitual no se modificó. La consulta de solo lectura registró 44 comentarios sin noticia, 12 votos sin noticia, 0 reacciones sin comentario y 0 grupos de alias duplicados. Antes de desplegar, crear y verificar un respaldo, revisar y conciliar manualmente los huérfanos y permisos; no borrarlos automáticamente. Las migraciones 001, 002 y 003 siguen pendientes allí. Consulta [AUDITORIA.md](../AUDITORIA.md) para el detalle.
 
+Esta nota registra el estado al cierre de 8.6. La migración posterior de 2026-12-30 y el estado actual de `Noticias` se documentan al final de este archivo.
+
 También pasaron las regresiones: `tests/VerificarInteracciones.py` 38/38 sobre la copia separada `Noticias_pruebas_4bf733fb1a66`, y `tests/ProbarAltas.py` adaptada con seis altas, permisos y rollback sobre `Noticias_pruebas_d0cd3e172f20`. La huella de las seis tablas originales quedó intacta en esta última prueba.
 
 <!-- >>> Integración de la base antigua en la copia de pruebas -->
@@ -251,3 +253,91 @@ El preparador usa imágenes distintas en sus 19 publicaciones ficticias. Para re
 ```
 
 La prueba confirma que las noticias reales aparecen primero, sus fotos cargan y los reproductores de YouTube responden. Las capturas muestran la portada, una ficha DEMO y el detalle de una noticia.
+
+<!-- >>> Fase 9: revisión responsive visible -->
+## Fase 9 — revisión responsive
+
+La revisión confirmada usó Chromium visible en [la copia temporal](http://localhost:46656/ov1/), conectada a `Noticias_pruebas_2d5207536612` con sesiones MySQL de solo lectura. Se inspeccionaron portada, catálogo, catálogo filtrado, ficha y detalle de noticia a 1440, 768 y 390 px (15 vistas). Todas respondieron HTTP 200; no se observó documento más ancho que el viewport ni imágenes rotas en la muestra visible.
+
+Para repetir la revisión, abre esa copia en Chromium visible y recorre las cinco vistas en esos tres anchos. En 390 px, comprueba el menú con segundo clic, clic exterior y Escape, el carril horizontal con gesto táctil y rueda, y la persistencia del filtro y parámetro al pulsar Siguiente. Esta verificación fue manual; no se documenta un comando de prueba automatizada específico para la fase 9.
+
+El menú cambió `aria-expanded` false→true al abrir, volvió a false al cerrar y Escape devolvió el foco al botón. El carril registró `scrollLeft` 0→61 con gesto táctil simulado y rueda; el arrastre con ratón no fue concluyente. Catálogo quedó completo y separado de Siguiente; Terror siguió seleccionado y Siguiente conservó `menubar=1`.
+
+No se enviaron formularios ni se escribieron bases. El 404 de `/favicon.ico` era de la raíz del servidor temporal. El iframe de YouTube apareció blanco y no se validó reproducción externa. Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`; el detalle está en [AUDITORIA.md](../AUDITORIA.md).
+
+<!-- >>> Cierre visual responsive, fases 9.3 a 9.7 -->
+## Cierre de fase 9 — segunda etapa
+
+La [demo navegable actual](http://localhost:42979/ov1/) es una copia limpia de datos ficticios. El recorrido visual de Chromium revisó portada, catálogo, filtros, ficha, noticia, login y registro a 320, 390, 768 y 1440 px: 32 respuestas HTTP 200, sin desbordamientos ni errores JavaScript, con las siete imágenes del carrusel cargadas. Las rutas privadas de panel, obras y moderación también se revisaron en esos cuatro anchos.
+
+Para repetir los tres recorridos funcionales con cuentas ficticias, prepara una copia nueva antes de cada script:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarPaso7.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/paso7-capturas
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarAccesos.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/accesos-capturas
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarMantenimiento.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/editorial-capturas
+```
+
+Los tres recorridos pasaron el 2026-12-30 en Chromium visible y bases separadas. Sus capturas están en `/tmp/ov1-fase9-pruebas/`; las capturas responsive están en `/tmp/ov1-fase9-final/`. La memoria y la auditoría incluyen el detalle y el alcance de cada prueba.
+
+<!-- >>> Migración del catálogo integrado y verificación Chrome -->
+## Catálogo integrado en la base habitual
+
+`tests/MigrarCatalogoIntegrado.php` valida la fuente integrada `Noticias_pruebas_2d5207536612` y transfiere únicamente sus 50 obras DEMO enlazadas a las 50 publicaciones originales de `Noticias`. Comprueba los géneros y medios, aplica las migraciones 001/002/003/005 y marca esos artículos como `evaluacion`. La simulación no escribe. Al aplicar sobre `Noticias`, crea primero un volcado privado con `mysqldump` en `/tmp/ov1-respaldo-<fecha>-<id>/`; solo sigue si puede comprobar el archivo y las tablas esperadas.
+
+```bash
+php tests/MigrarCatalogoIntegrado.php Noticias
+php tests/MigrarCatalogoIntegrado.php Noticias --aplicar
+```
+
+La herramienta también acepta un destino nuevo `Noticias_pruebas_<12 caracteres hexadecimales>` para validar en aislamiento. No uses como destino la base fuente. La aplicación es idempotente: la simulación informa las migraciones pendientes y la herramienta vuelve a validar los conteos y las relaciones. La aplicación del 2026-12-30 conservó 50 noticias, 50 fotos, 50 subnoticias y cuatro usuarios; no copió las publicaciones/cuentas de muestra ni sus comentarios.
+
+<!-- >>> Prueba de claves foráneas de interacciones -->
+## Integridad de comentarios, respuestas, reacciones y votos
+
+```bash
+php tests/IntegridadInteraccionesTest.php
+```
+
+La prueba crea una base nueva con nombres `Noticias_pruebas_integridad_<identificador>`, copia solo las estructuras necesarias y carga filas ficticias. Comprueba que se rechacen comentarios y votos con noticias inexistentes, respuestas sin padre o en otra noticia, y reacciones sin comentario. También verifica las eliminaciones en cascada. La prueba borra su base aislada al terminar y no modifica la base de origen.
+
+La migración `database/migrations/005_integridad_interacciones.sql` añade las claves foráneas a noticias/comentarios. La respuesta queda vinculada al mismo artículo que su comentario padre. La herramienta de integración revisa primero que no haya referencias inválidas y se detiene si encuentra una migración parcial.
+
+<!-- >>> Protección de Apache -->
+## Proteger archivos internos en Apache
+
+El servidor actual usa `AllowOverride None`, por lo que un `.htaccess` del proyecto no puede establecer estas reglas. Para bloquear `.git`, `database`, `tests`, `deploy`, documentos internos, volcados y archivos de configuración PHP, ejecutar desde la raíz con privilegios de administrador:
+
+```bash
+sudo bash deploy/apache/install-saintcine-security.sh
+```
+
+El instalador copia una configuración acotada a `/var/www/html/ov1`, ejecuta `apache2ctl configtest` y recarga Apache de forma gradual. Después comprobar que `/ov1/.git/HEAD`, `/ov1/tests/`, `/ov1/database/`, `/ov1/MEMORY.md` y `/ov1/php/db_credentials.php` respondan 403; `/ov1/index.php` debe seguir respondiendo 200.
+
+Para preparar la copia web privada desde `Noticias`, anonimizar perfiles e inspeccionar rutas con Chromium:
+
+```bash
+python3 tests/PrepararWebIntegrada.py
+python3 tests/VerificarWebIntegrada.py /tmp/cinefilo-web-integrada-<identificador>/acceso.json --salida /tmp/ov1-integrada-test --chromium /snap/bin/chromium
+```
+
+El preparador crea otra base aislada y deja un servidor PHP temporal activo. `acceso.json` contiene una clave ficticia y tiene permisos privados. El verificador recorre páginas públicas y privadas autenticadas a 320, 390, 768 y 1440 px, comprueba los 50 pósteres, el menú, el tráiler y los desbordamientos. En la integración de 2026-12-30, Chromium también revisó en solo lectura el sitio local conectado a `Noticias`: 32 vistas públicas HTTP 200, 50 pósteres cargados, cabecera/pie incluidos en login, cero desbordamientos y cero errores JavaScript; las rutas privadas sin sesión redirigieron al login. Capturas del recorrido: `/tmp/ov1-base-integrada-final/`.
+
+<!-- >>> Refactorización de páginas editoriales -->
+## Refactorización de formularios y editor
+
+Las entradas `admin/grabar.php` y `app/paginas/grabar.php` conservan sus rutas y comparten el formulario de alta en `app/paginas/compartidas/grabar.php`. Las dos entradas de subnoticias también conservan su dirección y comparten `app/paginas/compartidas/subnoticiagregar.php`; cada una sigue enviando al procesador que corresponde a su ruta.
+
+El editor `admin/adminmodificar/modificar.php` ahora coordina `acciones.php`, `datos.php` y `vista.php`. Las consultas de lectura están fuera del HTML y usan parámetros; la transacción y los permisos de las acciones se conservan. Se comprobó el cambio con las pruebas unitarias, `ProbarAltas.py`, `VerificarAccesos.py` y `VerificarMantenimiento.py` en copias aisladas. Los resultados actuales están en la última sección de [AUDITORIA.md](../AUDITORIA.md).
+
+`ProbarAltas.py` detecta si la copia de tablas ya incluye `Noticias.tipo_contenido`; aplica la migración 001 solo cuando todavía falta. Así funciona tanto con el esquema anterior como con la base habitual ya migrada.
+
+<!-- >>> Precarga de fotos y medios editoriales -->
+## Consultas agrupadas de portada y detalle
+
+La portada carga juntas las fotos principales de las tarjetas destacadas y del archivo. `mostrarnoticia.php` carga una vez las subnoticias y todos sus medios; también prepara comentarios, respuestas y reacciones antes de renderizar. Para repetir las comprobaciones, usa `VerificarInteracciones.py` y `VerificarPaso7.py`, cada uno en una copia recién creada con `PrepararWebPruebas.py`.
+
+La comprobación actual pasó con `VerificarInteracciones.py` (38 verificaciones) y `VerificarPaso7.py` en Chromium visible. Las bases se aislaron por recorrido y la prueba de catálogo confirmó que las tablas originales mantuvieron la misma huella.

@@ -243,7 +243,9 @@ try:
 
         # >>> Catálogo inicial, los filtros y sus casos límite
         ir("index.php")
-        pagina.get_by_role("link", name="Catálogo", exact=True).click()
+        pagina.get_by_role("navigation", name="Navegación principal").get_by_role(
+            "link", name="Catálogo", exact=True
+        ).click()
         pagina.wait_for_url("**/catalogo.php")
         for tipo, genero, ids in [
             ("", "", [1, 2, 3, 4, 5, 6]),
@@ -359,7 +361,7 @@ try:
             "Edición de ambas obras, filtros actualizados, temporadas y noticia compartida"
         )
         ir(f"admin/obras.php?id={serie}")
-        token = pagina.locator("[name=csrf]").input_value()
+        token = pagina.locator(".admin-obra-form [name=csrf]").input_value()
         datos = {
             "id": str(serie),
             "csrf": token,
