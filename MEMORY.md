@@ -247,3 +247,11 @@ El propietario definió diez decisiones sobre una futura experiencia de descubri
 Se acordó planificar estas mejoras para más adelante. Al retomar, empezar por la fase 10.1 y revisar las dependencias, los permisos y las bases de pruebas. Los cambios funcionales y las migraciones de esta fase están pendientes.
 
 La ampliación de [PLAN_EVOLUCION.md](PLAN_EVOLUCION.md#10-ampliación-del-plan--swipe-películas-vistas-y-perfil-de-gustos) recoge las diez respuestas de la segunda ronda de diseño. Se acordaron el feed vertical y un modo Swipe (derecha ya vista, izquierda todavía no vista), cuatro reacciones rápidas con opción de saltar, pestañas Descubrir/Vistas/Por ver/Mis gustos, arquetipo y gráficos a partir de diez obras valoradas, filtros para recuperar obras y deshacer acciones, fichas breves, recomendaciones con motivo y perfil privado con tarjeta compartible voluntariamente. El visionado, el interés y la opinión se mantendrán como señales independientes. Esta ampliación sigue pendiente de implementación.
+
+## Demo visual de Swipe y perfil de gustos — 2026-12-30
+
+- Se creó [prototipos/swipe-demo.html](prototipos/swipe-demo.html), una demo móvil autónoma con pósteres del proyecto. Incluye swipe izquierda/derecha, botones equivalentes, reacción rápida al marcar vista, guardado en Por ver, pestañas Vistas/Por ver/Mis gustos, deshacer y tarjeta de perfil con arquetipo y barras de preferencias.
+- La demo usa diez señales de gusto ficticias y guarda solo las acciones locales en `localStorage`. No consulta ni modifica MySQL y no forma parte todavía del flujo de la web.
+- Vista previa local de esta sesión: `http://127.0.0.1:39102/prototipos/swipe-demo.html?v=2`. Para abrirla más adelante, iniciar `php -S 127.0.0.1:39102 -t /var/www/html/ov1` y visitar esa ruta.
+- Comprobaciones realizadas: parseo de JavaScript válido, HTML servido con HTTP 200 y pósteres solicitados desde la carpeta correcta. La automatización de Chromium no pudo ejecutarse porque el Chromium disponible depende de Snap, bloqueado en este entorno; Opera Browser Connector tampoco estaba conectado. Pendiente validar manualmente gestos y reacciones al revisar la demo.
+- Siguiente paso: revisar el prototipo en móvil con el propietario, anotar ajustes visuales y de flujo, y solo después implementar fase 10.1 sobre la aplicación real.
