@@ -768,7 +768,18 @@ El 2026-12-30 se limpiaron, con autorización, 44 comentarios sin noticia existe
 
 La inspección de `information_schema.KEY_COLUMN_USAGE` confirmó que `comentarios_noticias.Idnoticia` y `votos_noticias.Idnoticia` no tienen clave foránea a `Noticias.Idnoticia`; tampoco existe clave foránea para `comentarios_noticias.parent_id` ni de `reacciones_comentarios.Idcomentario` a `comentarios_noticias.id`. Las tablas son InnoDB. Conviene preparar y probar en una base aislada una migración de integridad referencial para evitar nuevos huérfanos.
 
-Los permisos confirmados siguen sin conciliarse con `Visualizacion`: el usuario 2 tiene `CrearNoticia` para Terror y Ficción; el usuario 3, `Responsable` para Comedia; ninguno tiene asignaciones en `Visualizacion`. El usuario 1 conserva nueve asignaciones en Terror, Comedia y Ficción, pero no tiene filas en `Privilegios`. No se modificaron permisos. La tabla `Visualizacion` permanece activa porque `Noticias.Idcategoria` la referencia y el flujo editorial la consulta junto con `Privilegios`; no retirarla hasta migrar esas dependencias. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.
+Los permisos confirmados siguen sin conciliarse con `Visualizacion`: el usuario 2 tiene `CrearNoticia` para Terror y Ficción; el usuario 3, `Responsable` para Comedia; ninguno tiene asignaciones en `Visualizacion`. El usuario 1 conserva nueve asignaciones en Terror, Comedia y Ficción, pero no tiene filas en `Privilegios`. No se modificaron permisos. La tabla `Visualizacion` permanece activa porque `Noticias.Idcategoria` la referencia y el flujo editorial la consulta junto con `Privilegios`; no retirarla hasta migrar esas dependencias. Las 50 fichas siguen siendo DEMO mientras se valida su metadata.
+
+### Primera revisión de las 50 fichas DEMO — 2026-12-30
+
+La revisión fue de solo lectura. El esquema anterior a la integración tenía las publicaciones históricas y sus fotos/subnoticias; la migración de catálogo añadió 50 filas en `Obras` y 50 vínculos en `NoticiasObras`. Las 50 obras actuales son películas y cada una enlaza con una noticia distinta.
+
+- Las 50 filas tienen `fecha_estreno` en 2025 y director `Dirección ficticia DEMO`; sus duraciones van de 90 a 129 minutos de manera secuencial. Los nombres de obra son titulares editoriales con prefijo `DEMO`, no nombres canónicos de películas.
+- En las 50 relaciones, `Obras.poster` coincide con la primera `FotosP.Foton` de la noticia y `Obras.trailer` con el primer ID de YouTube de 11 caracteres guardado en las subnoticias. Los 50 archivos locales de póster existen y los 50 IDs tienen el formato esperado. La asociación con una noticia no prueba por sí sola que el contenido represente esa obra.
+- El inventario de solo lectura está en [CATALOGO_DEMO_INVENTARIO.csv](CATALOGO_DEMO_INVENTARIO.csv). No se modificó ninguna fila ni medio.
+- No hay credencial de lectura de TMDb configurada en el entorno. La búsqueda oficial requiere un token Bearer; quedan pendientes los cruces con el catálogo de TMDb y la revisión de candidatos antes de corregir las fichas.
+
+La base habitual previa a la integración ya tenía 50 noticias y sus 50 fotos y 50 subnoticias de vídeo. Las filas `Obras` con metadatos DEMO se incorporaron después al integrar el catálogo; los medios se reutilizaron desde las noticias relacionadas.
 
 <!-- >>> Refactorización segura de formularios y editor -->
 ## Refactorización de formularios editoriales y editor administrativo
