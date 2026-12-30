@@ -303,3 +303,12 @@ python3 tests/VerificarWebIntegrada.py /tmp/cinefilo-web-integrada-<identificado
 ```
 
 El preparador crea otra base aislada y deja un servidor PHP temporal activo. `acceso.json` contiene una clave ficticia y tiene permisos privados. El verificador recorre páginas públicas y privadas autenticadas a 320, 390, 768 y 1440 px, comprueba los 50 pósteres, el menú, el tráiler y los desbordamientos. En la integración de 2026-12-30, Chromium también revisó en solo lectura el sitio local conectado a `Noticias`: 32 vistas públicas HTTP 200, 50 pósteres cargados, cabecera/pie incluidos en login, cero desbordamientos y cero errores JavaScript; las rutas privadas sin sesión redirigieron al login. Capturas del recorrido: `/tmp/ov1-base-integrada-final/`.
+
+<!-- >>> Refactorización de páginas editoriales -->
+## Refactorización de formularios y editor
+
+Las entradas `admin/grabar.php` y `app/paginas/grabar.php` conservan sus rutas y comparten el formulario de alta en `app/paginas/compartidas/grabar.php`. Las dos entradas de subnoticias también conservan su dirección y comparten `app/paginas/compartidas/subnoticiagregar.php`; cada una sigue enviando al procesador que corresponde a su ruta.
+
+El editor `admin/adminmodificar/modificar.php` ahora coordina `acciones.php`, `datos.php` y `vista.php`. Las consultas de lectura están fuera del HTML y usan parámetros; la transacción y los permisos de las acciones se conservan. Se comprobó el cambio con las pruebas unitarias, `ProbarAltas.py`, `VerificarAccesos.py` y `VerificarMantenimiento.py` en copias aisladas. Los resultados actuales están en la última sección de [AUDITORIA.md](../AUDITORIA.md).
+
+`ProbarAltas.py` detecta si la copia de tablas ya incluye `Noticias.tipo_contenido`; aplica la migración 001 solo cuando todavía falta. Así funciona tanto con el esquema anterior como con la base habitual ya migrada.

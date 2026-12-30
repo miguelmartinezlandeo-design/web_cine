@@ -97,7 +97,11 @@ $c->query("INSERT INTO Categorias (Idcategoria,nombre,descripcion,Idcategoriap) 
 $c->query("INSERT INTO Visualizacion (Idcategoria,Idcategoria1,Idusuario) VALUES (31,21,1)");
 $c->query("INSERT INTO Privilegios (Idusuario,privilegio,Idcategoria) VALUES (1,'Responsable',11)");
 $c->query("INSERT INTO Noticias (Idcategoria,Titulo,Descrititulo,Texto,Idusuario) VALUES (31,'Anterior a migracion','Prueba','Texto ficticio',1)");
-$c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
+// >>> La base fuente puede traer la migración 001 aplicada ya.
+$tipoContenido = $c->query("SHOW COLUMNS FROM Noticias LIKE 'tipo_contenido'");
+if ($tipoContenido->num_rows === 0) {
+    $c->query(file_get_contents($argv[1] . '/database/migrations/001_add_tipo_contenido_to_noticias.sql'));
+}
 ''')
     print('Base aislada:', BASE_PRUEBAS)
     conexion_pruebas = CONEXION + '$c->select_db($argv[2]);\n'

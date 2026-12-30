@@ -79,6 +79,8 @@ Las regresiones `VerificarInteracciones.py` (38/38) y `ProbarAltas.py` adaptada 
 
 La fase 9 pasó `php -l` en los cinco PHP modificados y `git diff --check`. Chromium visible revisó 15 vistas (portada, catálogo, filtrado, ficha y detalle de noticia a 1440, 768 y 390 px) en una copia MySQL de solo lectura. En todas hubo HTTP 200, no se observó desbordamiento horizontal del documento y no hubo imágenes rotas en la muestra visible. El gesto de arrastre con ratón no fue concluyente y el iframe de YouTube se vio blanco; la reproducción externa no se validó. Evidencias y límites en [AUDITORIA.md](AUDITORIA.md) y [tests/README.md](tests/README.md).
 
+La primera refactorización de mantenimiento editorial conserva las dos rutas de alta y comparte sus vistas. El editor largo ahora separa entrada, acciones, consultas de lectura y presentación. Pasaron las pruebas unitarias, las altas HTTP y los recorridos Playwright de permisos y mantenimiento en bases aisladas; el detalle está al final de [AUDITORIA.md](AUDITORIA.md).
+
 ## Documentación y planificación
 
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.

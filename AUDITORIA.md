@@ -766,6 +766,23 @@ También pasaron `php tests/CrearPublicacionTest.php`, `php tests/CatalogoObrasT
 
 Siguen pendientes la conciliación de permisos heredados `Privilegios`/`Visualizacion` y la revisión manual de 44 comentarios y 12 votos huérfanos. No se borraron ni reasignaron esos registros. Las 50 fichas se llaman DEMO y deben sustituirse o confirmarse editorialmente antes de presentarlas como catálogo definitivo.
 
+<!-- >>> Refactorización segura de formularios y editor -->
+## Refactorización de formularios editoriales y editor administrativo
+
+Se redujo la duplicación de los formularios de alta sin cambiar sus direcciones públicas. `admin/grabar.php` y `app/paginas/grabar.php` delegan en `app/paginas/compartidas/grabar.php`, con el destino del formulario configurado para cada ruta. `admin/subnoticiagregar.php` y `app/paginas/subnoticiagregar.php` delegan en `app/paginas/compartidas/subnoticiagregar.php` y conservan sus procesadores respectivos. La vista común de subnoticias valida sesión, autoría y permiso, y carga publicación, foto y subnoticias con consultas preparadas.
+
+El editor de 593 líneas se separó en un punto de entrada, [acciones.php](admin/adminmodificar/acciones.php), [datos.php](admin/adminmodificar/datos.php) y [vista.php](admin/adminmodificar/vista.php). El punto de entrada valida sesión y categoría, procesa acciones, carga datos y presenta la vista. Las consultas de lectura salieron del HTML y usan parámetros; la vista trabaja con arreglos ya preparados. La lógica de escrituras editoriales, el control CSRF, la comprobación de permisos, la limpieza posterior al commit y la transacción para borrar comentarios y respuestas se conservaron. La eliminación de comentarios todavía ejecuta SQL desde `acciones.php`; pasarla a un caso de uso y puerto queda como siguiente refactorización de arquitectura.
+
+La prueba `tests/ProbarAltas.py` ahora detecta si el esquema fuente ya tiene `Noticias.tipo_contenido` y aplica la migración 001 únicamente si falta. Esto permite preparar la base ficticia después de la integración de migraciones en la base habitual.
+
+### Verificación de este cambio
+
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`.
+- `ProbarAltas.py` pasó seis altas ficticias entre las dos entradas, validaciones de tipos y datos, permisos, sesión, rollback y limpieza de archivos. Confirmó que la estructura y los datos de las seis tablas originales conservaron su huella. La prueba usó `Noticias_pruebas_61475104fb5a`.
+- `VerificarAccesos.py` pasó con Chromium en `Noticias_pruebas_e7bd4af69a75`: entradas privadas, login, alta de subnoticia, registro, edición propia y bloqueo de rutas ajenas. La primera ejecución descubrió una carga duplicada de `php/media.php`; se cambió a `require_once` y la repetición terminó con `FIN []`.
+- `VerificarMantenimiento.py` pasó con Chromium en la base ficticia independiente `Noticias_pruebas_fb994639cb0d`: edición, rollback, altas, orden, reemplazo y borrado de subnoticias, preservación de medios compartidos y rechazo de contenido ajeno.
+- `php -l` pasó en los diez PHP nuevos o modificados y `git diff --check` terminó limpio. La base habitual no se escribió.
+
 <!-- >>> Limpieza de archivos sin referencias de aplicación -->
 ## Limpieza conservadora de archivos sin uso — 2026-12-30
 
