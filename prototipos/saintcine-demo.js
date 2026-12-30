@@ -16,7 +16,7 @@ const stories = [
 ];
 const image = film => `../imagen/fotoserieypelis/${film.poster}`;
 const storageKey = 'saintcine-web-demo-v1';
-function initialState() { return { seen: {}, saved: [], passed: [], duelVotes: {}, preferences: true }; }
+function initialState() { return { seen: {}, saved: [], passed: [], duelVotes: {}, quizAnswers: {}, quizIndex: 0, preferences: true }; }
 function loadState() {
   try { return { ...initialState(), ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; }
   catch { return initialState(); }
@@ -36,7 +36,10 @@ const toastNode = document.getElementById('toast');
 let toastTimer;
 function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
 function flash(message) { toastNode.textContent = message; toastNode.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toastNode.classList.remove('show'), 2400); }
-function snapshot() { lastState = JSON.parse(JSON.stringify(state)); }
+function snapshot() {
+  const {seen, saved, passed} = state;
+  lastState = JSON.parse(JSON.stringify({seen, saved, passed}));
+}
 function poster(film) {
   return `<article class="poster-item"><a href="#obra/${film.id}"><img class="poster-image" src="${image(film)}" alt="Póster de ${film.title}" loading="lazy"><h3>${film.title}</h3></a><p>${film.year} · ${film.genre}</p></article>`;
 }
@@ -47,12 +50,77 @@ function storyCard(story) {
 function areaCard(label, id, film) {
   return `<a class="area" href="#catalogo/${id}" style="--img:url('${image(film)}')"><small>EXPLORAR</small><strong>${label} ↗</strong></a>`;
 }
+// >>> Portada corta con actividades que se pueden probar directamente
+const dailyDuelKey = 'inception-alien';
+const quizQuestions = [
+  { id: 'language', clue: 'Descifrar un mensaje extraterrestre cambia la percepción del tiempo.', options: ['arrival', 'dune', 'interstellar'], answer: 'arrival' },
+  { id: 'isolation', clue: 'Una estación en la Antártida se convierte en una trampa en la que nadie puede confiar en nadie.', options: ['alien', 'thing', 'babadook'], answer: 'thing' },
+  { id: 'reality', clue: 'Un programador descubre que el mundo que conoce es una simulación.', options: ['inception', 'matrix', 'arrival'], answer: 'matrix' }
+];
+function duelPercentages(voted) {
+  const inception = 59 + (voted === 'inception' ? 1 : 0);
+  const alien = 40 + (voted === 'alien' ? 1 : 0);
+  const percent = Math.round(inception / (inception + alien) * 100);
+  return [percent, 100 - percent];
+}
+function homeDuel() {
+  const voted = state.duelVotes[dailyDuelKey];
+  const percentages = duelPercentages(voted);
+  const cards = films.slice(0, 2).map((film, index) => `
+    <button class="home-duel-choice ${voted === film.id ? 'chosen' : ''}" data-vote="${film.id}" ${voted ? 'disabled' : ''} aria-label="Votar por ${film.title}">
+      <img src="${image(film)}" alt="">
+      <span class="home-duel-label"><strong>${film.title}</strong><span>${voted ? `${percentages[index]}% ${voted === film.id ? '· Tu voto ✓' : ''}` : 'Votar →'}</span></span>
+    </button>`).join('<span class="home-vs" aria-hidden="true">VS</span>');
+  return `<section class="home-game home-duel" aria-labelledby="home-duel-title">
+    <div class="game-heading"><div><div class="eyebrow">Comunidad</div><h2 id="home-duel-title">Duelo de hoy</h2></div><a href="#duelos" class="game-link">Más duelos ↗</a></div>
+    <p>¿Con cuál te quedas?</p>
+    <div class="home-duel-pair">${cards}</div>
+    ${voted ? '<p class="game-status" role="status">Voto guardado · Resultado ilustrativo</p>' : '<p class="game-status">Toca un póster para votar y descubrir el resultado.</p>'}
+  </section>`;
+}
+function homeSwipe() {
+  const film = films.find(item => !state.seen[item.id] && !state.saved.includes(item.id) && !state.passed.includes(item.id));
+  return `<section class="home-game home-swipe" aria-labelledby="home-swipe-title">
+    <div class="game-heading"><div><div class="eyebrow">Tu biblioteca</div><h2 id="home-swipe-title">¿Ya la viste?</h2></div><a class="game-link" href="#swipe">Modo Swipe ↗</a></div>
+    ${film ? `<article class="home-swipe-card" data-home-swipe data-swipe-card="${film.id}">
+      <img src="${image(film)}" alt="Póster de ${film.title}">
+      <div><h3><a href="#obra/${film.id}">${film.title} ↗</a></h3><p>${film.year} · ${film.minutes} min</p><p>${film.hook}</p></div>
+    </article>
+    <div class="home-swipe-actions">
+      <button class="button outline" data-pass="${film.id}">← Todavía no</button>
+      <button class="button primary" data-seen="${film.id}">Ya la vi →</button>
+      <button class="button outline home-save" data-save="${film.id}">♡ Guardar</button>
+    </div>` : `<p class="game-status">Has clasificado todas las obras de muestra. <a class="game-link" href="#vistas">Ver mi biblioteca ↗</a></p><button class="button outline" data-reset-passed>Recuperar no vistas</button>`}
+    <div class="home-swipe-foot"><button class="game-link" data-undo>↶ Deshacer</button><a class="game-link" href="#gustos">Mis gustos ↗</a></div>
+  </section>`;
+}
+function homeQuiz() {
+  const question = quizQuestions[state.quizIndex] || quizQuestions[0];
+  const answer = state.quizAnswers[question.id];
+  const correct = films.find(film => film.id === question.answer);
+  const finished = Object.keys(state.quizAnswers).length === quizQuestions.length;
+  return `<section class="home-game home-quiz" aria-labelledby="home-quiz-title">
+    <div class="game-heading"><div><div class="eyebrow">Reto de cine</div><h2 id="home-quiz-title">Adivina por la pista</h2></div><span class="quiz-count">${Object.keys(state.quizAnswers).length}/${quizQuestions.length}</span></div>
+    <p>${question.clue}</p>
+    <div class="quiz-options">${question.options.map(id => {
+      const film = films.find(item => item.id === id);
+      return `<button class="quiz-option ${answer && id === question.answer ? 'correct' : ''} ${answer === id && id !== question.answer ? 'incorrect' : ''}" data-quiz-answer="${id}" ${answer ? 'disabled' : ''}>${film.title}${answer && id === question.answer ? ' ✓' : ''}</button>`;
+    }).join('')}</div>
+    ${answer ? `<div class="quiz-feedback" role="status"><span>${answer === question.answer ? '¡Correcto!' : `La respuesta era ${correct.title}.`}</span><a class="game-link" href="#obra/${correct.id}">Ver ficha ↗</a>${finished ? '<span>Reto completado</span>' : '<button class="game-link" data-quiz-next>Siguiente →</button>'}</div>` : ''}
+  </section>`;
+}
+function areas() {
+  return `<section class="section wrap" id="areas"><div class="section-head"><div><h1 style="font-size:clamp(34px,5vw,52px)">Explora por universo</h1><p>Cuatro maneras de entrar en Saint Cine.</p></div><a class="section-link" href="#catalogo">Ver catálogo <span>↗</span></a></div><div class="areas-grid">${areaCard('Terror & tensión','terror',films[1])}${areaCard('Mente & intriga','mente',films[0])}${areaCard('Series','series',films[6])}${areaCard('Cortos','cortos',films[4])}</div></section>`;
+}
 function home() {
-  return `<section class="hero"><div class="wrap hero-inner"><div class="hero-art" aria-hidden="true"></div><div class="hero-copy"><span class="eyebrow">Saint Cine presenta</span><h1>Cine que te atrapa la mente.</h1><p>Historias que inquietan, sorprenden y siguen contigo después de los créditos. Descubre tu próxima película.</p><div class="hero-actions"><a class="button primary" href="#descubrir">✦ Empezar a descubrir</a><a class="button outline" href="#obra/inception">Ver ficha <span>↗</span></a></div><div class="hero-meta">EN PORTADA &nbsp; / &nbsp; INCEPTION · 2010 · CIENCIA FICCIÓN</div></div></div></section>
-  <section class="section wrap" id="areas"><div class="section-head"><div><div class="eyebrow">Encuentra tu próxima historia</div><h2>Explora por universo</h2><p>Cuatro maneras de entrar en Saint Cine.</p></div><a class="section-link" href="#catalogo">Ver catálogo <span>↗</span></a></div><div class="areas-grid">${areaCard('Terror & tensión','terror',films[1])}${areaCard('Mente & intriga','mente',films[0])}${areaCard('Series','series',films[6])}${areaCard('Cortos','cortos',films[4])}</div></section>
-  <section class="section tight wrap"><div class="section-head"><div><div class="eyebrow">Una selección para ti</div><h2>Historias que dejan huella</h2><p>Obras para mirar dos veces y seguir pensando.</p></div><a class="section-link" href="#catalogo">Ver todas <span>↗</span></a></div><div class="poster-grid">${films.slice(0,6).map(poster).join('')}</div></section>
-  <section class="section editorial"><div class="wrap"><div class="section-head"><div><div class="eyebrow">Desde la redacción</div><h2>Historias detrás del cine</h2><p>Noticias, análisis y miradas que invitan a seguir explorando.</p></div><a class="section-link" href="#noticias">Todas las noticias <span>↗</span></a></div><div class="story-grid">${stories.map(storyCard).join('')}</div></div></section>
-  <section class="section wrap"><div class="cta"><div><div class="eyebrow">¿YA LA VISTE?</div><h2>Tu gusto tiene una historia.</h2><p>Desliza películas y descubre tu perfil de cinéfilo.</p></div><a class="button primary" href="#swipe">Probar el modo Swipe →</a></div></section>`;
+  return `<section class="play-home"><div class="wrap home-wrap">
+    <div class="home-heading"><div><h1>Cine que te atrapa la mente.</h1><p>Vota, descubre y pon a prueba tu memoria cinéfila.</p></div><a class="button outline" href="#descubrir">✦ Descubrir películas →</a></div>
+    <div class="home-games-grid">${homeDuel()}<div class="home-games-side">${homeSwipe()}${homeQuiz()}</div></div>
+  </div></section>
+  <section class="wrap home-editorial"><div class="section-head"><div><h2>Últimas historias</h2></div><a class="section-link" href="#noticias">Todas las noticias <span>↗</span></a></div>
+    <div class="home-stories">${stories.slice(0,2).map(storyCard).join('')}</div>
+    <nav class="home-areas" aria-label="Explorar por área"><a href="#catalogo/terror">Terror y tensión ↗</a><a href="#catalogo/mente">Mente e intriga ↗</a><a href="#catalogo/series">Series ↗</a><a href="#catalogo/cortos">Cortos ↗</a></nav>
+  </section>`;
 }
 function catalog(areaKey) {
   if (areaKey) selectedArea = ({ terror: 'Terror & tensión', mente: 'Mente & intriga', series: 'Series', cortos: 'Cortos' })[areaKey] || 'Todas';
@@ -101,8 +169,9 @@ function article(id) {
 }
 function duels() {
   const first = films[0], second = films[1];
-  const voted = state.duelVotes[`${first.id}-${second.id}`];
-  return `<section class="wrap section"><div class="page-head" style="text-align:center"><div class="eyebrow">La comunidad decide</div><h1 style="margin-left:auto;margin-right:auto">El duelo de hoy</h1><p class="subtle">Dos historias, una elección. ¿Con cuál te quedas?</p></div><div class="duel"><div class="duel-pair">${[first,second].map((film,index) => `${index ? '<div class="vs">VS</div>' : ''}<div class="duel-film"><img src="${image(film)}" alt="Póster de ${film.title}"><h3>${film.title}</h3><button class="button ${index ? 'dark' : 'primary'}" data-vote="${film.id}" ${voted ? 'disabled' : ''}>${voted === film.id ? 'Tu elección ✓' : 'Elegir película'}</button></div>`).join('')}</div>${voted ? '<div class="result">Tu voto de ejemplo está registrado. Resultado ilustrativo · 60 % frente a 40 %.</div>' : '<p class="subtle" style="text-align:center;margin-top:16px">Una votación de ejemplo en este navegador.</p>'}<div class="detail-box"><h3>Ranking de la comunidad</h3><p class="subtle">1 &nbsp; Inception &nbsp; · &nbsp; 1.540 pts<br>2 &nbsp; Alien &nbsp; · &nbsp; 1.510 pts<br>3 &nbsp; Arrival &nbsp; · &nbsp; 1.486 pts</p><p class="subtle">Posiciones ficticias para visualizar el diseño.</p></div></div></section>`;
+  const voted = state.duelVotes[dailyDuelKey];
+  const [firstPercent, secondPercent] = duelPercentages(voted);
+  return `<section class="wrap section"><div class="page-head" style="text-align:center"><div class="eyebrow">La comunidad decide</div><h1 style="margin-left:auto;margin-right:auto">El duelo de hoy</h1><p class="subtle">Dos historias, una elección. ¿Con cuál te quedas?</p></div><div class="duel"><div class="duel-pair">${[first,second].map((film,index) => `${index ? '<div class="vs">VS</div>' : ''}<div class="duel-film"><img src="${image(film)}" alt="Póster de ${film.title}"><h3>${film.title}</h3><button class="button ${index ? 'dark' : 'primary'}" data-vote="${film.id}" ${voted ? 'disabled' : ''}>${voted === film.id ? 'Tu elección ✓' : 'Elegir película'}</button></div>`).join('')}</div>${voted ? `<div class="result">Tu voto de ejemplo está registrado. Resultado ilustrativo · ${first.title} ${firstPercent}% frente a ${second.title} ${secondPercent}%.</div>` : '<p class="subtle" style="text-align:center;margin-top:16px">Una votación de ejemplo en este navegador.</p>'}<div class="detail-box"><h3>Ranking de la comunidad</h3><p class="subtle">1 &nbsp; Inception &nbsp; · &nbsp; 1.540 pts<br>2 &nbsp; Alien &nbsp; · &nbsp; 1.510 pts<br>3 &nbsp; Arrival &nbsp; · &nbsp; 1.486 pts</p><p class="subtle">Posiciones ficticias para visualizar el diseño.</p></div></div></section>`;
 }
 function account() {
   return `<section class="wrap section"><div class="page-head"><div class="eyebrow">Tu espacio en Saint Cine</div><h1>Hola, cinéfilo.</h1><p class="subtle">Una vista de ejemplo de tu cuenta y tu actividad.</p></div><div class="dashboard"><aside class="sidebar"><h3>Mi cuenta</h3><a href="#cuenta">Resumen</a><a href="#vistas">Vistas</a><a href="#por-ver">Por ver</a><a href="#gustos">Mis gustos</a><a href="#administracion">Administración</a><a href="#acceso">Acceso</a></aside><div class="dashboard-content"><h2>Tu cine, a tu manera</h2><p class="subtle">Vuelve a tus historias y descubre lo que te espera.</p><div class="dashboard-cards" style="margin-top:22px"><a class="dashboard-card" href="#vistas"><strong>${Object.keys(state.seen).length}</strong><span>películas vistas →</span></a><a class="dashboard-card" href="#por-ver"><strong>${state.saved.length}</strong><span>por ver →</span></a><a class="dashboard-card" href="#gustos"><strong>✦</strong><span>tu perfil de gustos →</span></a></div><div class="detail-box"><h3>Tus listas</h3><p class="subtle">Organiza tus películas favoritas en listas personales. Vista conceptual de una función futura.</p><a href="#por-ver" class="section-link">Ver mis guardadas ↗</a></div></div></div></section>`;
@@ -122,7 +191,7 @@ function route() {
   if (page === 'gustos') discoverTab = 'profile';
   if (page === 'swipe') { discoverTab = 'feed'; discoverMode = 'swipe'; }
   if (page === 'descubrir') discoverTab = 'feed';
-  const views = { inicio: home, areas: home, catalogo: () => catalog(value), descubrir: renderDiscover, swipe: renderDiscover, vistas: renderDiscover, 'por-ver': renderDiscover, gustos: renderDiscover, obra: () => detail(value), noticias: news, articulo: () => article(value), duelos: duels, cuenta: account, administracion: admin, acceso: () => access(), registro: () => access(true) };
+  const views = { inicio: home, areas: areas, catalogo: () => catalog(value), descubrir: renderDiscover, swipe: renderDiscover, vistas: renderDiscover, 'por-ver': renderDiscover, gustos: renderDiscover, obra: () => detail(value), noticias: news, articulo: () => article(value), duelos: duels, cuenta: account, administracion: admin, acceso: () => access(), registro: () => access(true) };
   app.innerHTML = (views[page] || notFound)();
   const active = ['swipe','vistas','por-ver','gustos'].includes(page) ? 'descubrir' : ['obra'].includes(page) ? 'catalogo' : page;
   document.querySelectorAll('.navigation a,.bottom-nav a').forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${active}`));
@@ -145,24 +214,52 @@ function bindModal() {
   if (skip) skip.onclick = () => { modal.close(); refresh(); flash('Película marcada como vista'); };
 }
 modal.addEventListener('close', () => refresh());
-function refresh() { const page = location.hash.slice(1).split('/')[0]; if (['descubrir','swipe','vistas','por-ver','gustos'].includes(page)) renderCurrent(); else { app.innerHTML = page === 'obra' ? detail(location.hash.slice(1).split('/')[1]) : page === 'cuenta' ? account() : app.innerHTML; bindPage(); } }
+function refresh() {
+  const [page, value] = (location.hash.slice(1) || 'inicio').split('/');
+  if (['descubrir','swipe','vistas','por-ver','gustos'].includes(page)) {
+    renderCurrent();
+    return;
+  }
+  if (page === 'inicio') app.innerHTML = home();
+  else if (page === 'obra') app.innerHTML = detail(value);
+  else if (page === 'cuenta') app.innerHTML = account();
+  else if (page === 'duelos') app.innerHTML = duels();
+  bindPage();
+}
 function bindPage() {
   app.querySelectorAll('[data-save]').forEach(button => button.onclick = () => { const id = button.dataset.save; snapshot(); if (state.saved.includes(id)) { state.saved = state.saved.filter(item => item !== id); flash('Eliminada de Por ver'); } else { state.saved.push(id); flash('Guardada en Por ver'); } save(); refresh(); });
   app.querySelectorAll('[data-seen]').forEach(button => button.onclick = () => openReaction(button.dataset.seen));
   app.querySelectorAll('[data-pass]').forEach(button => button.onclick = () => { snapshot(); if (!state.passed.includes(button.dataset.pass)) state.passed.push(button.dataset.pass); save(); refresh(); flash('Marcada como todavía no vista'); });
   app.querySelectorAll('[data-tab]').forEach(button => button.onclick = () => { discoverTab = button.dataset.tab; renderCurrent(); });
   app.querySelectorAll('[data-mode]').forEach(button => button.onclick = () => { discoverMode = button.dataset.mode; renderCurrent(); });
-  const undo = app.querySelector('[data-undo]'); if (undo) undo.onclick = () => { if (!lastState) return flash('Todavía no hay acciones para deshacer'); state = lastState; lastState = null; save(); renderCurrent(); flash('Última acción deshecha'); };
-  const reset = app.querySelector('[data-reset-passed]'); if (reset) reset.onclick = () => { state.passed = []; save(); renderCurrent(); };
+  const undo = app.querySelector('[data-undo]'); if (undo) undo.onclick = () => { if (!lastState) return flash('Todavía no hay acciones para deshacer'); state = {...state, ...lastState}; lastState = null; save(); refresh(); flash('Última acción deshecha'); };
+  const reset = app.querySelector('[data-reset-passed]'); if (reset) reset.onclick = () => { state.passed = []; save(); refresh(); };
   const pref = app.querySelector('[data-preference]'); if (pref) pref.onclick = () => { state.preferences = !state.preferences; save(); renderCurrent(); flash(state.preferences ? 'Personalización activada' : 'Personalización desactivada'); };
   const share = app.querySelector('[data-share]'); if (share) share.onclick = async () => { try { await navigator.clipboard.writeText('Mi perfil de ejemplo en Saint Cine: Exploradora de enigmas.'); flash('Resumen de ejemplo copiado'); } catch { flash('Compartir el perfil estará disponible en la versión final'); } };
   const trailer = app.querySelector('[data-trailer]'); if (trailer) trailer.onclick = () => flash('Vista previa del tráiler en la versión futura');
-  app.querySelectorAll('[data-vote]').forEach(button => button.onclick = () => { state.duelVotes['inception-alien'] = button.dataset.vote; save(); app.innerHTML = duels(); bindPage(); });
+  app.querySelectorAll('[data-vote]').forEach(button => button.onclick = () => {
+    if (state.duelVotes[dailyDuelKey]) return;
+    state.duelVotes[dailyDuelKey] = button.dataset.vote;
+    save(); refresh();
+  });
+  app.querySelectorAll('[data-quiz-answer]').forEach(button => button.onclick = () => {
+    const question = quizQuestions[state.quizIndex] || quizQuestions[0];
+    if (state.quizAnswers[question.id]) return;
+    state.quizAnswers[question.id] = button.dataset.quizAnswer;
+    save(); refresh();
+  });
+  const nextQuiz = app.querySelector('[data-quiz-next]');
+  if (nextQuiz) nextQuiz.onclick = () => {
+    const next = quizQuestions.findIndex(question => !state.quizAnswers[question.id]);
+    if (next < 0) return;
+    state.quizIndex = next;
+    save(); refresh();
+  };
   const accessForm = app.querySelector('#demo-access'); if (accessForm) accessForm.onsubmit = event => { event.preventDefault(); location.hash = 'cuenta'; flash('Has entrado en la cuenta de ejemplo'); };
   const search = app.querySelector('#search'); if (search) search.oninput = () => { query = search.value; const pos = search.selectionStart; app.innerHTML = catalog(); bindPage(); const next = app.querySelector('#search'); next.focus(); next.setSelectionRange(pos,pos); };
   const area = app.querySelector('#area-filter'); if (area) area.onchange = () => { selectedArea = area.value; app.innerHTML = catalog(); bindPage(); };
   const genre = app.querySelector('#genre-filter'); if (genre) genre.onchange = () => { selectedType = genre.value; app.innerHTML = catalog(); bindPage(); };
-  const swipe = app.querySelector('.swipe-card');
+  const swipe = app.querySelector('.swipe-card, [data-home-swipe]');
   if (swipe) { let start = null; swipe.addEventListener('pointerdown', event => { if (!event.target.closest('a,button')) start = {x:event.clientX,y:event.clientY}; }); swipe.addEventListener('pointerup', event => { if (!start) return; const dx = event.clientX - start.x, dy = event.clientY - start.y; start = null; if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.25) { if (dx > 0) openReaction(swipe.dataset.swipeCard); else app.querySelector('[data-pass]').click(); } }); swipe.addEventListener('pointercancel', () => { start = null; }); }
 }
 const toggle = document.getElementById('menu-toggle');

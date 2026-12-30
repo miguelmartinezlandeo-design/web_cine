@@ -443,3 +443,21 @@ flowchart TD
 Se propone liberar primero la experiencia esencial de descubrimiento y gustos (10.1 a 10.6). Dentro de 10.4 se podrá mostrar el nuevo recorrido con acciones de prueba mientras se conecta la capa persistente de 10.5. Activar la navegación y funciones personales para usuarios reales solo al concluir su integración. Cada etapa se desarrollará en la rama secundaria, con migraciones sucesivas en `database/migrations/` y pruebas en copia aislada. El lanzamiento a la base habitual se realizará con autorización expresa y respaldo verificable. Los módulos de Duelos y Retos llegarán tras validar la biblioteca y el primer perfil.
 
 La siguiente decisión de producto pendiente es si los cinéfilos deben poder registrarse directamente como lectores o seguir entrando por invitación. El diseño visual, el modelo de datos y las fases anteriores se pueden preparar manteniendo el mecanismo vigente. También se concretará si Mis gustos tiene página propia o una pestaña enrutable de Descubrir y qué reglas se aplican al integrar las acciones temporales del visitante.
+
+## 12. Propuesta de portada participativa y retos cortos
+
+El propietario valora positivamente el estilo de la demo integral y propone que la portada sea más breve, con acciones de juego desde la primera pantalla. La segunda versión de [la demo integral](prototipos/saintcine-demo.html) explora esa idea con el mismo marco oscuro y amarillo, tres módulos interactivos y un bloque compacto de noticias. Las cuatro áreas siguen accesibles mediante enlaces y la página de Áreas.
+
+La propuesta es mostrar un duelo destacado para votar desde la portada, una tarjeta de clasificación con las acciones Ya la vi, Todavía no y Guardar, y un único reto breve. En escritorio el duelo ocupa la zona principal y los otros dos módulos comparten la columna derecha. En móvil aparecen ordenados verticalmente. Las acciones de duelo y Swipe se comparten con sus secciones completas, de modo que no se pide votar o clasificar nuevamente desde otra página. La demo incluye tres pistas de cine y muestra la respuesta después de elegir.
+
+| Juego o actividad | Mecánica propuesta | Prioridad |
+| --- | --- | --- |
+| Adivina por la pista | Leer una descripción breve y escoger entre tres películas. Enlazar la solución con su ficha. | Primer reto, ya explorado en la demo. |
+| Fotograma misterioso | Identificar una película a partir de un fotograma o fragmento visual del catálogo con imágenes autorizadas. | Segunda etapa. |
+| Ordena por estreno | Colocar tres películas de la más antigua a la más reciente. | Segunda etapa, aprovechando los años de las fichas. |
+| ¿Quién la dirigió? | Elegir el director de una obra entre varias opciones. | Segunda etapa, con metadatos de dirección verificados. |
+| Reto temático semanal | Completar una selección voluntaria de cortos, terror psicológico o películas de culto. | Fase 10.9, junto con retos y estadísticas. |
+
+Se propone alternar un solo reto breve en la portada, mostrar resultados al instante y permitir repetir la visita con una selección nueva. Los demás retos tendrían una sección propia cuando se valide su interés. El visitante debe poder jugar desde la portada y guardar su progreso al entrar en su cuenta. Swipe contribuye a la biblioteca y al perfil de gustos. La puntuación de conocimientos cinematográficos se mantiene independiente de ambos y del Elo de los duelos.
+
+Para el futuro, la fase 10.4 preparará la estructura compacta de entrada y sus módulos según la disponibilidad de las funciones. La biblioteca real se conectará en 10.5 y el duelo en 10.7. La incorporación de preguntas, resultados, puntuaciones y un reto del día se decidirá tras revisar el prototipo. Se estudiará su encaje en `Retos` y `RetosUsuario` en 10.9. Si se necesitan varias preguntas por reto se definirá un modelo de preguntas, opciones e intentos con una única respuesta válida por cuenta y pregunta. La demo utiliza respuestas y votos locales de ejemplo, no una competición activa.
