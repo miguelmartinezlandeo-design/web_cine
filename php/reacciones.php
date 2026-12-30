@@ -1,14 +1,7 @@
 <?php
 
-function mostrarReacciones($conn, $comentario_id){
-
-    $reacciones = mysqli_query($conn,"
-        SELECT tipo, COUNT(*) as total
-        FROM reacciones_comentarios
-        WHERE Idcomentario='$comentario_id'
-        GROUP BY tipo
-    ");
-
+function mostrarReacciones($conn, $comentario_id, ?array $reaccionesCargadas = null){
+    $comentario_id = (int) $comentario_id;
     $contador = [
         'love'=>0,
         'haha'=>0,
@@ -17,8 +10,16 @@ function mostrarReacciones($conn, $comentario_id){
         'sad'=>0
     ];
 
-    while($r = mysqli_fetch_assoc($reacciones)){
-        $contador[$r['tipo']] = $r['total'];
+    if ($reaccionesCargadas === null) {
+        $reacciones = mysqli_query($conn, "SELECT tipo, COUNT(*) AS total
+            FROM reacciones_comentarios WHERE Idcomentario=$comentario_id GROUP BY tipo");
+        while ($r = mysqli_fetch_assoc($reacciones)) {
+            if (array_key_exists($r['tipo'], $contador)) $contador[$r['tipo']] = (int) $r['total'];
+        }
+    } else {
+        foreach ($reaccionesCargadas as $tipo => $total) {
+            if (array_key_exists($tipo, $contador)) $contador[$tipo] = (int) $total;
+        }
     }
 
     echo "<div class='reacciones' data-comentario='$comentario_id'>";

@@ -783,6 +783,20 @@ La prueba `tests/ProbarAltas.py` ahora detecta si el esquema fuente ya tiene `No
 - `VerificarMantenimiento.py` pasó con Chromium en la base ficticia independiente `Noticias_pruebas_fb994639cb0d`: edición, rollback, altas, orden, reemplazo y borrado de subnoticias, preservación de medios compartidos y rechazo de contenido ajeno.
 - `php -l` pasó en los diez PHP nuevos o modificados y `git diff --check` terminó limpio. La base habitual no se escribió.
 
+<!-- >>> Precarga de imágenes, medios e interacciones editoriales -->
+## Consultas agrupadas de portada y detalle
+
+`index.php` ya no consulta la foto principal por cada noticia. Primero obtiene las filas del carrusel y del archivo; luego consulta en conjunto sus fotos y elige para cada noticia la primera según `IdFoto`, como hacía la consulta individual. `app/vistas/2columnas.php` quedó como vista de presentación. La portada obtiene una vez las categorías y vuelve a posicionar el resultado para reutilizarlo tanto en el marco de navegación como en los filtros.
+
+`mostrarnoticia.php` obtiene la lista ordenada de subnoticias y consulta sus medios en un único grupo, respetando el orden `nsfoto`. También prepara comentarios aprobados, respuestas ordenadas por fecha y reacciones agrupadas. `renderComentario()` y `mostrarReacciones()` aceptan estos datos precargados; cuando se usan para la respuesta de una sola alta de comentario, conservan el modo de consulta individual.
+
+### Verificación
+
+- `VerificarInteracciones.py` pasó sus 38 verificaciones HTTP/MySQL en `Noticias_pruebas_6003b9dbd353`, incluidas respuestas, votos, reacciones, límites y borrado editorial.
+- `VerificarPaso7.py` pasó en Chromium visible sobre `Noticias_pruebas_48dad68233a3`: filtros del catálogo, caso sin resultados, póster, tráiler, permisos, críticas y revisión móvil. La huella de las tablas originales quedó idéntica.
+- En esa copia, una comprobación HTTP de la portada y `mostrarnoticia.php?id=MQ==` confirmó que los medios locales encontrados respondieron 200: 13 en portada y 1 en el detalle revisado.
+- `php -l` pasó en `index.php`, `app/vistas/2columnas.php`, `mostrarnoticia.php`, `php/comentario.php` y `php/reacciones.php`; `git diff --check` no detectó errores. La base habitual no se modificó.
+
 <!-- >>> Limpieza de archivos sin referencias de aplicación -->
 ## Limpieza conservadora de archivos sin uso — 2026-12-30
 

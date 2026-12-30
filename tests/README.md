@@ -312,3 +312,10 @@ Las entradas `admin/grabar.php` y `app/paginas/grabar.php` conservan sus rutas y
 El editor `admin/adminmodificar/modificar.php` ahora coordina `acciones.php`, `datos.php` y `vista.php`. Las consultas de lectura están fuera del HTML y usan parámetros; la transacción y los permisos de las acciones se conservan. Se comprobó el cambio con las pruebas unitarias, `ProbarAltas.py`, `VerificarAccesos.py` y `VerificarMantenimiento.py` en copias aisladas. Los resultados actuales están en la última sección de [AUDITORIA.md](../AUDITORIA.md).
 
 `ProbarAltas.py` detecta si la copia de tablas ya incluye `Noticias.tipo_contenido`; aplica la migración 001 solo cuando todavía falta. Así funciona tanto con el esquema anterior como con la base habitual ya migrada.
+
+<!-- >>> Precarga de fotos y medios editoriales -->
+## Consultas agrupadas de portada y detalle
+
+La portada carga juntas las fotos principales de las tarjetas destacadas y del archivo. `mostrarnoticia.php` carga una vez las subnoticias y todos sus medios; también prepara comentarios, respuestas y reacciones antes de renderizar. Para repetir las comprobaciones, usa `VerificarInteracciones.py` y `VerificarPaso7.py`, cada uno en una copia recién creada con `PrepararWebPruebas.py`.
+
+La comprobación actual pasó con `VerificarInteracciones.py` (38 verificaciones) y `VerificarPaso7.py` en Chromium visible. Las bases se aislaron por recorrido y la prueba de catálogo confirmó que las tablas originales mantuvieron la misma huella.

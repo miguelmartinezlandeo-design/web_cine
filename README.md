@@ -81,6 +81,8 @@ La fase 9 pasó `php -l` en los cinco PHP modificados y `git diff --check`. Chro
 
 La primera refactorización de mantenimiento editorial conserva las dos rutas de alta y comparte sus vistas. El editor largo ahora separa entrada, acciones, consultas de lectura y presentación. Pasaron las pruebas unitarias, las altas HTTP y los recorridos Playwright de permisos y mantenimiento en bases aisladas; el detalle está al final de [AUDITORIA.md](AUDITORIA.md).
 
+La siguiente parte agrupó las consultas de fotos de portada y los medios del detalle, junto con comentarios y reacciones, antes de renderizar. Pasaron `VerificarInteracciones.py` y el recorrido Chromium `VerificarPaso7.py` en bases de prueba separadas; la base habitual conservó su huella.
+
 ## Documentación y planificación
 
 - [AGENTS.md](AGENTS.md) — instrucciones de desarrollo y reglas del repositorio.

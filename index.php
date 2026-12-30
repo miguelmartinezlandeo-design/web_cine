@@ -12,8 +12,7 @@ if ($filtros === null) {
 $numero = $filtros['sigue'];
 $menubar = $filtros['menubar'];
 
-$menu = "SELECT * FROM Categoriaprincipal";
-$query_menu = mysqli_query($conn, $menu);
+$query_menu = mysqli_query($conn, 'SELECT * FROM Categoriaprincipal');
 
 ?>
 <!DOCTYPE html>
@@ -57,6 +56,29 @@ if ($menubar === 0) {
 }
 
 $result = mysqli_query($conn, $phpnoticia);
+$noticiasDestacadasFilas = $result ? mysqli_fetch_all($result, MYSQLI_ASSOC) : [];
+$resultadoArchivo = mysqli_query($conn, $phpnoticia1);
+$noticiasArchivo = $resultadoArchivo ? mysqli_fetch_all($resultadoArchivo, MYSQLI_ASSOC) : [];
+
+// >>> Cargar la foto principal de todas las tarjetas en una sola consulta.
+$idsNoticiasPortada = array_values(array_unique(array_map(
+    static fn(array $noticia): int => (int) $noticia['Idnoticia'],
+    array_merge($noticiasDestacadasFilas, $noticiasArchivo)
+)));
+$fotosPrincipales = [];
+if ($idsNoticiasPortada) {
+    $idsSql = implode(',', $idsNoticiasPortada);
+    $consultaFotos = mysqli_query($conn, "SELECT Idnoticia, Foton FROM FotosP
+        WHERE Idnoticia IN ($idsSql) ORDER BY Idnoticia, IdFoto");
+    if ($consultaFotos) {
+        while ($foto = mysqli_fetch_assoc($consultaFotos)) {
+            $idNoticia = (int) $foto['Idnoticia'];
+            if (!array_key_exists($idNoticia, $fotosPrincipales)) {
+                $fotosPrincipales[$idNoticia] = $foto['Foton'];
+            }
+        }
+    }
+}
 ?>
 <!-- >>> Capa visual común de las páginas públicas -->
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/saintcine-public.css?v=<?= filemtime(ROOT_PATH . 'estilo/saintcine-public.css') ?>">
@@ -81,7 +103,7 @@ $result = mysqli_query($conn, $phpnoticia);
             </a>
 
             <?php
-            $query_menu = mysqli_query($conn, $menu);
+            if ($query_menu) mysqli_data_seek($query_menu, 0);
             if($query_menu && mysqli_num_rows($query_menu) > 0){
                 while ($valores = mysqli_fetch_assoc($query_menu)) {
 
@@ -117,19 +139,15 @@ $result = mysqli_query($conn, $phpnoticia);
     </div>
 
 <?php
-// >>> Preparar varias noticias como carrusel sin cambiar filtros ni paginación.
+// >>> Preparar el carrusel desde las filas y fotos ya cargadas.
 $noticiasDestacadas = [];
-if ($result && mysqli_num_rows($result) > 0) {
-    while ($noticia = mysqli_fetch_assoc($result)) {
+foreach ($noticiasDestacadasFilas as $noticia) {
         $idNoticia = (int) $noticia['Idnoticia'];
-        $consultaFoto = mysqli_query($conn, "SELECT Foton FROM FotosP WHERE Idnoticia = $idNoticia ORDER BY IdFoto LIMIT 1");
-        $fotoNoticia = $consultaFoto ? mysqli_fetch_assoc($consultaFoto) : null;
         $noticiasDestacadas[] = [
             'id' => $idNoticia,
             'titulo' => (string) $noticia['Titulo'],
-            'imagen' => urlMedioObra($fotoNoticia['Foton'] ?? null),
+            'imagen' => urlMedioObra($fotosPrincipales[$idNoticia] ?? null),
         ];
-    }
 }
 ?>
 <?php if ($noticiasDestacadas): ?>

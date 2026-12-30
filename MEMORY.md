@@ -291,3 +291,10 @@ La alternancia se verificó con Chromium a 390 y 1440 px, sin desbordamiento ni 
 - Verificación: pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`. `ProbarAltas.py` validó seis altas, rechazos, rollback y huella intacta de las seis tablas originales. `VerificarAccesos.py` y `VerificarMantenimiento.py` pasaron con Chromium y copias MySQL ficticias separadas.
 - `php -l` pasó en los diez PHP nuevos o modificados y `git diff --check` no encontró errores. No se modificó la base habitual.
 - El siguiente candidato de la auditoría sigue siendo revisar las consultas que la portada y el detalle realizan dentro de bucles, con una prueba de orden e imágenes antes de cambiar ese flujo.
+
+## Consultas agrupadas de portada y detalle
+
+- `index.php` obtiene una sola vez las categorías y restablece el cursor para reutilizarlas en el menú superior y en filtros. Carga en una consulta las fotos para el carrusel y el archivo; `app/vistas/2columnas.php` solo presenta los datos preparados.
+- `mostrarnoticia.php` carga las subnoticias y sus medios antes del HTML. También carga comentarios aprobados, respuestas y conteos de reacciones en grupo. `renderComentario()` y `mostrarReacciones()` aceptan datos precargados y conservan la ruta de consulta individual usada por la respuesta AJAX de comentarios.
+- Verificación: `VerificarInteracciones.py` pasó 38 verificaciones en `Noticias_pruebas_6003b9dbd353`. `VerificarPaso7.py` pasó en Chromium visible en `Noticias_pruebas_48dad68233a3`, incluidos catálogo, ficha, medios, filtros, permisos y comprobación de la huella de las tablas originales. Pasaron `php -l` en los cinco PHP tocados y `git diff --check`.
+- La base habitual no se modificó. El siguiente punto del plan es unificar con cuidado las funciones pequeñas de salida/escape y revisar el registro antes de reorganizarlo.

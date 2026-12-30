@@ -1,13 +1,10 @@
 <?php
-// >>> Mostrar el archivo con textos y rutas seguros, incluso si falta una foto.
-if ($result2 = mysqli_query($conn, $phpnoticia1)):
-    if (mysqli_num_rows($result2) >= 1): ?>
+// >>> Presentar las noticias de archivo con imágenes ya cargadas en portada.
+if ($noticiasArchivo): ?>
         <div class="contenedor-dos-columnas">
-        <?php while ($row = mysqli_fetch_array($result2)):
+        <?php foreach ($noticiasArchivo as $row):
             $id = (int) $row['Idnoticia'];
-            $res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia=$id ORDER BY IdFoto LIMIT 1");
-            $foto = mysqli_fetch_array($res_f);
-            $url = urlMedioObra($foto['Foton'] ?? null);
+            $url = urlMedioObra($fotosPrincipales[$id] ?? null);
             $id_e = urlencode(base64_encode((string) $id));
             $resumen = mb_substr(strip_tags($row['Texto']), 0, 100, 'UTF-8') . '...';
         ?>
@@ -26,7 +23,7 @@ if ($result2 = mysqli_query($conn, $phpnoticia1)):
                     </div>
                 </a>
             </div>
-        <?php endwhile; ?>
+        <?php endforeach; ?>
         </div>
-    <?php endif;
+    <?php
 endif;
