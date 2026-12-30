@@ -4,9 +4,10 @@ namespace App\Obras\Infraestructura;
 
 use App\Obras\Dominio\Obra;
 use App\Obras\Puertos\RepositorioObras;
+use App\Obras\Puertos\RepositorioDatosCatalogo;
 use mysqli;
 
-final class MySqlRepositorioObras implements RepositorioObras
+final class MySqlRepositorioObras implements RepositorioObras, RepositorioDatosCatalogo
 {
     public function __construct(private mysqli $conexion)
     {
@@ -34,6 +35,50 @@ final class MySqlRepositorioObras implements RepositorioObras
         $consulta->close();
 
         return $obras;
+    }
+
+    // >>> Géneros y promedio de críticas aprobadas en dos consultas por lote
+    public function obtenerDatosCatalogo(array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        $ids = array_values(array_unique(array_map('intval', $ids)));
+        $marcadores = implode(',', array_fill(0, count($ids), '?'));
+        $tipos = str_repeat('i', count($ids));
+        $datos = [];
+        foreach ($ids as $id) {
+            $datos[$id] = ['generos' => [], 'promedio' => null, 'total' => 0];
+        }
+
+        $consulta = $this->conexion->prepare(
+            "SELECT oc.Idobra, c.nombre FROM ObrasCategorias oc
+             JOIN Categoriaprincipal c ON c.Idcategoriap = oc.Idcategoriap
+             WHERE oc.Idobra IN ($marcadores) ORDER BY c.nombre, c.Idcategoriap"
+        );
+        $consulta->bind_param($tipos, ...$ids);
+        $consulta->execute();
+        $resultado = $consulta->get_result();
+        while ($fila = $resultado->fetch_assoc()) {
+            $datos[(int) $fila['Idobra']]['generos'][] = $fila['nombre'];
+        }
+        $consulta->close();
+
+        $consulta = $this->conexion->prepare(
+            "SELECT Idobra, AVG(puntuacion) AS promedio, COUNT(*) AS total FROM Criticas
+             WHERE estado = 'aprobada' AND Idobra IN ($marcadores) GROUP BY Idobra"
+        );
+        $consulta->bind_param($tipos, ...$ids);
+        $consulta->execute();
+        $resultado = $consulta->get_result();
+        while ($fila = $resultado->fetch_assoc()) {
+            $id = (int) $fila['Idobra'];
+            $datos[$id]['promedio'] = (float) $fila['promedio'];
+            $datos[$id]['total'] = (int) $fila['total'];
+        }
+        $consulta->close();
+
+        return $datos;
     }
 
     // >>> Consultar una obra por su clave primaria

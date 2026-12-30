@@ -696,17 +696,17 @@ Portada, catálogo, ficha y detalle respondieron HTTP 200 a 390, 768 y 1440 px. 
 
 ### Login y registro
 
-Ambas rutas respondieron HTTP 200 a 390, 768 y 1440 px y no tuvieron desbordamiento horizontal. **La cabecera está en el DOM, pero no usa el marco visual actual.** En login y registro falta la hoja `estilo/saintcine-public.css` y el `body` no lleva `saintcine-public`. El fondo calculado de cabecera es transparente en escritorio y blanco en ancho estrecho; “SAINT CINE” aparece como enlace azul subrayado, con salto de línea en móvil. Esto explica por qué parece que no hay cabecera aunque el elemento existe.
+En la auditoría inicial ambas rutas respondieron HTTP 200 a 390, 768 y 1440 px y no tuvieron desbordamiento horizontal, pero la cabecera carecía del marco visual compartido. **Hallazgo resuelto en la fase 9.3:** login y registro ahora cargan el diseño común, muestran la marca correctamente y se adaptan al móvil.
 
-También hay estructura HTML que conviene corregir: `usuario/usuario.php` incluye `cabecera.php` dentro de `<head>`, pero el componente contiene una apertura de documento y markup de cuerpo. Chromium repara el árbol y coloca una cabecera en el cuerpo, pero la estructura fuente no es válida. `usuario/registro.php` no define `lang`, `<title>` ni apertura explícita de `<body>`, e incluye el mismo componente fuera de una estructura HTML completa. El registro además muestra un espacio vertical grande antes del formulario en móvil. No se hicieron cambios de código en esta auditoría.
+La misma revisión encontró estructura HTML incompleta en esas páginas. La fase 9.3 añadió `lang`, título y elementos de documento válidos, separó la cabecera del `<head>` y redujo el espacio excesivo antes del formulario en móvil.
 
 ### Cobertura de áreas privadas y documentación
 
-El panel y las rutas `admin/grabar.php`, `admin/criticas.php` y `admin/obras.php` redirigieron a login al no haber sesión. Ese comportamiento es coherente con el control de acceso; no se inspeccionó la presentación autenticada porque no se usó una cuenta ficticia. `AGENTS.md` indica `rediseno-moderno`, pero la rama real es `fase-9-diseno-responsive`. `tests/README.md` conserva URLs y credenciales de copias temporales antiguas; sirven como historial, pero no describen un servidor activo. Las capturas usadas para el hallazgo de login están en `/tmp/ov1-auditoria-login-1440.png` y `/tmp/ov1-auditoria-login-mobile-device.png`.
+En la auditoría inicial el panel y las rutas de administración protegían el contenido mediante redirección al login; su presentación autenticada se verificó después en 9.6 y 9.7. `AGENTS.md` indica `rediseno-moderno`, pero la rama real es `fase-9-diseno-responsive`. Las capturas iniciales del hallazgo están en `/tmp/ov1-auditoria-login-1440.png` y `/tmp/ov1-auditoria-login-mobile-device.png`.
 
-La fase 9.1 posterior corrigió el HTML de login y registro y les aplicó el marco compartido. La revisión de esta auditoría solo cubrió páginas sin sesión; queda pendiente la presentación de paneles autenticados. Los cambios posteriores a `ca83d2d` seguían sin commit al iniciar la fase 9.2.
+Las fases 9.3 y 9.6 resolvieron los pendientes de acceso y de presentación privada señalados aquí. El cierre completo y la prueba integrada se registran a continuación.
 
-El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Las fases 9.1 y 9.2 están implementadas; 9.3 a 9.7 siguen pendientes.
+El usuario acordó una segunda etapa de rediseño en siete fases (9.1 a 9.7), documentada en [MEMORY.md](MEMORY.md#plan-de-rediseño-acordado--segunda-etapa-de-la-fase-9). Las siete fases se completaron el 2026-12-30; el resultado final figura después de la fase 9.2.
 
 ## Fase 9.1 — marco compartido
 
@@ -719,3 +719,26 @@ La cabecera compartida queda compacta y sticky. En móvil, el menú aparece como
 La copia de revisión `/tmp/ov1-auditoria-ca83d2d/ov1/`, conectada en solo lectura a `Noticias_pruebas_2d5207536612`, se abrió en Chromium. Ocho rutas —portada, catálogo general y filtrado, ficha, noticia, login y registro— respondieron HTTP 200 a 390 y 1440 px (16 vistas); la cabecera compartida apareció en todas y no hubo errores JavaScript. A 390 px el menú abrió, cerró con toque exterior sin navegar y con Escape devolvió el foco al botón. La ruta de películas mostró `aria-current="page"`. El mismo panel y overlay funcionaron en login. Tras desplazar 600 px, la cabecera quedó a 8 px del borde en móvil y escritorio.
 
 Vista interactiva: [portal local](http://127.0.0.1:49123/ov1/index.php). Evidencias: [menú móvil](/tmp/ov1-nav-menu.png) y [menú móvil en login](/tmp/ov1-nav-login.png). No se enviaron formularios ni se escribieron bases.
+
+<!-- >>> Fases 9.3 a 9.7: autenticación, portada, catálogo y área privada -->
+## Fases 9.3–9.7 — rediseño completo y prueba integrada (2026-12-30)
+
+### Cambios implementados
+
+- **Acceso:** login y registro tienen documento HTML válido, cabecera y pie compartidos y una tarjeta clara. En escritorio se muestran junto a una imagen cinematográfica; en móvil la tarjeta ocupa una columna y prioriza el formulario. Se conservaron acciones, nombres de campos, redirecciones, sesión y CSRF.
+- **Portada:** la zona protagonista pasó a un carrusel horizontal de siete noticias destacadas con controles anterior/siguiente, indicador de posición, enlaces e imágenes. Soporta teclado y desplazamiento táctil, respeta movimiento reducido y conserva filtros y paginación.
+- **Catálogo, fichas y noticias:** el catálogo muestra póster, tipo, título, géneros, sinopsis y promedio de críticas aprobadas, o “Sin valoraciones”. Géneros y valoraciones se incorporan mediante dos consultas agrupadas de lectura. Fichas y noticias presentan primero la imagen protagonista; se mantienen tráileres, publicaciones relacionadas, críticas y comentarios.
+- **Área privada:** `usuario/usuarioadmin.php`, `admin/obras.php` y `admin/criticas.php` comparten una navegación lateral. Se modernizaron las tarjetas, formularios, críticas y herramientas administrativas, y se conservaron los destinos, nombres de controles, permisos y protección CSRF. En móvil los enlaces laterales envuelven su texto y no quedan cortados.
+
+### Verificación
+
+- Matriz visual de Chromium: portada, catálogo, filtros por tipo, ficha, detalle de noticia, login y registro a 320, 390, 768 y 1440 px. Resultado: 32 de 32 respuestas HTTP 200, cero desbordamientos horizontales, cero cabeceras inesperadas y cero errores JavaScript. Las siete imágenes del carrusel cargaron.
+- Comprobación adicional de las rutas privadas `usuario/usuarioadmin.php`, `admin/obras.php` y `admin/criticas.php` a los mismos cuatro anchos: 12 respuestas HTTP 200, sin desbordamientos y con todos los nombres de navegación dentro de sus enlaces. El menú móvil abrió y se cerró con Escape, devolviendo el foco al botón.
+- `VerificarPaso7.py` pasó en `Noticias_pruebas_513fc467dda4`: filtros y caso vacío, entradas inválidas, ficha, tráiler, alta/edición de obras, rollback, CSRF, crítica y moderación por permiso. La herramienta verificó que la estructura y los datos de las tablas originales seguían idénticos.
+- `VerificarAccesos.py` pasó en `Noticias_pruebas_e9609bbdf9e4`: nueve rutas privadas, login alternativo, rechazo de credenciales/CSRF, sesión, invitaciones, registro, alias duplicado, altas, ediciones, permisos por categoría y comentarios. `ProbarAltas.py` pasó en `Noticias_pruebas_0fc580acd97c` para las dos entradas, seis altas ficticias, validación, permisos, rollback y archivos huérfanos; verificó que las seis tablas originales conservaron su huella.
+- `VerificarMantenimiento.py` pasó en `Noticias_pruebas_a34a82bc8e09`: noticias, subnoticias, orden, rollback simulado, reemplazo y limpieza de medios, preservación de archivos compartidos y bloqueo de contenido ajeno. La prueba prepara explícitamente la foto compartida porque el preparador general asigna imágenes distintas a cada publicación.
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php` y `CriticasTest.php`; también `php -l` en todos los PHP nuevos o modificados y `git diff --check`. El modelo de catálogo quedó validado antes en `Noticias_pruebas_obras_12a16d52e2` con la prueba de solo lectura.
+
+### Demo y evidencias
+
+La [demo interactiva local](http://localhost:42979/ov1/) es una copia limpia con la base ficticia `Noticias_pruebas_59006599c624`; no se conectó ni escribió en la base habitual. Las capturas del recorrido responsive están en `/tmp/ov1-fase9-final/`. Capturas y resultados de las pruebas integradas están en `/tmp/ov1-fase9-pruebas/`.

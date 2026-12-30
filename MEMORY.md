@@ -18,7 +18,7 @@ Construir un portal atractivo de cine y series, con noticias, vídeos, críticas
 | 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
 | 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
 | 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
-| 9 | Diseño visual y experiencia de usuario | Base pública implementada y revisada. Segunda etapa acordada (9.1 a 9.7), pendiente de ejecución |
+| 9 | Diseño visual y experiencia de usuario | Fases 9.1 a 9.7 completadas; rutas públicas y privadas verificadas en copias aisladas |
 
 ## Decisiones vigentes
 
@@ -180,7 +180,7 @@ La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas
 - Hallazgo prioritario: login y registro no cargan `estilo/saintcine-public.css` ni usan la clase `saintcine-public`. Su cabecera compartida sí queda en el DOM, pero sin estilo oscuro; la marca es un enlace azul por defecto y el nombre se parte en móvil. En login `cabecera.php` se incluye dentro de `<head>` antes del `<body>`, lo que produce HTML inválido que el navegador repara. Registro también tiene estructura incompleta: no define `lang`, título ni un `<body>` explícito.
 - Panel de usuario y rutas de administración redirigen al login sin sesión. Su aspecto después de autenticar no se revisó porque no se inició sesión ni se escribió en formularios.
 - El detalle de esta revisión y las capturas del login están en [AUDITORIA.md](AUDITORIA.md). El servidor de revisión está apagado.
-- Pendiente de diseño: corregir la estructura y cargar el marco visual común en login/registro; revisar después las vistas privadas con una cuenta ficticia autorizada. También actualizar la rama indicada en `AGENTS.md` (dice `rediseno-moderno`, el checkout actual es `fase-9-diseno-responsive`) y limpiar los enlaces a servidores temporales antiguos de `tests/README.md`.
+- Los hallazgos de la auditoría inicial de login/registro y rutas privadas quedaron resueltos en las fases 9.3 y 9.6. `AGENTS.md` menciona `rediseno-moderno`, pero el checkout y la rama activa son `fase-9-diseno-responsive`.
 
 ## Plan de rediseño acordado — segunda etapa de la fase 9
 
@@ -188,17 +188,17 @@ Las ocho decisiones visuales del usuario quedan incorporadas al plan siguiente. 
 
 | Fase | Trabajo acordado | Criterio de aceptación | Estado |
 | --- | --- | --- | --- |
-| 9.1 | Unificar la cabecera, el pie y la navegación | Marco compartido en portada, catálogo, fichas, noticias, login y registro. Enlaces a Inicio, Películas, Series, Catálogo y Cuenta. | Implementado; falta revisión de páginas privadas autenticadas |
+| 9.1 | Unificar la cabecera, el pie y la navegación | Marco compartido en portada, catálogo, fichas, noticias, login y registro. Enlaces a Inicio, Películas, Series, Catálogo y Cuenta. | Completado; privado comprobado en 9.6 y 9.7 |
 | 9.2 | Cabecera fija y menú móvil | Cabecera compacta que permanece arriba. Panel lateral semitransparente y fondo ligeramente oscurecido, con parte de la página visible detrás. Enlaces legibles, cierre con botón, toque exterior y Escape, y retorno del foco. | Implementado; verificado en Chromium |
-| 9.3 | Login y registro | Tarjeta clara de formulario junto a una imagen cinematográfica en escritorio. En móvil se adapta a una columna y prioriza el formulario. Cabecera y pie coherentes con el resto del portal. | Pendiente |
-| 9.4 | Portada | Carrusel de varias noticias destacadas con imágenes y títulos, controles de navegación accesibles mediante teclado y táctil. Conservar filtros de género y paginación. | Pendiente |
-| 9.5 | Catálogo, fichas y noticias | Cuadrícula de pósteres con título, género y puntuación real de las críticas aprobadas, indicando cuando no hay valoraciones. En fichas y noticias, imagen protagonista, datos a continuación y lectura cómoda. Mantener acceso a tráiler, artículos relacionados, críticas y comentarios. | Pendiente |
-| 9.6 | Panel de usuario y administración | Menú lateral con navegación clara, tarjetas de acceso y formularios modernos. Adaptar el panel también a pantallas estrechas manteniendo los permisos y destinos existentes. | Pendiente |
-| 9.7 | Revisión integral y cierre | Chromium en escritorio, tablet y móvil (1440, 768, 390 y 320 px), incluidos navegación, menú, carrusel, carga de imágenes, formularios, sesión y rutas privadas con cuentas de pruebas. Registrar evidencias, incidencias y commits. | Pendiente |
+| 9.3 | Login y registro | Tarjeta clara de formulario junto a una imagen cinematográfica en escritorio. En móvil se adapta a una columna y prioriza el formulario. Cabecera y pie coherentes con el resto del portal. | Completado; móvil y escritorio revisados |
+| 9.4 | Portada | Carrusel de varias noticias destacadas con imágenes y títulos, controles de navegación accesibles mediante teclado y táctil. Conservar filtros de género y paginación. | Completado; controles e imágenes revisados |
+| 9.5 | Catálogo, fichas y noticias | Cuadrícula de pósteres con título, género y puntuación real de las críticas aprobadas, indicando cuando no hay valoraciones. En fichas y noticias, imagen protagonista, datos a continuación y lectura cómoda. Mantener acceso a tráiler, artículos relacionados, críticas y comentarios. | Completado; datos y recorridos funcionales verificados |
+| 9.6 | Panel de usuario y administración | Menú lateral con navegación clara, tarjetas de acceso y formularios modernos. Adaptar el panel también a pantallas estrechas manteniendo los permisos y destinos existentes. | Completado; usuario, catálogo y moderación revisados |
+| 9.7 | Revisión integral y cierre | Chromium en escritorio, tablet y móvil (1440, 768, 390 y 320 px), incluidos navegación, menú, carrusel, carga de imágenes, formularios, sesión y rutas privadas con cuentas de pruebas. Registrar evidencias, incidencias y commits. | Completado; sin desbordamientos ni errores JavaScript |
 
 ### Punto de inicio
 
-La fase actual es 9.3: modernizar login y registro con tarjeta clara e imagen cinematográfica. Mantener las comprobaciones en una copia aislada; la base habitual sigue pendiente de migración y solo se modificará con autorización explícita. Trabajar en la rama `fase-9-diseno-responsive`, guardar cada mejora en un commit y hacer push únicamente cuando lo solicite el usuario.
+La fase 9 quedó completada el 2026-12-30 en `fase-9-diseno-responsive`. La demo interactiva de revisión está en [localhost:42979](http://localhost:42979/ov1/), con datos ficticios en una base aislada. La base habitual no se modificó. El resumen de implementación y pruebas está abajo y en [AUDITORIA.md](AUDITORIA.md).
 
 ### Resultado parcial de 9.1
 
@@ -212,3 +212,15 @@ La fase actual es 9.3: modernizar login y registro con tarjeta clara e imagen ci
 - La navegación compartida marca la página activa con `aria-current`. Se retiraron el Inicio duplicado en la cabecera y los accesos repetidos a Cuenta y Catálogo de la barra de filtros de portada; esta conserva categorías y paginación.
 - Chromium revisó ocho rutas —portada, catálogo general y filtrado, ficha, noticia, login y registro— a 390 y 1440 px: 16 vistas HTTP 200 con cabecera presente y sin errores JavaScript. A 390 px, la cabecera quedó a 8 px tras desplazar 600 px; se verificaron apertura, toque exterior, Escape, retorno del foco y estado activo de Películas. El login mostró el mismo panel y overlay. A 1440 px, la cabecera también quedó a 8 px tras desplazar la portada.
 - Vista interactiva disponible en [la copia de pruebas local](http://127.0.0.1:49123/ov1/index.php). Capturas del menú en [móvil](/tmp/ov1-nav-menu.png) y [login](/tmp/ov1-nav-login.png). No se enviaron formularios ni se modificó ninguna base.
+
+<!-- >>> Cierre visual responsive, fases 9.3 a 9.7 -->
+### Resultado de 9.3 a 9.7 — rediseño completo
+
+- Login y registro ahora usan una tarjeta clara junto a una imagen cinematográfica en escritorio y una composición de una columna en móvil. Ambas páginas tienen estructura HTML válida y conservan sus campos, rutas, sesiones y protección CSRF.
+- Portada: carrusel horizontal de siete noticias destacadas, con imágenes, enlaces, controles anterior/siguiente y navegación con flechas de teclado. Se conservan filtros y paginación.
+- Catálogo: tarjetas con título, géneros y promedio de críticas aprobadas, con texto explícito cuando no hay valoraciones. Géneros y valoraciones se cargan en dos consultas agrupadas. Fichas y noticias presentan primero la imagen protagonista y mantienen tráiler, publicaciones relacionadas, críticas y comentarios.
+- Panel privado: navegación lateral compartida, tarjetas de tareas y formularios modernos en el panel, gestión de obras y moderación. Los enlaces y formularios mantienen sus rutas, nombres, permisos y tokens CSRF.
+- Chromium revisó ocho rutas públicas a 320, 390, 768 y 1440 px: 32 respuestas HTTP 200, sin desbordamiento ni errores JavaScript, las siete imágenes del carrusel cargadas. Login, panel, administración de obras y moderación también se revisaron en esos cuatro anchos; los enlaces laterales no se recortan. Menú móvil, cierre con Escape, retorno del foco, login y herramientas administrativas pasaron.
+- `VerificarPaso7.py`, `VerificarAccesos.py` y `VerificarMantenimiento.py` pasaron en tres bases ficticias separadas. Sus recorridos cubrieron filtros, fichas, críticas, CSRF, permisos, sesión, invitaciones, altas, ediciones, borrados y archivos compartidos. `ProbarAltas.py` pasó las dos entradas de escritura y comprobó que la huella original no cambió.
+- Pasaron `CrearPublicacionTest.php`, `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `php -l` en los PHP modificados y `git diff --check`. El catálogo MySQL de muestras del paso 6 también quedó validado.
+- Capturas visuales: `/tmp/ov1-fase9-final/`. Los resultados completos están en [AUDITORIA.md](AUDITORIA.md); las pruebas conservaron sus capturas y resultados bajo `/tmp/ov1-fase9-pruebas/`.

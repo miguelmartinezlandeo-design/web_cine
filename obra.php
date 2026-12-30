@@ -75,7 +75,6 @@ $obra = $ficha['obra'] ?? null;
         <p role="alert"><?= escaparFicha($aviso) ?></p>
     <?php else: ?>
         <!-- >>> Información y géneros de la obra -->
-        <h1><?= escaparFicha($obra->titulo) ?></h1>
         <div class="ficha-resumen">
             <?php $poster = urlMedioObra($obra->poster); ?>
             <?php if ($poster): ?>
@@ -83,7 +82,8 @@ $obra = $ficha['obra'] ?? null;
             <?php else: ?>
                 <div class="catalogo-sin-poster">Sin póster</div>
             <?php endif; ?>
-            <div>
+            <div class="ficha-contenido">
+                <h1><?= escaparFicha($obra->titulo) ?></h1>
                 <dl class="ficha-datos">
                     <dt>Tipo</dt><dd><?= $obra->tipo === TipoObra::SERIE ? 'Serie' : 'Película' ?></dd>
                     <?php if ($ficha['generos']): ?>

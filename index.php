@@ -117,10 +117,57 @@ $result = mysqli_query($conn, $phpnoticia);
     </div>
 
 <?php
+// >>> Preparar varias noticias como carrusel sin cambiar filtros ni paginación.
+$noticiasDestacadas = [];
 if ($result && mysqli_num_rows($result) > 0) {
-    require_once 'app/vistas/3columnas.php';
+    while ($noticia = mysqli_fetch_assoc($result)) {
+        $idNoticia = (int) $noticia['Idnoticia'];
+        $consultaFoto = mysqli_query($conn, "SELECT Foton FROM FotosP WHERE Idnoticia = $idNoticia ORDER BY IdFoto LIMIT 1");
+        $fotoNoticia = $consultaFoto ? mysqli_fetch_assoc($consultaFoto) : null;
+        $noticiasDestacadas[] = [
+            'id' => $idNoticia,
+            'titulo' => (string) $noticia['Titulo'],
+            'imagen' => urlMedioObra($fotoNoticia['Foton'] ?? null),
+        ];
+    }
 }
 ?>
+<?php if ($noticiasDestacadas): ?>
+    <section class="carrusel-destacadas" aria-label="Noticias destacadas" aria-roledescription="carrusel">
+        <header class="carrusel-encabezado">
+            <div>
+                <p class="carrusel-etiqueta">Saint Cine recomienda</p>
+                <h2 id="titulo-carrusel-destacadas">Noticias destacadas</h2>
+            </div>
+            <div class="carrusel-controles" role="group" aria-label="Controles del carrusel">
+                <span id="estado-carrusel-destacadas" aria-live="polite" aria-atomic="true">Noticia 1 de <?= count($noticiasDestacadas) ?></span>
+                <button type="button" class="carrusel-anterior" aria-label="Noticia anterior" aria-controls="pista-destacadas" disabled>&larr;</button>
+                <button type="button" class="carrusel-siguiente" aria-label="Noticia siguiente" aria-controls="pista-destacadas" <?= count($noticiasDestacadas) < 2 ? 'disabled' : '' ?>>&rarr;</button>
+            </div>
+        </header>
+        <div class="carrusel-viewport" id="pista-destacadas" role="region" aria-labelledby="titulo-carrusel-destacadas" tabindex="0">
+            <div class="carrusel-pista">
+                <?php foreach ($noticiasDestacadas as $indice => $destacada): ?>
+                    <?php $idCodificado = urlencode(base64_encode((string) $destacada['id'])); ?>
+                    <article class="carrusel-destacada" role="group" aria-roledescription="diapositiva" aria-label="Noticia <?= $indice + 1 ?> de <?= count($noticiasDestacadas) ?>">
+                        <a href="<?= BASE_URL ?>mostrarnoticia.php?id=<?= $idCodificado ?>">
+                            <?php if ($destacada['imagen'] !== null): ?>
+                                <img src="<?= escaparPortal($destacada['imagen']) ?>" alt="" <?= $indice === 0 ? 'fetchpriority="high"' : 'loading="lazy"' ?>>
+                            <?php else: ?>
+                                <span class="carrusel-sin-imagen">Imagen no disponible</span>
+                            <?php endif; ?>
+                            <span class="carrusel-texto">
+                                <span class="carrusel-indice">Destacada <?= $indice + 1 ?></span>
+                                <span class="carrusel-titulo"><?= escaparPortal($destacada['titulo']) ?></span>
+                                <span class="carrusel-enlace">Leer noticia <span aria-hidden="true">&rarr;</span></span>
+                            </span>
+                        </a>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </section>
+<?php endif; ?>
 
     <section class="seccion-archivo" aria-labelledby="titulo-archivo">
         <h2 class="titulo-seccion" id="titulo-archivo">
@@ -204,6 +251,64 @@ if ($result && mysqli_num_rows($result) > 0) {
     if (carril.scrollWidth - carril.clientWidth > 0) {
         carril.style.cursor = 'grab';
     }
+})();
+</script>
+<script>
+// >>> Controles accesibles del carrusel de noticias destacadas.
+(function () {
+    var carrusel = document.querySelector('.carrusel-destacadas');
+    if (!carrusel) return;
+
+    var pista = carrusel.querySelector('.carrusel-viewport');
+    var diapositivas = Array.from(carrusel.querySelectorAll('.carrusel-destacada'));
+    var anterior = carrusel.querySelector('.carrusel-anterior');
+    var siguiente = carrusel.querySelector('.carrusel-siguiente');
+    var estado = carrusel.querySelector('#estado-carrusel-destacadas');
+    var indiceActual = 0;
+    var actualizando = false;
+
+    function actualizarEstado() {
+        actualizando = false;
+        if (!diapositivas.length) return;
+        var centroPista = pista.scrollLeft + pista.clientWidth / 2;
+        var distanciaMinima = Infinity;
+        diapositivas.forEach(function (diapositiva, indice) {
+            var centroDiapositiva = diapositiva.offsetLeft + diapositiva.offsetWidth / 2;
+            var distancia = Math.abs(centroDiapositiva - centroPista);
+            if (distancia < distanciaMinima) {
+                distanciaMinima = distancia;
+                indiceActual = indice;
+            }
+        });
+        anterior.disabled = indiceActual === 0;
+        siguiente.disabled = indiceActual === diapositivas.length - 1;
+        estado.textContent = 'Noticia ' + (indiceActual + 1) + ' de ' + diapositivas.length;
+    }
+
+    function irA(indice) {
+        var destino = diapositivas[Math.max(0, Math.min(indice, diapositivas.length - 1))];
+        var movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        pista.scrollTo({ left: destino.offsetLeft, behavior: movimientoReducido ? 'auto' : 'smooth' });
+        actualizarEstado();
+    }
+
+    anterior.addEventListener('click', function () { irA(indiceActual - 1); });
+    siguiente.addEventListener('click', function () { irA(indiceActual + 1); });
+    pista.addEventListener('scroll', function () {
+        if (actualizando) return;
+        actualizando = true;
+        window.requestAnimationFrame(actualizarEstado);
+    }, { passive: true });
+    pista.addEventListener('keydown', function (evento) {
+        if (evento.key === 'ArrowRight' && !siguiente.disabled) {
+            evento.preventDefault();
+            irA(indiceActual + 1);
+        } else if (evento.key === 'ArrowLeft' && !anterior.disabled) {
+            evento.preventDefault();
+            irA(indiceActual - 1);
+        }
+    });
+    actualizarEstado();
 })();
 </script>
 

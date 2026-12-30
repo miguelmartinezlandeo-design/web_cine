@@ -221,6 +221,8 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
     </head>
 <body>
 
+<a class="admin-editor-return" href="<?= BASE_URL ?>usuario/usuarioadmin.php">Volver al panel de usuario</a>
+
                                         <div class="admin-tabs">
                                             <div class="admin-tab active" data-tab="noticia">Noticia</div>
                                             <div class="admin-tab" data-tab="sub">Subnoticias</div>

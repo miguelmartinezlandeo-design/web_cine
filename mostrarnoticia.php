@@ -40,6 +40,9 @@ try {
 } catch (Throwable $error) {
     error_log($error->getMessage());
 }
+$consultaFotoPrincipal = mysqli_query($conn, "SELECT Foton FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
+$fotoPrincipal = $consultaFotoPrincipal ? mysqli_fetch_assoc($consultaFotoPrincipal) : null;
+$urlFotoPrincipal = urlMedioObra($fotoPrincipal['Foton'] ?? null);
 ?>
 
 <!DOCTYPE html>
@@ -62,6 +65,11 @@ try {
 <?php require_once 'app/vistas/cabecera.php'; ?>
 
 <article class="noticia-completa" id="contenido">
+<?php if ($urlFotoPrincipal !== null): ?>
+    <figure class="foto-noticia-principal">
+        <img src="<?= escaparPortal($urlFotoPrincipal) ?>" alt="Imagen de la noticia: <?= escaparPortal($noticia['Titulo']) ?>" fetchpriority="high">
+    </figure>
+<?php endif; ?>
 
 <header class="header-noticia">
 <h1><?= escaparPortal($noticia['Titulo']) ?></h1>
@@ -86,17 +94,6 @@ try {
 				</div>
 
 <?php
-/* ===============================
-   3. Imagen principal
-================================= */
-$res_f = mysqli_query($conn, "SELECT * FROM FotosP WHERE Idnoticia = '$id' ORDER BY IdFoto LIMIT 1");
-if($foto_p = mysqli_fetch_array($res_f)){
-    $url = urlMedioObra($foto_p['Foton'] ?? null);
-    if ($url !== null) {
-        echo "<div class='foto-noticia-principal'><img src='" . escaparPortal($url) . "' alt='Portada'></div>";
-    }
-}
-
 echo "<div class='contador-visitas'>
 👁 ".$visitas_actuales." visitas
 </div>";

@@ -262,3 +262,21 @@ Para repetir la revisión, abre esa copia en Chromium visible y recorre las cinc
 El menú cambió `aria-expanded` false→true al abrir, volvió a false al cerrar y Escape devolvió el foco al botón. El carril registró `scrollLeft` 0→61 con gesto táctil simulado y rueda; el arrastre con ratón no fue concluyente. Catálogo quedó completo y separado de Siguiente; Terror siguió seleccionado y Siguiente conservó `menubar=1`.
 
 No se enviaron formularios ni se escribieron bases. El 404 de `/favicon.ico` era de la raíz del servidor temporal. El iframe de YouTube apareció blanco y no se validó reproducción externa. Evidencias: `/tmp/ov1-fase9-visual/evidencia-final/` y `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase9-responsive/`; el detalle está en [AUDITORIA.md](../AUDITORIA.md).
+
+<!-- >>> Cierre visual responsive, fases 9.3 a 9.7 -->
+## Cierre de fase 9 — segunda etapa
+
+La [demo navegable actual](http://localhost:42979/ov1/) es una copia limpia de datos ficticios. El recorrido visual de Chromium revisó portada, catálogo, filtros, ficha, noticia, login y registro a 320, 390, 768 y 1440 px: 32 respuestas HTTP 200, sin desbordamientos ni errores JavaScript, con las siete imágenes del carrusel cargadas. Las rutas privadas de panel, obras y moderación también se revisaron en esos cuatro anchos.
+
+Para repetir los tres recorridos funcionales con cuentas ficticias, prepara una copia nueva antes de cada script:
+
+```bash
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarPaso7.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/paso7-capturas
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarAccesos.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/accesos-capturas
+python3 tests/PrepararWebPruebas.py
+python3 tests/VerificarMantenimiento.py /tmp/cinefilo-web-<identificador>/acceso.json --salida /tmp/editorial-capturas
+```
+
+Los tres recorridos pasaron el 2026-12-30 en Chromium visible y bases separadas. Sus capturas están en `/tmp/ov1-fase9-pruebas/`; las capturas responsive están en `/tmp/ov1-fase9-final/`. La memoria y la auditoría incluyen el detalle y el alcance de cada prueba.

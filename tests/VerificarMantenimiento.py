@@ -168,6 +168,12 @@ with sync_playwright() as p:
 
     login("pruebas")
     # >>> Verificar reemplazo de un archivo compartido sin dañar otras noticias.
+    php(
+        """$compartida = $c->query("SELECT Foton FROM FotosP WHERE Idnoticia=1 ORDER BY IdFoto LIMIT 1")->fetch_assoc()["Foton"];
+        $stmt = $c->prepare("UPDATE FotosP SET Foton=? WHERE Idnoticia=2 ORDER BY IdFoto LIMIT 1");
+        $stmt->bind_param("s", $compartida);
+        $stmt->execute();"""
+    )
     compartida = ruta(1)
     assert compartida == ruta(2) and archivo(compartida).exists()
     edit(1)

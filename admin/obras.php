@@ -145,11 +145,14 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administrar catálogo | Saint Cine</title>
     <link rel="stylesheet" href="<?= BASE_URL ?>estilo/catalogo.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>estilo/admin.css?v=<?= filemtime(ROOT_PATH . 'estilo/admin.css') ?>">
 </head>
 <body>
 <?php require ROOT_PATH . 'app/vistas/layout_privado_cabezera.php'; ?>
-<main class="catalogo admin-obras">
-    <a href="<?= BASE_URL ?>usuario/usuarioadmin.php">Volver al panel</a>
+<main class="admin-dashboard admin-tools-dashboard" id="contenido">
+    <?php $seccionActivaAdmin = 'obras'; $mostrarHerramientasAdmin = true; include ROOT_PATH . 'app/vistas/navegacion_admin.php'; ?>
+    <div class="admin-dashboard-content">
+      <section class="catalogo admin-obras">
     <h1>Administrar películas y series</h1>
     <?php if ($aviso !== ''): ?><p role="alert" class="catalogo-aviso"><?= escaparAdminObras($aviso) ?></p><?php endif; ?>
     <?php if ($exito !== ''): ?><p role="status" class="catalogo-aviso"><?= escaparAdminObras($exito) ?></p><?php endif; ?>
@@ -202,6 +205,8 @@ try {
             <button type="submit"><?= $id > 0 ? 'Guardar cambios' : 'Crear obra' ?></button>
         </form>
     <?php endif; ?>
+      </section>
+    </div>
 </main>
 <script>
 // >>> Las temporadas solo se aplican al seleccionar serie
