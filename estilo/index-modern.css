@@ -1,0 +1,888 @@
+/* =====================================================================
+   PORTADA MODERNA  ·  index.php
+   Capa de estilos aislada: TODAS las reglas viven bajo .portada,
+   por lo que el resto de paginas (mostrarnoticia, usuario, registro,
+   admin) conservan su aspecto actual sin ningun riesgo de regresion.
+   Se carga despues de estilo1.css, asi que actua como capa de override.
+   ===================================================================== */
+
+/* ========================= 1. TOKENS ========================= */
+.portada{
+    /* Marca: el logo usa verde lima (#6fbb20) + amarillo sobre tinta */
+    --mx-brand:        #42770f;   /* lima oscurecido -> AA sobre blanco */
+    --mx-brand-hover:  #33610b;
+    --mx-brand-tint:   #eef7e0;
+    --mx-accent:       #f5c518;   /* amarillo de marca (sobre tinta)   */
+
+    /* Neutros */
+    --mx-canvas:       #f8f9fa;   /* fondo claro del sitio (ver AGENTS.md) */
+    --mx-surface:      #ffffff;
+    --mx-ink:          #0f0d18;
+    --mx-ink-soft:     #3f3d4d;
+    --mx-muted:        #6f6e85;
+    --mx-line:         #e7e8ee;
+    --mx-line-strong:  #d8dae3;
+
+    /* Radios */
+    --mx-r-sm:  10px;
+    --mx-r-md:  16px;
+    --mx-r-lg:  22px;
+    --mx-r-xl:  28px;
+    --mx-r-pill: 999px;
+
+    /* Sombras suaves en capas */
+    --mx-shadow-xs: 0 1px 2px rgba(15,13,24,.05);
+    --mx-shadow-sm: 0 2px 6px rgba(15,13,24,.06), 0 1px 2px rgba(15,13,24,.04);
+    --mx-shadow-md: 0 8px 20px rgba(15,13,24,.07), 0 2px 6px rgba(15,13,24,.04);
+    --mx-shadow-lg: 0 18px 40px rgba(15,13,24,.12), 0 4px 12px rgba(15,13,24,.06);
+
+    /* Movimiento */
+    --mx-t-fast: .16s cubic-bezier(.4,0,.2,1);
+    --mx-t:      .28s cubic-bezier(.4,0,.2,1);
+    --mx-t-slow: .55s cubic-bezier(.4,0,.2,1);
+
+    /* Tipografia fluida */
+    --mx-font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --mx-measure: 1180px;
+}
+
+/* ========================= 2. BASE ========================= */
+.portada,
+.portada body{
+    background:var(--mx-canvas);
+    color:var(--mx-ink);
+    font-family:var(--mx-font);
+    font-size:16px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+}
+
+.portada .wrapper{
+    width:100%;
+    max-width:var(--mx-measure);
+    margin:0 auto;
+    padding:0 clamp(16px, 4vw, 32px);
+}
+
+.portada .area-noticias-moderna{
+    display:block;
+    padding-bottom:8px;
+}
+
+.portada img{
+    max-width:100%;
+    display:block;
+}
+
+/* ---- Enlace de salto (accesibilidad) ---- */
+.portada .saltar-al-contenido{
+    position:absolute;
+    left:50%;
+    top:8px;
+    z-index:3000;
+    transform:translate(-50%,-180%);
+    padding:12px 22px;
+    border-radius:var(--mx-r-pill);
+    background:var(--mx-ink);
+    color:#fff;
+    font-weight:700;
+    font-size:14px;
+    text-decoration:none;
+    box-shadow:var(--mx-shadow-lg);
+    transition:transform var(--mx-t);
+}
+.portada .saltar-al-contenido:focus-visible{
+    transform:translate(-50%,0);
+}
+
+/* ---- Foco visible unificado ---- */
+.portada :where(a, button, input, textarea, select):focus-visible{
+    outline:3px solid var(--mx-brand);
+    outline-offset:3px;
+    border-radius:var(--mx-r-sm);
+}
+
+/* ========================= 3. MASTHEAD ========================= */
+/* AGENTS.md: la cabecera se alinea con el ancho del contenedor principal,
+   se integra con el fondo claro (#f8f9fa) y NO es un banner rigido.
+   Sin sangria, sin borde inferior, sin sombra: fluye con la pagina. */
+.portada .cabecera-app{
+    max-width:100%;
+    width:100%;
+    margin:0;
+    padding:16px 0 6px;
+    background:transparent;
+    border-bottom:none;
+}
+
+.portada .logo-app{
+    width:100%;
+    max-width:100%;
+    margin:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+/* AGENTS.md: logo totalmente responsive en escritorio y movil.
+   width/max-width 100%, height auto, object-fit contain. */
+.portada .logo-app img.logo-desktop{
+    width:100%;
+    max-width:100%;
+    height:auto;
+    object-fit:contain;
+}
+
+/* Boton hamburguesa (solo movil) */
+.portada .hamburger{
+    display:none;
+    width:42px;
+    height:42px;
+    border:none;
+    border-radius:12px;
+    background:var(--mx-ink);
+    color:var(--mx-accent);
+    font-size:19px;
+    cursor:pointer;
+    transition:transform var(--mx-t-fast), background var(--mx-t-fast), box-shadow var(--mx-t-fast);
+}
+.portada .hamburger:hover{
+    transform:translateY(-1px);
+}
+
+/* ========================= 4. NAVBAR DE FILTROS ========================= */
+/* AGENTS.md: un UNICO contenedor con Cuenta / Categorias / Paginacion en la
+   misma fila. flex-wrap:nowrap impide partir el bloque en dos filas. */
+.portada .navbar-filtros{
+    position:sticky;
+    top:0;
+    z-index:1000;
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    /* Mismo ancho que el contenido: cabecera, botones y tarjetas alineados */
+    width:100%;
+    max-width:100%;
+    margin:0 0 20px;
+    padding:8px 16px;
+    background:rgba(248,249,250,.86);
+    -webkit-backdrop-filter:blur(14px) saturate(1.6);
+    backdrop-filter:blur(14px) saturate(1.6);
+    border:1px solid var(--mx-line);
+    border-radius:var(--mx-r-md);
+    box-shadow:var(--mx-shadow-sm);
+}
+
+/* 1. Izquierda: Cuenta. No crece ni encoge. */
+.portada .nav-cuenta{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+}
+
+/* En escritorio el carril queda justificado a la izquierda para permitir
+   que la rueda/arrastre pueda llegar al inicio cuando hay desbordamiento.
+   En movil ya lo tenemos en flex-start. */
+.portada .nav-filtros{
+    flex:1;
+    min-width:0;
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:8px;
+}
+
+/* 3. Derecha: paginacion. Grupo compacto con tamano estandar. */
+.portada .nav-paginacion{
+    flex:0 0 auto;
+    display:flex;
+    align-items:center;
+    gap:4px;
+}
+
+/* ---- Boton Cuenta ---- */
+.portada .btn-usuario{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    height:40px;
+    padding:0 18px 0 8px;
+    border:1px solid var(--mx-line-strong);
+    border-radius:var(--mx-r-pill);
+    background:var(--mx-surface);
+    color:var(--mx-ink);
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    text-decoration:none;
+    box-shadow:var(--mx-shadow-xs);
+    transition:transform var(--mx-t-fast), box-shadow var(--mx-t-fast), border-color var(--mx-t-fast);
+}
+.portada .btn-usuario:hover{
+    transform:translateY(-1px);
+    border-color:var(--mx-brand);
+    box-shadow:var(--mx-shadow-sm);
+}
+.portada .btn-usuario img{
+    width:26px;
+    height:26px;
+    border-radius:50%;
+    background:var(--mx-brand-tint);
+}
+
+/* ---- Pildoras de categoria ---- */
+/* AGENTS.md: carril desplazable con scroll horizontal. Es el unico bloque
+   que cede espacio: flex:1 + min-width:0 lo encojan, overflow-x lo hace
+   scrollear y nowrap mantiene las categorias en una sola linea.
+   -webkit-overflow-scrolling va en la regla base (no solo en movil) para
+   que el arrastre con el dedo sea fluido tambien en el contexto de la
+   pagina, no solo al entrar por el breakpoint. */
+.portada .filtro-botones{
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:flex-start;
+    gap:8px;
+    margin:0;
+    padding:0;
+    border-radius:0;
+    background:transparent;
+    max-width:100%;
+    overflow-x:auto;
+    white-space:nowrap;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+}
+.portada .filtro-botones::-webkit-scrollbar{
+    display:none;
+}
+/* Cursor de arrastre cuando el carril tiene contenido desplazable.
+   La clase .filtro-botones--dragging se aplica via JS en index.php. */
+.portada .filtro-botones:active{
+    cursor:grabbing;
+}
+.portada .filtro-botones.filtro-botones--dragging{
+    cursor:grabbing;
+    user-select:none;
+}
+
+.portada .filtro-botones a{
+    display:inline-flex;
+    align-items:center;
+    height:32px;
+    padding:0 16px;
+    flex:0 0 auto;
+    white-space:nowrap;
+    border:none;
+    border-radius:var(--mx-r-pill);
+    background:transparent;
+    color:var(--mx-ink-soft);
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    text-decoration:none;
+    transition:color var(--mx-t-fast), background var(--mx-t-fast), transform var(--mx-t-fast);
+}
+.portada .filtro-botones a:hover{
+    background:var(--mx-surface);
+    color:var(--mx-ink);
+    transform:translateY(-1px);
+    box-shadow:var(--mx-shadow-xs);
+}
+.portada .filtro-botones a.activo{
+    background:var(--mx-ink);
+    color:#fff;
+    box-shadow:var(--mx-shadow-sm);
+}
+.portada .filtro-botones a.activo:hover{
+    background:var(--mx-ink);
+    color:#fff;
+}
+
+/* ---- Paginacion ---- */
+/* AGENTS.md: botones pequenos de altura estandar (padding 6px 12px),
+   no el boton alto de 40px que desbalanceaba la fila. */
+.portada .btn-paginacion{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    height:auto;
+    padding:6px 12px;
+    border-radius:var(--mx-r-sm);
+    background:var(--mx-ink);
+    color:#fff;
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    line-height:1.4;
+    text-decoration:none;
+    white-space:nowrap;
+    box-shadow:var(--mx-shadow-xs);
+    transition:transform var(--mx-t-fast), box-shadow var(--mx-t-fast), background var(--mx-t-fast);
+}
+.portada .btn-paginacion:hover{
+    background:var(--mx-ink);
+    transform:translateY(-2px);
+    box-shadow:var(--mx-shadow-md);
+}
+.portada .btn-paginacion span{
+    display:inline-block;
+    transition:transform var(--mx-t);
+}
+.portada .btn-paginacion:hover span{
+    transform:translateX(4px);
+}
+
+/* ========================= 5. HERO ========================= */
+.portada .noticia-principal-v2{
+    max-width:none;
+    margin:0 0 34px;
+    border-radius:var(--mx-r-xl);
+    overflow:hidden;
+    background:var(--mx-ink);
+    box-shadow:var(--mx-shadow-lg);
+}
+
+.portada .noticia-principal-v2 > a{
+    display:block;
+    text-decoration:none;
+}
+
+.portada .caja-foto-grande{
+    position:relative;
+    width:100%;
+    max-width:none;
+    height:auto;
+    aspect-ratio:16 / 9;
+    max-height:520px;
+    margin:auto;
+    overflow:hidden !important;
+    border-radius:0;
+}
+
+.portada .caja-foto-grande img{
+    width:100% !important;
+    height:100% !important;
+    object-fit:cover !important;
+    display:block;
+    transform:scale(1.01);
+    transition:transform var(--mx-t-slow);
+}
+.portada .noticia-principal-v2:hover .caja-foto-grande img{
+    transform:scale(1.06);
+}
+
+/* !important: neutraliza el overlay legacy (position:static + fondo blanco)
+   que en movil dejaba el titular en blanco sobre blanco. */
+.portada .texto-titular{
+    position:absolute !important;
+    inset:auto 0 0 0;
+    width:100%;
+    box-sizing:border-box;
+    padding:clamp(24px, 4vw, 44px) !important;
+    background:linear-gradient(to top, rgba(8,1,36,.94) 12%, rgba(8,1,36,.72) 48%, rgba(8,1,36,0) 100%) !important;
+    transition:background var(--mx-t);
+}
+.portada .noticia-principal-v2:hover .texto-titular{
+    background:linear-gradient(to top, rgba(8,1,36,.97) 18%, rgba(8,1,36,.8) 55%, rgba(8,1,36,0) 100%) !important;
+}
+
+/* Kicker "Destacado" generado por CSS (sin tocar el PHP) */
+.portada .texto-titular::before{
+    content:"Destacado";
+    display:inline-block;
+    margin-bottom:14px;
+    padding:6px 14px;
+    border-radius:var(--mx-r-pill);
+    background:var(--mx-accent);
+    color:var(--mx-ink);
+    font-family:var(--mx-font);
+    font-size:11px;
+    font-weight:800;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+}
+
+.portada .texto-titular h2{
+    margin:0;
+    max-width:22ch;
+    color:#fff !important;
+    font-family:var(--mx-font);
+    font-size:clamp(24px, 4.2vw, 44px) !important;
+    font-weight:800;
+    line-height:1.12;
+    letter-spacing:-.02em;
+    text-shadow:0 2px 18px rgba(8,1,36,.75) !important;
+}
+
+/* ========================= 6. GRILLA DE TARJETAS ========================= */
+.portada .grilla-noticias{
+    display:grid !important;
+    grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)) !important;
+    grid-template-rows:none !important;
+    gap:26px !important;
+    width:100% !important;
+    max-width:none !important;
+    margin:0 0 8px !important;
+    padding:0 !important;
+}
+
+.portada .tarjeta-noticia{
+    display:flex !important;
+    flex-direction:column;
+    width:100% !important;
+    height:100%;
+    overflow:hidden;
+    background:var(--mx-surface);
+    border:1px solid var(--mx-line);
+    border-radius:var(--mx-r-lg);
+    box-shadow:var(--mx-shadow-sm);
+    transition:transform var(--mx-t), box-shadow var(--mx-t), border-color var(--mx-t);
+}
+.portada .tarjeta-noticia:hover{
+    transform:translateY(-6px) !important;
+    border-color:var(--mx-line-strong);
+    box-shadow:var(--mx-shadow-lg) !important;
+}
+
+.portada .tarjeta-noticia > a{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    text-decoration:none;
+}
+
+.portada .crop-foto{
+    position:relative;
+    width:100% !important;
+    height:auto !important;
+    aspect-ratio:16 / 10;
+    overflow:hidden !important;
+    background:var(--mx-line);
+}
+.portada .crop-foto img{
+    width:100% !important;
+    height:100% !important;
+    object-fit:cover !important;
+    transition:transform var(--mx-t-slow) !important;
+}
+.portada .tarjeta-noticia:hover .crop-foto img{
+    transform:scale(1.07);
+}
+/* Brillo inferior sobre la foto */
+.portada .crop-foto::after{
+    content:"";
+    position:absolute;
+    inset:auto 0 0 0;
+    height:40%;
+    background:linear-gradient(to top, rgba(8,1,36,.28), rgba(8,1,36,0));
+    opacity:0;
+    transition:opacity var(--mx-t);
+}
+.portada .tarjeta-noticia:hover .crop-foto::after{
+    opacity:1;
+}
+
+.portada .tarjeta-info{
+    flex:1 1 auto;
+    display:flex;
+    align-items:flex-start;
+    padding:18px 20px 22px;
+}
+
+.portada .tarjeta-info h3{
+    margin:0;
+    color:var(--mx-ink);
+    font-family:var(--mx-font);
+    font-size:17px;
+    font-weight:700;
+    line-height:1.38;
+    letter-spacing:-.01em;
+    display:-webkit-box;
+    -webkit-line-clamp:3;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    transition:color var(--mx-t-fast);
+}
+.portada .tarjeta-noticia:hover .tarjeta-info h3{
+    color:var(--mx-brand-hover) !important;
+}
+
+/* ========================= 7. SECCION ARCHIVO ========================= */
+.portada .seccion-archivo{
+    margin:56px 0 24px;
+    padding-top:40px;
+    border-top:1px solid var(--mx-line);
+}
+
+.portada .titulo-seccion{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:10px;
+    margin:0 0 28px;
+    color:var(--mx-ink);
+    font-family:var(--mx-font);
+    font-size:clamp(24px, 3vw, 32px);
+    font-weight:800;
+    line-height:1.15;
+    letter-spacing:-.02em;
+    text-align:left;
+}
+
+/* Antetitulo + regla de acento */
+.portada .antetitulo-seccion{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    color:var(--mx-brand);
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+}
+.portada .antetitulo-seccion::after{
+    content:"";
+    width:44px;
+    height:3px;
+    border-radius:var(--mx-r-pill);
+    background:linear-gradient(90deg, var(--mx-brand), var(--mx-accent));
+}
+
+.portada .contenedor-dos-columnas{
+    display:grid !important;
+    grid-template-columns:repeat(2, minmax(0, 1fr)) !important;
+    gap:18px !important;
+    margin:0 !important;
+    padding:0 !important;
+    border-top:none;
+}
+
+.portada .item-lista-dos{
+    background:var(--mx-surface);
+    border:1px solid var(--mx-line);
+    border-radius:var(--mx-r-md);
+    box-shadow:var(--mx-shadow-xs);
+    transition:transform var(--mx-t), box-shadow var(--mx-t), border-color var(--mx-t);
+}
+.portada .item-lista-dos:hover{
+    background:var(--mx-surface);
+    transform:translateY(-3px);
+    border-color:var(--mx-line-strong);
+    box-shadow:var(--mx-shadow-md);
+}
+
+.portada .enlace-noticia{
+    display:flex !important;
+    gap:16px;
+    padding:14px;
+    text-decoration:none;
+}
+
+.portada .mini-foto{
+    flex:0 0 112px;
+    height:86px;
+    overflow:hidden;
+    border-radius:var(--mx-r-sm);
+    background:var(--mx-line);
+}
+.portada .mini-foto img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transition:transform var(--mx-t-slow);
+}
+.portada .item-lista-dos:hover .mini-foto img{
+    transform:scale(1.08);
+}
+
+.portada .mini-texto{
+    min-width:0;
+    flex:1 1 auto;
+}
+.portada .mini-texto h4{
+    margin:0 0 6px;
+    color:var(--mx-ink);
+    font-family:var(--mx-font);
+    font-size:15px;
+    font-weight:700;
+    line-height:1.35;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    transition:color var(--mx-t-fast);
+}
+.portada .item-lista-dos:hover .mini-texto h4{
+    color:var(--mx-brand-hover);
+}
+.portada .mini-texto p{
+    margin:0;
+    color:var(--mx-muted);
+    font-family:var(--mx-font);
+    font-size:13px;
+    line-height:1.55;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+}
+
+/* ========================= 8. PIE ========================= */
+.portada .pie{
+    margin:56px 0 0;
+    padding:0 0 32px;
+    text-align:center;
+}
+.portada .pie a{
+    display:block;
+    text-decoration:none;
+}
+.portada .pie-img{
+    width:100%;
+    max-width:none;
+    border-radius:var(--mx-r-lg);
+    box-shadow:var(--mx-shadow-md);
+    opacity:.92;
+}
+
+/* ========================= 9. RESPONSIVE ========================= */
+@media (max-width: 900px){
+    .portada .navbar-filtros{
+        gap:10px;
+    }
+    .portada .btn-usuario span{
+        display:none;
+    }
+    .portada .btn-usuario{
+        padding:0;
+        width:40px;
+        justify-content:center;
+    }
+}
+
+@media (max-width: 768px){
+    .portada .cabecera-app{
+        position:sticky;
+        top:0;
+        display:flex;
+        align-items:center;
+        /* AGENTS.md: gap 10px para que el logo nunca pise el hamburger */
+        gap:10px;
+        width:100%;
+        max-width:100%;
+        margin:0;
+        padding:12px 16px;
+        /* Translucido sobre el propio fondo del sitio: se integra, no banda */
+        background:rgba(248,249,250,.92);
+        -webkit-backdrop-filter:blur(14px) saturate(1.6);
+        backdrop-filter:blur(14px) saturate(1.6);
+        border-bottom:1px solid var(--mx-line);
+        box-shadow:none;
+        z-index:2000;
+    }
+    .portada .hamburger{
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        flex-shrink:0;
+        /* Por encima del panel flotante: siempre se puede cerrar */
+        z-index:2020;
+    }
+    /* Anillo de contraste SOLO con el menu abierto. :has() evita tocar el
+       JS compartido de cabecera.php (app/vistas/cabecera.php) y mantiene el
+       efecto acotado a .portada. Sin soporte de :has() el menu sigue
+       funcionando, simplemente sin anillo. */
+    .portada .wrapper:has(.menu-movil.activo) .hamburger{
+        box-shadow:0 0 0 1px rgba(255,255,255,.14);
+    }
+    .portada .logo-app{
+        width:auto;
+        flex:1 1 auto;
+        min-width:0;
+        margin:0;
+        justify-content:flex-start;
+    }
+    /* El logo real se mantiene en movil y escala con las reglas de AGENTS.md.
+       !important: estilo1.css oculta .logo-desktop con !important en movil. */
+    .portada .logo-app img.logo-desktop{
+        display:block !important;
+        width:100%;
+        max-width:100%;
+        height:auto;
+        object-fit:contain;
+    }
+    .portada .marca-movil{
+        display:none;
+    }
+
+    /* AGENTS.md: el desplegable es una TARJETA FLOTANTE glassmorphism,
+       no un cajon pegado al borde. Margenes de 12px y radio 16px en las
+       4 esquinas. Fixed => no empuja el contenido ni mueve el layout. */
+    .portada .menu-movil{
+        position:fixed;
+        top:12px;
+        right:12px;
+        bottom:12px;
+        left:auto;
+        width:min(320px, 86vw);
+        max-width:none;
+        max-height:none !important;
+        margin:0;
+        padding:calc(env(safe-area-inset-top) + 18px) 14px 18px;
+        display:flex;
+        flex-direction:column;
+        gap:6px;
+        overflow-y:auto;
+        background:rgba(18,18,20,.85);
+        -webkit-backdrop-filter:blur(12px) saturate(1.5);
+        backdrop-filter:blur(12px) saturate(1.5);
+        border:1px solid rgba(255,255,255,.1);
+        border-radius:16px;
+        box-shadow:0 24px 60px rgba(8,8,12,.45);
+        z-index:2010;
+        transform:translateX(calc(100% + 24px));
+        visibility:hidden;
+        transition:transform var(--mx-t), visibility var(--mx-t);
+    }
+    .portada .menu-movil.activo{
+        transform:translateX(0);
+        visibility:visible;
+    }
+    .portada .menu-movil a{
+        padding:13px 14px;
+        border:0;
+        border-radius:8px;
+        color:rgba(255,255,255,.92);
+        font-weight:600;
+        text-decoration:none;
+        transition:background var(--mx-t-fast), color var(--mx-t-fast);
+    }
+    /* Pastilla sutil en hover/focus: mantiene el contraste sin gritar */
+    .portada .menu-movil a:hover,
+    .portada .menu-movil a:focus-visible{
+        background:rgba(255,255,255,.1);
+        color:#fff;
+    }
+    .portada .menu-movil a.link-salir{
+        color:#ff8a80;
+    }
+    .portada .menu-movil a.link-salir:hover,
+    .portada .menu-movil a.link-salir:focus-visible{
+        background:rgba(255,138,128,.14);
+        color:#ffb4ac;
+    }
+
+    /* AGENTS.md: en movil la navbar se mantiene en UNA SOLA fila. Se eliminan
+       el flex-wrap y el order:3 que antes partian el bloque en dos cajas. */
+    .portada .navbar-filtros{
+        flex-direction:row !important;
+        flex-wrap:nowrap;
+        align-items:center !important;
+        gap:8px;
+        padding:8px 16px;
+    }
+    .portada .nav-cuenta,
+    .portada .nav-paginacion{
+        flex:0 0 auto;
+    }
+    /* El carril cede espacio y scrollea; Cuenta y paginacion no encogen. */
+    .portada .nav-filtros{
+        flex:1 1 auto;
+        min-width:0;
+        justify-content:flex-start;
+    }
+    .portada .filtro-botones{
+        width:100%;
+        justify-content:flex-start;
+        scroll-snap-type:x proximity;
+    }
+    /* Decision previa conservada: pildoras de radio 20px en movil (no la
+       pildora completa de escritorio), encajadas con scroll-snap. */
+    .portada .filtro-botones a{
+        border-radius:20px;
+        scroll-snap-align:center;
+    }
+
+    /* Hero: 16/9 se mantiene, titulo mas contenido */
+    .portada .caja-foto-grande{
+        max-height:none;
+    }
+    .portada .contenedor-dos-columnas{
+        grid-template-columns:1fr !important;
+        gap:14px !important;
+    }
+    .portada .grilla-noticias{
+        gap:18px !important;
+    }
+    .portada .seccion-archivo{
+        margin-top:40px;
+        padding-top:28px;
+    }
+}
+
+@media (max-width: 560px){
+    .portada .grilla-noticias{
+        grid-template-columns:1fr !important;
+    }
+    .portada .tarjeta-info{
+        padding:16px 18px 18px;
+    }
+    .portada .texto-titular{
+        padding:22px 18px;
+    }
+    /* AGENTS.md: la paginacion ya es un boton estandar de altura reducida
+       (padding 6px 12px / 14px). No se toca en pantallas estrechas para no
+       desviarnos de ese tamano ni quitarle ancho al carril de categorias. */
+    .portada .btn-usuario{
+        height:38px;
+    }
+    .portada .seccion-archivo{
+        margin-top:32px;
+        padding-top:24px;
+    }
+    .portada .enlace-noticia{
+        gap:12px;
+        padding:12px;
+    }
+    .portada .mini-foto{
+        flex:0 0 88px;
+        height:70px;
+    }
+}
+
+/* ========================= 10. PREFERS-REDUCED-MOTION ========================= */
+@media (prefers-reduced-motion: reduce){
+    .portada *,
+    .portada *::before,
+    .portada *::after{
+        animation-duration:.01ms !important;
+        animation-iteration-count:1 !important;
+        transition-duration:.01ms !important;
+        scroll-behavior:auto !important;
+    }
+    .portada .tarjeta-noticia:hover,
+    .portada .btn-usuario:hover,
+    .portada .btn-paginacion:hover,
+    .portada .item-lista-dos:hover{
+        transform:none;
+    }
+}
+
+/* ========================= 11. IMPRESION ========================= */
+@media print{
+    .portada .navbar-filtros,
+    .portada .hamburger,
+    .portada .menu-movil,
+    .portada .saltar-al-contenido{
+        display:none !important;
+    }
+    .portada{
+        background:#fff;
+    }
+}

@@ -160,8 +160,10 @@ select{
     overflow:hidden;
 }
 
+/* >>> Mantener las vistas previas multimedia dentro de cada tarjeta. */
 .preview-media img,
-.preview-media iframe{
+.preview-media iframe,
+.preview-media video{
     width:100%;
     border-radius:8px;
 }

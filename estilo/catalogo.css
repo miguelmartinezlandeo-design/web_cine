@@ -1,0 +1,77 @@
+/* >>> Estilos del catálogo, limitados a su propia página */
+.catalogo {
+    padding: 20px;
+    margin: 12px auto;
+    background: white;
+    font-family: inherit;
+}
+.catalogo h1 { margin: 0 0 20px; font-size: 1.65rem; }
+.catalogo-filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 12px;
+    background: #f2f2f2;
+}
+.catalogo-filtros > div { flex: 1 1 150px; min-width: 0; }
+.catalogo-filtros label { display: block; margin-bottom: 5px; }
+.catalogo-filtros select, .catalogo-filtros button {
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid #999;
+    border-radius: 6px;
+    font: inherit;
+}
+.catalogo-filtros select { width: 100%; background: white; }
+.catalogo-filtros button { background: #001f5b; color: white; cursor: pointer; }
+.catalogo-filtros a { align-self: center; color: #001f5b; }
+.catalogo-total, .catalogo-aviso { margin: 16px 0; }
+.catalogo-lista { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.catalogo-obra { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; min-width: 0; }
+.catalogo-obra img, .catalogo-sin-poster { width: 100%; height: 190px; object-fit: contain; background: #efefef; }
+.catalogo-sin-poster { display: grid; place-items: center; color: #555; }
+.catalogo-datos { padding: 12px; overflow-wrap: anywhere; }
+.catalogo-datos h2 { font-size: 1.2rem; margin: 6px 0; }
+.catalogo-datos p { margin: 6px 0; }
+.catalogo-tipo { color: #555; font-size: .9rem; }
+
+/* >>> Ficha individual, con los estilos básicos del catálogo */
+.catalogo-obra h2 a, .ficha-obra a { color: #001f5b; }
+.ficha-volver { display: inline-block; margin-bottom: 16px; }
+.ficha-resumen { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 20px; }
+.ficha-poster { width: 100%; max-height: 320px; object-fit: contain; }
+.ficha-datos { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px 14px; margin: 0; }
+.ficha-datos dt { font-weight: bold; }
+.ficha-datos dd { margin: 0; overflow-wrap: anywhere; }
+.ficha-obra h1, .ficha-obra h2 { overflow-wrap: anywhere; }
+.ficha-trailer, .ficha-publicaciones { margin-top: 24px; }
+.ficha-trailer iframe, .ficha-trailer video { display: block; width: 100%; max-width: 720px; aspect-ratio: 16/9; border: 0; background: #111; }
+.ficha-publicaciones ul { list-style: none; padding: 0; }
+.ficha-publicaciones li { padding: 12px; border-bottom: 1px solid #ddd; overflow-wrap: anywhere; }
+.ficha-publicaciones p { margin: 5px 0; }
+@media (max-width: 580px) {
+    .ficha-resumen { grid-template-columns: 1fr; }
+    .ficha-poster { max-width: 210px; }
+}
+
+/* >>> Formulario dedicado a la administración de obras */
+.admin-obra-form { display: grid; gap: 8px; max-width: 720px; }
+.admin-obra-form > label { font-weight: bold; margin-top: 6px; }
+.admin-obra-form > input, .admin-obra-form > select, .admin-obra-form > textarea {
+    width: 100%; padding: 8px; font: inherit; border: 1px solid #999; border-radius: 6px;
+}
+.admin-obra-form fieldset { margin: 8px 0; min-width: 0; border: 1px solid #aaa; }
+.admin-obra-opcion { display: block; padding: 6px; overflow-wrap: anywhere; }
+.admin-obra-publicaciones { max-height: 250px; overflow-y: auto; }
+.admin-obra-form button { padding: 10px 16px; background: #001f5b; color: white; border: 0; border-radius: 6px; cursor: pointer; justify-self: start; font: inherit; }
+
+/* >>> Puntuaciones, formulario de críticas y moderación del catálogo */
+.ficha-puntuacion { margin: 16px 0; color: #001f5b; }
+.ficha-criticas { margin-top: 24px; }
+.critica-publica { margin: 12px 0; padding: 12px; border: 1px solid #ddd; border-radius: 6px; overflow-wrap: anywhere; }
+.critica-publica h4, .critica-publica h2 { margin: 6px 0; }
+.critica-publica p { margin: 6px 0; }
+.moderacion-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.moderacion-acciones button { padding: 8px 14px; border: 1px solid #001f5b; border-radius: 6px; color: #001f5b; background: white; font: inherit; cursor: pointer; }
+.moderacion-acciones button:disabled { opacity: .5; cursor: default; }

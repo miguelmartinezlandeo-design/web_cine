@@ -1,0 +1,157 @@
+# Memoria del proyecto Saint Cine
+
+Documento de continuidad. Resume el plan vigente, los acuerdos y la siguiente tarea. El historial detallado y los resultados de las pruebas se conservan en [AUDITORIA.md](AUDITORIA.md).
+
+## Objetivo
+
+Construir un portal atractivo de cine y series, con noticias, vídeos, críticas y participación del público. Mejorar primero la funcionalidad y la arquitectura, y al final el diseño visual.
+
+## Plan y progreso
+
+| Paso | Trabajo | Estado |
+| --- | --- | --- |
+| 1 | Inventario de páginas, roles, tablas y funciones | Completado |
+| 2 | Alcance funcional y revisión en navegador | Cerrado por decisión del usuario, con incidencias registradas |
+| 3 | Estabilización de filtros y flujos administrativos | Implementado (`bb34d6f`) |
+| 4 | Tipo de publicación separado de categoría | Validado en base aislada (`ac859ac`, `05fb9bd`) |
+| 5 | Primera separación con Clean Architecture | Alta de publicaciones validada (`e5f6a01`, `05fb9bd`) |
+| 6 | Diseño del modelo de películas, series y críticas, migraciones y datos ficticios | Validado en base aislada |
+| 7 | Implementación de las nuevas funcionalidades | Completado, fases 7.1 a 7.6 verificadas |
+| 8 | Verificación de flujos completos y permisos | 8.1 a 8.6 verificadas; límites multimedia registrados |
+| 9 | Diseño visual y experiencia de usuario | Pendiente |
+
+## Decisiones vigentes
+
+- Rama de trabajo `rediseno-moderno`, código sencillo y comentarios `>>>` en las secciones modificadas. Seguir [AGENTS.md](AGENTS.md).
+- Mantener `Visualizacion` para la relación usuario-categoría. Los tipos `noticia`, `evaluacion` y `retrospectiva` se guardan en `Noticias.tipo_contenido`. Las publicaciones anteriores permanecen sin clasificar hasta su revisión.
+- Organizar Clean Architecture gradualmente. El módulo `app/contenido/` contiene el caso de uso de alta, su dominio, puerto y adaptador MySQL, compartidos por ambas entradas web.
+- La base habitual conserva su esquema y datos, verificados durante el paso 6. Las pruebas utilizan bases ficticias independientes.
+- El catálogo comparte `Obras` para películas y series. `ObrasCategorias` permite varios géneros por obra y `NoticiasObras` vincula publicaciones. `Criticas` admite una valoración del 1 al 10 por usuario y obra.
+- Mantener el diseño actual hasta el paso 9. Revisar los permisos y las funciones pendientes en la verificación posterior.
+
+## Verificación acumulada
+
+- Altas de los tres tipos desde ambas rutas, con imagen y categoría, verificadas por HTTP y MySQL. Rollback comprobado ante fallo de foto.
+- Chromium confirmó login, altas, subnoticia con imagen, filtros, paginación, cierre de sesión, comentario y like. La última revisión confirmó además edición de noticia y respuesta a comentario.
+- Incidencias pendientes: edición de subnoticia y guardado de vídeo no concluyeron en la automatización. Se detectó un error JavaScript por acceso a un elemento nulo. La vista estrecha se revisó a anchos efectivos de 480 y 520 px, quedan pendientes los anchos exactos menores y otras funciones no cubiertas.
+- Copia navegable registrada: [portal de pruebas](http://localhost:54005/ov1/index.php), base `Noticias_pruebas_68193bd4553c`. Para preparar otra instancia, seguir [tests/README.md](tests/README.md).
+
+## Resultado del paso 6
+
+- Migración `002_crear_obras_y_criticas.sql` validada en `Noticias_pruebas_obras_41ef336f73`, base independiente con el esquema existente y datos ficticios.
+- Seis obras (tres películas y tres series), ocho relaciones de género, cuatro relaciones de publicaciones y seis críticas. Los filtros de tipo y género, claves foráneas, puntuaciones y promedio de aprobadas pasaron las pruebas.
+- Repetir con `php tests/ProbarModeloObras.php`. El resultado detallado está en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 7.1 — Arquitectura del catálogo
+
+- Nuevo módulo `app/obras/` con entidad `Obra`, `TipoObra`, puerto `RepositorioObras`, casos `ListarObras`, `ListarGeneros`, `ConsultarObra` y adaptador `MySqlRepositorioObras`.
+- `php tests/CatalogoObrasTest.php Noticias_pruebas_obras_41ef336f73` pasó 24 comprobaciones (7 aisladas, 17 con MySQL en modo lectura). Detalles en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 7.2 — Catálogo y filtros
+
+- Nueva página pública `catalogo.php`, acceso desde la portada y filtros de tipo y género combinables mediante GET, usando los casos de uso existentes.
+- Nueva [web de pruebas del catálogo](http://localhost:58623/ov1/catalogo.php), base `Noticias_pruebas_2cb88211d9a8`. El preparador web ahora incluye las migraciones 001 y 002 y los datos ficticios del catálogo.
+- Chromium visible comprobó el acceso desde portada, diez combinaciones de filtros, recarga, limpieza y cinco entradas inválidas (HTTP 400). Las seis tablas originales verificadas durante la preparación conservaron datos y estructura. Capturas y alcance en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 7.3 — Fichas individuales
+
+- Nueva página `obra.php?id=...`, enlazada desde el catálogo. Muestra datos, géneros, póster, tráiler y publicaciones relacionadas. `ConsultarObra` recupera también los vínculos de `NoticiasObras` mediante su puerto y adaptador.
+- Web de pruebas actual: [ficha de La última señal](http://localhost:55087/ov1/obra.php?id=1), base `Noticias_pruebas_98c7df0cf810`. Póster y vídeo silencioso ficticios generados para la copia.
+- Chromium visible verificó ficha de película y serie, reproducción local, enlaces a noticias, ausencia de medios/publicaciones y errores HTTP 400/404. Pruebas del catálogo y MySQL correctas. Conversión de enlaces YouTube verificada sin reproducir contenido externo. Evidencias en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 7.4 — Administración del catálogo
+
+- `admin/obras.php` permite crear y editar películas/series, sus datos, rutas de medios, géneros y publicaciones relacionadas. Acceso desde ambos paneles. `GuardarObra`, `RepositorioGestionObras` y su adaptador aplican las reglas y guardan todo en una transacción.
+- Permisos: `Responsable` de todos los géneros anteriores y nuevos. CSRF por sesión, comprobación al guardar y rollback ante referencias inválidas. Las publicaciones existentes pueden vincularse sin editar sus datos.
+- Chromium visible verificó altas y ediciones de película y serie, fichas públicas, rollback, CSRF y accesos no autorizados. Prueba aislada del caso de uso: 11 comprobaciones correctas. Copia actual: [administración de obras](http://localhost:53349/ov1/admin/obras.php), base `Noticias_pruebas_1ae0859748aa`.
+
+## Resultado de la fase 7.5 — Críticas, valoración y moderación
+
+- Módulo `app/criticas/` con entidad, estados, casos de consulta/guardado/moderación, puerto y adaptador MySQL. Las fichas muestran críticas aprobadas y su promedio. El usuario registrado puede crear/actualizar una única crítica de 1 a 10 por obra; se guarda como pendiente.
+- `admin/criticas.php` ofrece aprobación/rechazo con filtro de estado y permiso Responsable de todos los géneros de la obra. CSRF, permisos y comprobación de versión antes de moderar.
+- 13 comprobaciones aisladas y 11 recorridos de Chromium visible correctos. MySQL confirmó una única crítica editada de 7/10 aprobada y una nueva de 6/10 rechazada; la obra 1 obtuvo 8/10 con dos aprobadas. Copia actual: [ficha de pruebas](http://localhost:53013/ov1/obra.php?id=1), base `Noticias_pruebas_a429ca357412`. Detalles en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 7.6 — Verificación conjunta
+
+- 13 grupos de comprobaciones en Chromium visible correctos, desde filtros y fichas hasta alta editorial, administración, críticas, moderación y sesión. Catálogo y ficha comprobados a 390 px reales. Las pruebas PHP aisladas también pasaron.
+- Corregidos el póster con prefijo `/ov1`, el aviso por invitación inexistente y el acceso JavaScript a un formulario ausente. No hubo errores JavaScript ni avisos PHP durante el recorrido final.
+- MySQL confirmó las relaciones y valoraciones de las obras ficticias 7 y 8. Huella de todas las tablas originales idéntica antes y después. Copia actual: [ficha de pruebas](http://localhost:57191/ov1/obra.php?id=7), base `Noticias_pruebas_f33ff36fa69d`.
+- Prueba integrada reproducible en `tests/VerificarPaso7.py`; evidencias y alcance en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 8.1 — Usuarios, sesiones y permisos
+
+- Autenticación común en `php/acceso.php`, panel común en `app/vistas/panel_usuario.php`, cookies HttpOnly/SameSite, regeneración de sesión al autenticar y cierre con eliminación de cookie. Registro con invitación activa, alias no duplicado y sin asignación automática de permisos.
+- Escritura editorial requiere `CrearNoticia` o `Responsable` y asignación de categoría para el alta. Editar, ordenar o borrar exige autoría y permiso vigente. Las nuevas escrituras protegidas usan CSRF. Solo responsables gestionan invitaciones.
+- Chromium visible: 11 grupos correctos, incluidos login de ambas rutas, cierre de sesión, registro, roles, altas autorizadas e intentos de acceso ajeno. Las seis altas HTTP anteriores también pasaron. Base de pruebas `Noticias_pruebas_d4a42f4fc0e0`, [panel](http://localhost:35777/ov1/usuario/usuarioadmin.php). Evidencias en [AUDITORIA.md](AUDITORIA.md).
+- **Antes de desplegar:** conciliar `Privilegios` con `Visualizacion` en la base habitual. Sus tres permisos registrados carecen de asignación correspondiente y el autor histórico con asignaciones no tiene esos permisos. No se concedieron roles ni se modificaron datos de esa base.
+
+## Resultado de la fase 8.2 — Mantenimiento editorial
+
+- Módulo de contenido ampliado con `MantenimientoPublicaciones`, su puerto y adaptador MySQL. Alta de subnoticias, edición, ordenación y borrado mantienen los datos relacionados en transacciones. La limpieza de archivos se realiza después del commit y solo sobre rutas editoriales locales sin referencias.
+- Orden manual de subnoticias común en administración y detalle público; las nuevas van al final. Botones Subir/Bajar disponibles sin la biblioteca de arrastre. Las noticias mantienen su criterio previo de orden. Borrado definitivo con confirmación; conserva obras y críticas.
+- Nueve grupos de pruebas correctos en Chromium visible, con comprobación directa de MySQL y archivos. Rollback simulado de una foto conservó los datos y medios anteriores. Copia actual: [panel de edición](http://localhost:46733/ov1/admin/adminmodificar/modificar.php?categoria=1&noticia=1), base `Noticias_pruebas_9d00f4e0737b`.
+- Prueba reproducible `tests/VerificarMantenimiento.py`. La edición de subnoticias y la consistencia del orden quedaron verificadas. Detalles en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 8.3 — medios de subnoticias
+
+- Se amplió el reproductor compartido para mostrar imágenes, vídeos locales y YouTube en detalle público y vistas de administración. Se añadieron formatos locales MP4, WebM, OGG/OGV, mejoras de accesibilidad y carga diferida de imágenes e iframes.
+- Los formularios de alta y edición permiten subir imágenes y vídeos locales; la subida comprueba extensión y MIME detectado. Los enlaces de YouTube se interpretan con una lista de hosts admitidos y validación del identificador.
+- Pasaron la sintaxis PHP, comprobaciones JavaScript con Node, pruebas PHP existentes y la comprobación de renderizado por CLI.
+- Chromium visible comprobó alta de imagen PNG y vídeo WebM desde administración, y YouTube desde la segunda ruta. Imagen cargada y WebM reproducido con avance de `currentTime`; el iframe usa `youtube-nocookie` y el ID esperado, sin reproducir YouTube externo.
+- Se rechazaron URL inválida y archivo falso con extensión WebM. Se comprobó edición de imagen a vídeo, borrado desde el editor, limpieza del archivo y persistencia de relaciones en MySQL. No se capturaron errores JavaScript.
+- MP4 sintético H.264 se subió, persistió y reprodujo en Chromium visible. El aviso de incompatibilidad quedó oculto durante la reproducción.
+- OGG y OGV Theora se subieron, pero Chromium informó tipo no reproducible y no los reprodujo. El servidor respondió HTTP 200 con `video/ogg`; el enlace de descarga alternativo también respondió HTTP 200 para ambos.
+- Base aislada `Noticias_pruebas_d905f873a2d7`, [detalle público](http://localhost:58281/ov1/mostrarnoticia.php?id=MQ==). El preparador confirmó que las seis tablas originales no cambiaron. Pasaron 17 comprobaciones en `php tests/MediosSubnoticiaTest.php`.
+- Captura del aviso: `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/fase-83/aviso-incompatibilidad.png`.
+
+## Resultado de la fase 8.4 — interacciones de noticias
+
+- `tests/VerificarInteracciones.py` pasó 38 comprobaciones HTTP y MySQL con cuatro workers sobre la copia `Noticias_pruebas_ca9974d099e9` (`/tmp/cinefilo-web-9xvqq3f1`, [portal de pruebas](http://localhost:46519/ov1/)). Por instrucción del usuario, esta fase no usó navegador visible; queda pendiente la prueba conjunta de navegador para 8.6.
+- Se verificaron comentarios y respuestas, validaciones y CSRF, clientes con cookies distintas desde la misma IP, límite de tres, concurrencia de comentarios/votos/reacciones, permisos y borrado con limpieza. Se conservaron las fechas preexistentes y el preparador confirmó que seis tablas originales no cambiaron.
+- Las restricciones anónimas combinan IP y cookie según el flujo existente; una cookie distinta no garantiza que sea una persona distinta ni evita abuso coordinado. Evidencias y cobertura en [AUDITORIA.md](AUDITORIA.md).
+
+## Resultado de la fase 8.5 — cierre de sesión y registro
+
+- `logout/logout.php` solo acepta POST con CSRF. Los formularios de salida envían el token vigente; GET devuelve 405, CSRF inválido 403, y el cierre invalida la sesión anterior.
+- Registro valida la entrada y responde sin exponer errores SQL. La migración `003_unique_usuario_alias.sql` agrega un índice único para cerrar la carrera entre registros simultáneos. El preflight de solo lectura encontró cero grupos de alias duplicados; la migración se aplicó únicamente en la copia de pruebas.
+- `tests/VerificarSeguridad.py` pasó 30 comprobaciones HTTP/MySQL, incluida concurrencia de registros (un solo alias), intentos XSS/IDs, rollback de voto, las dos rutas de alta con imágenes/archivos, PNG válido/JPG falso, logout GET/CSRF/sesión. Copia `Noticias_pruebas_7f417b9d013a` (`/tmp/cinefilo-web-gvt8r_6_`, [portal de pruebas](http://localhost:58903/ov1/)). Por instrucción del usuario no se usó navegador visible; queda para 8.6.
+- Regresión: `tests/VerificarInteracciones.py` pasó 38/38 en una copia separada (`Noticias_pruebas_4bf733fb1a66`). `tests/ProbarAltas.py` adaptada pasó seis altas, permisos y rollback en `Noticias_pruebas_d0cd3e172f20`; se conservó la huella de las seis tablas originales.
+- La base habitual se consultó en modo lectura: 44 comentarios sin noticia, 12 votos sin noticia y 0 reacciones sin comentario. No se modificaron datos ni se aplicaron migraciones allí. Antes del despliegue, respaldar, conciliar los huérfanos con revisión manual y revisar permisos/migraciones; no borrar registros automáticamente. La migración 003 sigue pendiente en la base habitual.
+
+## Siguientes acciones
+
+### Resultado de la fase 8.6 — recorrido integral
+
+- Suites de regresión: `VerificarPaso7.py` pasó en `Noticias_pruebas_2d5207536612`; `VerificarAccesos.py` pasó 11 grupos en `Noticias_pruebas_86447d360b43`; `VerificarMantenimiento.py` pasó 9 grupos en `Noticias_pruebas_17ec7d1bff33`. `VerificarInteracciones.py` pasó 38/38 y `VerificarSeguridad.py` 30/30 en copias aisladas; `ProbarAltas.py` completó seis altas, permisos y rollback. También pasaron `ProbarModeloObras.py`, `CatalogoObrasTest.php`, `CrearPublicacionTest.php`, `GestionObrasTest.php`, `CriticasTest.php` y `MediosSubnoticiaTest.php`.
+- Chromium visible comprobó el catálogo, ficha, edición/moderación, accesos, mantenimiento editorial, comentario/respuesta/reacción/voto y detalle móvil a 360/390 px. El WebM avanzó `currentTime`; el iframe de YouTube usó `youtube-nocookie` sin reproducción externa. No se registraron errores JavaScript en las capturas del catálogo e interacciones.
+- **MP4 y OGG/OGV no se volvieron a reproducir durante 8.6** porque los clips sintéticos temporales ya no estaban disponibles. La verificación anterior de 8.3 confirma MP4 H.264 reproducible y OGG/OGV Theora no compatibles con Chromium, con descarga alternativa. Para repetir 8.6 deben regenerarse los clips o reutilizarse fixtures versionados.
+- Evidencias en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso86-*`. Copia visible `Noticias_pruebas_2d5207536612`, [portal local](http://localhost:46655/ov1/). Los preparadores confirmaron que las seis tablas originales permanecieron intactas.
+
+Playwright para Python está instalado en `/home/miguel/.local/share/saintcine-playwright`; usar `/home/miguel/.local/share/saintcine-playwright/bin/python` para las pruebas visibles. Chromium se conecta mediante CDP a `/snap/bin/chromium`.
+
+### Pendientes de la base habitual antes de despliegue
+
+La base habitual sigue sin cambios y requiere respaldo verificado, conciliación de permisos `Privilegios`/`Visualizacion` y revisión manual de 44 comentarios y 12 votos huérfanos. Las migraciones 001/002/003 siguen pendientes allí. No borrar huérfanos automáticamente; aplicar migraciones solo tras revisar el respaldo y con autorización explícita. El cierre funcional de 8.6 en la copia no certifica reglas del servidor Apache ni el bloqueo web de `.git`, `database` y `tests`.
+
+El paso 8 queda funcionalmente verificado con la limitación explícita de que MP4/OGG/OGV no se repitieron en el recorrido 8.6. Después continuar con el diseño final (paso 9).
+
+La revisión básica del paso 2 se ha cerrado para avanzar. Mantener registradas las incidencias de la auditoría y retomarlas durante las fases de estabilización y verificación.
+
+## Integración de la base antigua en la copia de pruebas — 2026-12-29
+
+- Se integró la base habitual `Noticias` en `Noticias_pruebas_2d5207536612`, manteniendo el origen sin cambios. Se conservaron los perfiles y el valor del campo de credencial originales; sus IDs se reasignaron para convivir con las cuentas ficticias. Las categorías de subpublicación y los IDs de visualización también se mapearon para no mezclar los nombres distintos.
+- La base resultante tiene 70 noticias (50 reales y 20 de muestra), 7 usuarios (4 reales y 3 ficticios), 58 obras (8 ficticias y 50 fichas DEMO), 58 relaciones noticia-obra, 96 comentarios y 8 críticas. Cada noticia real está clasificada como evaluación, tiene una obra DEMO relacionada y un comentario aprobado de exactamente dos líneas.
+- Se mantuvieron los 44 comentarios antiguos sin noticia y 12 votos antiguos sin noticia, sin asociarlos con artículos de muestra. La integración inicial usó medios de muestra en las fichas DEMO; la corrección del 29-12-2026 los conectó con la foto y el identificador de YouTube de cada reseña.
+- Ejecución: `php tests/IntegrarDatosPruebas.php --aplicar`. La simulación, copia temporal y verificación pasaron. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó los filtros, géneros, ficha y comentarios. También pasaron las pruebas aisladas de catálogo, gestión de obras, críticas, publicaciones y medios.
+- Los volcados privados de origen y destino quedaron en `/tmp/ov1-integracion-20261229-144106-fa433e/`, fuera de Git. La base habitual no se migró. Su esquema obsoleto y las migraciones 001/002/003 continúan pendientes; no aplicar esos cambios allí todavía.
+- La web de prueba sigue respondiendo en [Catálogo](http://localhost:46655/ov1/catalogo.php). La reseña con comentario DEMO está en [El Resplandor](http://localhost:46655/ov1/mostrarnoticia.php?id=ODc=); la consulta HTTP respondió 200 y encontró el comentario.
+
+## Corrección de fotos y vídeos — 2026-12-29
+
+- Se aplicó `database/migrations/004_enlazar_medios_integrados.sql` solo en `Noticias_pruebas_2d5207536612`. Cada ficha DEMO toma el primer `FotosP.Foton` y el primer ID de YouTube `Subnoticiafoto.foto` de su noticia relacionada. La base habitual `Noticias` se mantuvo sin cambios.
+- Las 20 noticias de muestra permanecen en la copia, pero con fecha anterior a las reseñas reales e imágenes distintas. La portada muestra primero las 50 reseñas reales, sin cambiar `index.php`. `PrepararWebPruebas.py` también asigna imágenes distintas a sus 19 publicaciones ficticias.
+- `php tests/IntegrarDatosPruebas.php --actualizar-medios` pasó en una copia de ensayo; con `--aplicar` guardó el respaldo `/tmp/ov1-integracion-20261229-151746-6f818f/` y actualizó el destino. `php tests/VerificarDatosIntegrados.php Noticias_pruebas_2d5207536612` pasó 16 comprobaciones. Pasaron `CatalogoObrasTest.php`, `GestionObrasTest.php`, `CriticasTest.php`, `CrearPublicacionTest.php` y `MediosSubnoticiaTest.php`.
+- `tests/VerificarMediosIntegrados.py` pasó en Chromium visible: portada con fotos cargadas, ficha DEMO con póster y reproductor YouTube, y detalle de noticia con su reproductor original. Las capturas están en `/home/miguel/.codex/visualizations/2026/12/25/01a2aeb0-b0b0-72e3-afdf-db2b1c021c8e/paso-medios-integrados/`; no se inició reproducción.
+- No se modificó el diseño. El siguiente paso sigue siendo el **paso 9: diseño visual**, cuando el usuario lo solicite.
+
+El trabajo inmediato queda listo para continuar el **paso 9: diseño visual**. Para abrir una web de pruebas hay que usar la copia de código asociada a la base integrada, no `PrepararWebPruebas.py`, que crea otra base ficticia e independiente.

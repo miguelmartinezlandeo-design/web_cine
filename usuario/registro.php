@@ -1,49 +1,63 @@
 <?php
 
-session_start();
+
 require_once '../php/config.php';
+iniciarSesionPortal();
 
 $error="";
 $ok="";
 
 
-if($_SERVER["REQUEST_METHOD"]==="POST"){
-
-$codigo = $_POST['codigo'];
-
-$res = mysqli_query($conn,"
-SELECT codigo
-FROM codigo_invitacion
-WHERE activo=1
-LIMIT 1
-");
-
-$codigoBD = mysqli_fetch_assoc($res)['codigo'];
-
-if($codigo != $codigoBD){
-
-$error="Código de invitación incorrecto";
-
-}else{
-
-$nombre = $_POST['nombre'];
-$apellido = $_POST['apellido'];
-$email = $_POST['email'];
-$alias = $_POST['alias'];
-$password = password_hash($_POST['password'], PASSWORD_DEFAULT);
-
-$stmt=$conn->prepare("
-INSERT INTO Usuarios
-(Alias,Nombre,Apellidos,email,contrasena)
-VALUES(?,?,?,?,?)
-");
-
-$stmt->bind_param("sssss",$alias,$nombre,$apellido,$email,$password);
-$stmt->execute();
-
-$ok="Usuario creado correctamente";
-
-}
+// >>> El registro requiere invitación activa y no concede privilegios editoriales.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!tokenPortalValido($_POST['csrf'] ?? null)) {
+        http_response_code(403);
+        $error = 'Solicitud no válida.';
+    } else {
+        $campos = [];
+        foreach (['codigo','alias','nombre','apellido','email','password'] as $campo) {
+            $valor = $_POST[$campo] ?? '';
+            $campos[$campo] = is_string($valor) ? ($campo === 'password' ? $valor : trim($valor)) : '';
+        }
+        $conn->begin_transaction();
+        try {
+            $invitacion = $conn->query('SELECT codigo FROM codigo_invitacion WHERE activo=1 ORDER BY id DESC LIMIT 1 FOR SHARE')->fetch_assoc();
+            if (!$invitacion || $campos['codigo'] === '' || !hash_equals($invitacion['codigo'], $campos['codigo'])) {
+                throw new InvalidArgumentException('Código de invitación incorrecto');
+            }
+            if ($campos['alias'] === '' || mb_strlen($campos['alias']) > 30 || strlen($campos['password']) > 72 || mb_strlen($campos['password']) < 8 || mb_strlen($campos['password']) > 50 || mb_strlen($campos['nombre']) > 255 || mb_strlen($campos['apellido']) > 255 || mb_strlen($campos['email']) > 255 || ($campos['email'] !== '' && !filter_var($campos['email'], FILTER_VALIDATE_EMAIL))) {
+                throw new InvalidArgumentException('Revisa los datos. La contraseña debe tener entre 8 y 50 caracteres.');
+            }
+            $consulta = $conn->prepare('SELECT Idusuario FROM Usuarios WHERE Alias=? FOR UPDATE');
+            $consulta->bind_param('s', $campos['alias']);
+            if (!$consulta->execute()) throw new RuntimeException('No se pudo revisar el alias.');
+            $existe = $consulta->get_result()->num_rows > 0;
+            $consulta->close();
+            if ($existe) throw new InvalidArgumentException('Ese alias ya está registrado.');
+            $hash = password_hash($campos['password'], PASSWORD_DEFAULT);
+            $consulta = $conn->prepare('INSERT INTO Usuarios (Alias,Nombre,Apellidos,email,contrasena) VALUES (?,?,?,?,?)');
+            $consulta->bind_param('sssss', $campos['alias'], $campos['nombre'], $campos['apellido'], $campos['email'], $hash);
+            if (!$consulta->execute()) throw new RuntimeException('No se pudo crear el usuario.');
+            $consulta->close();
+            $conn->commit();
+            $ok = 'Usuario creado correctamente';
+        } catch (InvalidArgumentException $fallo) {
+            $conn->rollback();
+            $error = $fallo->getMessage();
+        } catch (mysqli_sql_exception $fallo) {
+            $conn->rollback();
+            if ((int) $fallo->getCode() === 1062) {
+                $error = 'Ese alias ya está registrado.';
+            } else {
+                error_log($fallo->getMessage());
+                $error = 'No se pudo crear el usuario. Inténtalo de nuevo.';
+            }
+        } catch (Throwable $fallo) {
+            $conn->rollback();
+            error_log($fallo->getMessage());
+            $error = 'No se pudo crear el usuario. Inténtalo de nuevo.';
+        }
+    }
 }
 ?>
 
@@ -65,7 +79,7 @@ $ok="Usuario creado correctamente";
                 <h2>Crear usuario</h2>
 
                 <?php if($error): ?>
-                <p class="error-msg"><?php echo $error; ?></p>
+                <p class="error-msg"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
 
                 <?php if($ok): ?>
@@ -73,6 +87,7 @@ $ok="Usuario creado correctamente";
                 <?php endif; ?>
 
                 <form method="post">
+                <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
 
                 <label>Código de invitación</label>
                 <input type="text" name="codigo" required>

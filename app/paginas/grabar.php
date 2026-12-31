@@ -1,13 +1,16 @@
 <?php
-include __DIR__ . '/../vistas/layout_privado_cabezera.php';
 require_once __DIR__ . '/../../php/config.php';
-$conn = mysqli_connect($servername, $username, $password, $database);
-$categoria = $_GET['categoria'] ?? 0;
+// >>> Validar la categoría antes de mostrar el formulario.
+require_once ROOT_PATH . 'php/entrada_salida.php';
+$idUsuario = exigirSesionPortal();
+$categoria = exigirEnteroPortal($_GET['categoria'] ?? null);
+exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php';
 ?>
 <h2>Nueva noticia</h2>
 			<p>
 Usuario:
-				<?php echo $_SESSION['nombre']." ".$_SESSION['apellido']; ?>
+				<?= escaparPortal(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? '')) ?>
 			</p>
 
 <div class="form-admin">
@@ -18,12 +21,14 @@ Usuario:
 					method="post"
 					onsubmit="return comprobar()">
 
-						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
+						<input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                        <input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
-						<label>Tipo de Presentación</label><br><br>
-						<label><input type="radio" name="presentacion" value="1"> Noticia</label>
-						<label><input type="radio" name="presentacion" value="2"> Evaluación</label>
-						<label><input type="radio" name="presentacion" value="3"> Retrospectiva</label>
+						<!-- >>> Tipo de publicación -->
+						<label>Tipo de publicación</label><br><br>
+						<label><input type="radio" name="tipo_contenido" value="noticia" required> Noticia</label>
+						<label><input type="radio" name="tipo_contenido" value="evaluacion"> Evaluación</label>
+						<label><input type="radio" name="tipo_contenido" value="retrospectiva"> Retrospectiva</label>
 						<br><br>
 
 						<label>Imagen Principal</label><br>

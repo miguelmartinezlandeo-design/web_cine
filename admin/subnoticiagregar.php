@@ -1,8 +1,12 @@
 <?php
 
 require_once '../php/config.php';
+iniciarSesionPortal();
+// >>> Mismo reproductor multimedia que en el detalle público.
+require_once ROOT_PATH . 'php/media.php';
+require_once ROOT_PATH . 'php/entrada_salida.php';
 define('EN_ADMIN', true);
-session_start();
+
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
@@ -10,7 +14,14 @@ if(empty($_SESSION['id'])){
     header("Location: " . BASE_URL . "index.php");
     exit;
 }
-$id = isset($_GET['id']) ? (int) base64_decode($_GET['id']) : 0;
+// >>> Aceptar únicamente identificadores de noticia codificados válidos.
+$id = noticiaCodificadaPortal($_GET['id'] ?? null);
+if ($id === null) {
+    http_response_code(400);
+    exit('Identificador no válido.');
+}
+// >>> Comprobar el autor y el permiso antes de mostrar la subnoticia.
+exigirNoticiaEditable($conn, (int) $_SESSION['id'], $id);
 
 /* NOTICIA */
 $sqlnoticia="SELECT * FROM Noticias WHERE Idnoticia=$id";
@@ -18,7 +29,7 @@ $resnoticia=mysqli_query($conn,$sqlnoticia);
 $noticia=mysqli_fetch_assoc($resnoticia);
 
 /* FOTO PRINCIPAL */
-$sqlfoto="SELECT * FROM FotosP WHERE Idnoticia=$id";
+$sqlfoto="SELECT * FROM FotosP WHERE Idnoticia=$id ORDER BY IdFoto LIMIT 1";
 $resfoto=mysqli_query($conn,$sqlfoto);
 $foto=mysqli_fetch_assoc($resfoto);
 
@@ -32,18 +43,27 @@ $foto=mysqli_fetch_assoc($resfoto);
 <div class="wrapper">
 
 <h2 class="titulo-admin">Agregar Subnoticias</h2>
+<!-- >>> Resultado de la escritura transaccional -->
+<?php if (isset($_SESSION['mensaje_subnoticia'])): ?>
+<p role="status"><?= htmlspecialchars($_SESSION['mensaje_subnoticia']) ?></p>
+<?php unset($_SESSION['mensaje_subnoticia']); endif; ?>
+<?php if (isset($_SESSION['error_subnoticia'])): ?>
+<p role="alert"><?= htmlspecialchars($_SESSION['error_subnoticia']) ?></p>
+<?php unset($_SESSION['error_subnoticia']); endif; ?>
 
 <!-- NOTICIA PRINCIPAL -->
 <div class="noticia-principal">
 
-    <h3><?php echo $noticia['Titulo']; ?></h3>
+    <!-- >>> Escapar los datos de las publicaciones antes de mostrarlos. -->
+    <h3><?= escaparPortal($noticia['Titulo']) ?></h3>
 
-    <?php if($foto): ?>
-        <img src="/ov1/<?php echo ltrim($foto['Foton']); ?>" class="img-principal">
+    <?php $url = urlMedioObra($foto['Foton'] ?? null); ?>
+    <?php if ($url !== null): ?>
+        <img src="<?= escaparPortal($url) ?>" class="img-principal" alt="Portada">
     <?php endif; ?>
 
-    <p class="subtitulo"><?php echo $noticia['Descrititulo']; ?></p>
-    <p class="texto"><?php echo nl2br($noticia['Texto']); ?></p>
+    <p class="subtitulo"><?= escaparPortal($noticia['Descrititulo']) ?></p>
+    <p class="texto"><?= nl2br(escaparPortal($noticia['Texto'])) ?></p>
 
 </div>
 
@@ -55,21 +75,24 @@ $foto=mysqli_fetch_assoc($resfoto);
         method="post"
         action="grabarnuevosubnoticia1.php" >
 
+            <input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
             <input type="hidden" name="id" value="<?php echo base64_encode($id); ?>">
 
             <label>Subtítulo</label>
             <input type="text" name="subnoticiax" required>
 
+            <!-- >>> Alta de imágenes, vídeos locales y YouTube -->
             <label>Tipo</label>
             <div class="radio-group">
             <label><input type="radio" name="rad" value="0" required> Imagen</label>
-            <label><input type="radio" name="rad" value="1"> Youtube</label>
+            <label><input type="radio" name="rad" value="1"> YouTube</label>
+            <label><input type="radio" name="rad" value="2"> Vídeo local</label>
             </div>
 
-            <label>Imagen</label>
-            <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
+            <label>Archivo de imagen o vídeo</label>
+            <input type="file" name="imagen" accept=".jpg,.jpeg,.jfif,.png,.gif,.webp,.avif,.mp4,.webm,.ogg,.ogv">
 
-            <label>Youtube</label>
+            <label>YouTube (ID o enlace)</label>
             <input type="text" name="youtubev" placeholder="https://youtu.be/...">
 
             <label>Texto</label>
@@ -89,12 +112,10 @@ $foto=mysqli_fetch_assoc($resfoto);
 <?php
 
 $sqlsub="
-SELECT s.*, f.foto
+SELECT s.*, (SELECT f.foto FROM Subnoticiafoto f WHERE f.Idsubnoticias=s.Idsubnoticias ORDER BY f.nsFoto LIMIT 1) AS foto
 FROM subnoticias s
-LEFT JOIN Subnoticiafoto f
-ON s.Idsubnoticias = f.Idsubnoticias
 WHERE s.Idnoticia=$id
-ORDER BY s.Idsubnoticias DESC
+ORDER BY CASE WHEN s.orden > 0 THEN 0 ELSE 1 END, CASE WHEN s.orden > 0 THEN s.orden ELSE s.Idsubnoticias END, s.Idsubnoticias
 ";
 
 $ressub=mysqli_query($conn,$sqlsub);
@@ -104,24 +125,12 @@ while($sub=mysqli_fetch_assoc($ressub)){
 
 <div class="subnoticia">
 
-<h4><?php echo $sub['subtitulo']; ?></h4>
+<h4><?= escaparPortal($sub['subtitulo']) ?></h4>
 
-<?php if($sub['foto']): ?>
+<!-- >>> Vista previa de cualquier medio admitido -->
+<?php if ($sub['foto']) renderMedia($sub['foto'], $sub['subtitulo']); ?>
 
-    <?php if(strpos($sub['foto'],'imagen/')!==false): ?>
-        <img src="/ov1/<?php echo $sub['foto']; ?>" class="img-sub">
-    <?php else: ?>
-         <iframe
-                class="video-sub"
-                src="https://www.youtube.com/embed/<?php echo $sub['foto']; ?>"
-                frameborder="0"
-                allowfullscreen>
-        </iframe>
-    <?php endif; ?>
-
-<?php endif; ?>
-
-<p><?php echo nl2br($sub['descripcion']); ?></p>
+<p><?= nl2br(escaparPortal($sub['descripcion'])) ?></p>
 
 </div>
 

@@ -6,14 +6,12 @@ header("Pragma: no-cache");
 
 require_once '../php/config.php';
 define('EN_ADMIN', true);
-include (__DIR__ . '/../app/vistas/layout_privado_cabezera.php');
-
-if(empty($_SESSION['id'])){
-    header("Location: " . BASE_URL . "index.php");
-    exit;
-}
-
-$categoria = $_GET['categoria'] ?? 0;
+// >>> Validar la categoría antes de mostrar el formulario.
+require_once ROOT_PATH . 'php/entrada_salida.php';
+$idUsuario = exigirSesionPortal();
+$categoria = exigirEnteroPortal($_GET['categoria'] ?? null);
+exigirCategoriaEditorial($conn, $idUsuario, $categoria);
+include ROOT_PATH . 'app/vistas/layout_privado_cabezera.php';
 
 ?>
 <html>
@@ -22,7 +20,7 @@ $categoria = $_GET['categoria'] ?? 0;
 <h2>Nueva noticia</h2>
 			<p>
 Usuario:
-				<?php echo $_SESSION['nombre']." ".$_SESSION['apellido']; ?>
+				<?= escaparPortal(($_SESSION['nombre'] ?? '') . ' ' . ($_SESSION['apellido'] ?? '')) ?>
 			</p>
 
 
@@ -34,9 +32,15 @@ Usuario:
 					method="post"
 					onsubmit="return comprobar()">
 
-						<input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
+						<input type="hidden" name="csrf" value="<?= tokenPortal() ?>">
+                        <input type="hidden" name="categoria" value="<?php echo $categoria; ?>">
 
-						
+						<!-- >>> Tipo de publicación -->
+						<label>Tipo de publicación</label><br><br>
+						<label><input type="radio" name="tipo_contenido" value="noticia" required> Noticia</label>
+						<label><input type="radio" name="tipo_contenido" value="evaluacion"> Evaluación</label>
+						<label><input type="radio" name="tipo_contenido" value="retrospectiva"> Retrospectiva</label>
+						<br><br>
 
 						<label>Imagen Principal</label><br>
 						<input name="imagen" type="file" accept=".jpg,.jpeg,.png"><br><br>

@@ -1,10 +1,16 @@
 <?php
 require_once 'php/config.php';
-$numero  = $_GET['sigue']   ?? '';
-$menubar = $_GET['menubar'] ?? '';
+require_once ROOT_PATH . 'php/entrada_salida.php';
+require_once ROOT_PATH . 'app/vistas/medios_obra.php';
 
-$conn = mysqli_connect($servername, $username, $password, $database);
-if (!$conn) { die("Error de conexión: " . mysqli_connect_error()); }
+// >>> Validar la navegación antes de usarla en consultas o enlaces.
+$filtros = filtrosPortadaPortal($_GET);
+if ($filtros === null) {
+    http_response_code(400);
+    exit('Filtros de portada no válidos.');
+}
+$numero = $filtros['sigue'];
+$menubar = $filtros['menubar'];
 
 $menu = "SELECT * FROM Categoriaprincipal";
 $query_menu = mysqli_query($conn, $menu);
@@ -15,116 +21,206 @@ $query_menu = mysqli_query($conn, $menu);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Portal de Noticias: las ultimas PELICULAS, Terror, Comedia y Ficcion en un solo lugar.">
 <title>Portal de Noticias</title>
+<link rel="stylesheet" href="<?= BASE_URL ?>estilo/index-modern.css?v=<?= filemtime(ROOT_PATH.'estilo/index-modern.css') ?>">
 <?php
 // Detección de móviles
 
 /* ===============================
    CONSULTAS (NO TOCADAS)
 ================================= */
-if ($menubar == "" || $menubar == "0") {
+if ($menubar === 0) {
 
-    $offset = ($numero == "2") ? 7 : 0;
+    $offset = ($numero === 2) ? 7 : 0;
 
-    $phpnoticia  = "SELECT * FROM Noticias ORDER BY Fecha DESC LIMIT 7 OFFSET $offset";
+    $phpnoticia  = "SELECT * FROM Noticias ORDER BY Fecha DESC, Idnoticia DESC LIMIT 7 OFFSET $offset";
     $nuevo_offset = $offset + 7;
-    $phpnoticia1 = "SELECT * FROM Noticias ORDER BY Fecha DESC LIMIT 6 OFFSET $nuevo_offset";
+    $phpnoticia1 = "SELECT * FROM Noticias ORDER BY Fecha DESC, Idnoticia DESC LIMIT 6 OFFSET $nuevo_offset";
 
 } else {
 
-    $menubar_clean = mysqli_real_escape_string($conn, $menubar);
+    $menubar_clean = (int) $menubar;
 
     $base_query = "SELECT n.* FROM Noticias n 
-                   JOIN Categoriaprincipal cp ON n.Idcategoria = cp.Idcategoriap
-                   WHERE cp.Idcategoriap = '$menubar_clean' 
+                   JOIN Visualizacion v ON n.Idcategoria = v.Idcategoria
+                   JOIN Categorias c ON v.Idcategoria1 = c.Idcategoria
+                   JOIN Categoriaprincipal cp ON c.Idcategoriap = cp.Idcategoriap
+                   WHERE cp.Idcategoriap = $menubar_clean
                    ORDER BY n.Idnoticia DESC";
 
-    $phpnoticia  = $base_query . " LIMIT 7";
-    $phpnoticia1 = $base_query . " LIMIT 6 OFFSET 7";
+    $offset = ($numero === 2) ? 7 : 0;
+    $nuevo_offset = $offset + 7;
+    $phpnoticia  = $base_query . " LIMIT 7 OFFSET $offset";
+    $phpnoticia1 = $base_query . " LIMIT 6 OFFSET $nuevo_offset";
 }
 
 $result = mysqli_query($conn, $phpnoticia);
 ?>
 </head>
-<body>
+<body class="portada">
+
+<a class="saltar-al-contenido" href="#contenido">Saltar al contenido</a>
 
 <?php require_once 'app/vistas/cabecera.php'; ?>
-                                                        
-                                                              
 
-                                                                
-                        <div class="barra-superior">
+<main id="contenido" class="area-noticias-moderna">
 
-                            <!-- IZQUIERDA -->
-                            <div class="superior-izq">
-                                <a href="usuario/usuario.php" class="btn-usuario">
-                                    <img src="imagen/user.png" alt="Usuario">
-                                    <span>Cuenta</span>
-                                </a>
-                            </div>
+    <div class="navbar-filtros" role="group" aria-label="Controles de navegacion y paginacion">
 
-                            <!-- CENTRO -->
-                            <div class="superior-centro filtro-botones">
+        <!-- 1. IZQUIERDA: Cuenta -->
+        <div class="nav-cuenta">
+            <a href="<?= BASE_URL ?>usuario/usuario.php" class="btn-usuario">
+                <img src="<?= BASE_URL ?>imagen/user.png" alt="" width="24" height="24">
+                <span>Cuenta</span>
+            </a>
+        </div>
 
-                                <a href="index.php"
-                                class="<?= ($menubar == "" || $menubar == "0") ? 'activo' : '' ?>">
-                                Todas
-                                </a>
+        <!-- 2. CENTRO: Categorias -->
+        <nav class="nav-filtros filtro-botones" aria-label="Filtrar noticias por categoria">
 
-                                <?php
-                                $query_menu = mysqli_query($conn, $menu);
-                                if($query_menu && mysqli_num_rows($query_menu) > 0){
-                                    while ($valores = mysqli_fetch_assoc($query_menu)) {
+            <a href="index.php"
+            class="<?= $menubar === 0 ? 'activo' : '' ?>"
+            <?= $menubar === 0 ? 'aria-current="page"' : '' ?>>
+            Todas
+            </a>
 
-                                        $activo = ($menubar == $valores['Idcategoriap']) ? "activo" : "";
+            <!-- >>> Acceso al catálogo de películas y series -->
+            <a href="<?= BASE_URL ?>catalogo.php">Catálogo</a>
 
-                                        echo "<a href='index.php?menubar=".$valores['Idcategoriap']."' class='$activo'>
-                                                ".htmlspecialchars($valores['nombre'])."
-                                            </a>";
-                                    }
-                                }
-                                ?>
+            <?php
+            $query_menu = mysqli_query($conn, $menu);
+            if($query_menu && mysqli_num_rows($query_menu) > 0){
+                while ($valores = mysqli_fetch_assoc($query_menu)) {
 
-                            </div>
+                    $idCategoria = (int) $valores['Idcategoriap'];
+                    $activo = $menubar === $idCategoria ? "activo" : "";
 
-                            <!-- DERECHA -->
-                            <div class="superior-der">
+                    echo "<a href='index.php?menubar=".$idCategoria."' class='$activo'"
+                        . ($activo ? ' aria-current="page"' : '') . ">"
+                        . escaparPortal($valores['nombre'])
+                        . "</a>";
+                }
+            }
+            ?>
 
-                                <?php if ($numero == 2): ?>
-                                    <a href="index.php?sigue=&menubar=<?= $menubar ?>" class="btn-paginacion">
-                                        <span>←</span> Anterior
-                                    </a>
-                                <?php else: ?>
-                                   <a href="index.php?sigue=2&menubar=<?= $menubar ?>" class="btn-paginacion">
-                                        Siguiente <span>→</span>
-                                    </a>
-                                <?php endif; ?>
+        </nav>
 
-                            </div>
+        <!-- 3. DERECHA: Paginacion -->
 
-                        </div>
-           
-<main class="area-noticias-moderna">
-<?php 
-if ($result && mysqli_num_rows($result) > 0) {
-    require_once 'app/vistas/3columnas.php'; 
-}
-?>
-</main>
+        <div class="nav-paginacion">
 
-<section class="seccion-archivo">
-<h2 style="text-align:center;margin-top:50px;color:#444;font-family:sans-serif;">
-Más Noticias
-</h2>
-<?php require_once 'app/vistas/2columnas.php'; ?>
-</section>
+            <?php if ($numero === 2): ?>
+                <a href="index.php?sigue=&amp;menubar=<?= $menubar ?>" class="btn-paginacion">
+                    <span aria-hidden="true">&larr;</span> Anterior
+                </a>
+            <?php else: ?>
+               <a href="index.php?sigue=2&amp;menubar=<?= $menubar ?>" class="btn-paginacion">
+                    Siguiente <span aria-hidden="true">&rarr;</span>
+                </a>
+            <?php endif; ?>
+
+        </div>
+
+    </div>
 
 <?php
-require_once 'app/vistas/pie.php';
-require_once 'script/script.php';
+if ($result && mysqli_num_rows($result) > 0) {
+    require_once 'app/vistas/3columnas.php';
+}
 ?>
 
-</div>
-             </body>
+    <section class="seccion-archivo" aria-labelledby="titulo-archivo">
+        <h2 class="titulo-seccion" id="titulo-archivo">
+            <span class="antetitulo-seccion">Archivo</span>
+            Mas Noticias
+        </h2>
+        <?php require_once 'app/vistas/2columnas.php'; ?>
+    </section>
+
+</main>
+
+<script>
+/* AGENTS.md - Carril de categorias con scroll horizontal flotante.
+   Prioritario: que se pueda desplazar con la rueda del raton y, tambien, con
+   arrastre (click y arrastrar) en escritorio. El arrastre con el dedo ya
+   funciona via -webkit-overflow-scrolling:touch.
+
+   Reglas:
+   - Traduce deltaY a scrollLeft cuando hay desbordamiento y cursor sobre carril.
+   - No intercepta si hay deltaX (trackpad) o si esta en borde (deja pasar).
+   - Permite drag con raton: isDown + mousemove actualiza scrollLeft usando
+     el offset inicial del cursor respecto al carril. */
+(function () {
+    var carril = document.querySelector('.nav-filtros');
+    if (!carril) return;
+
+    // 1) Rueda del raton / trackpad
+    carril.addEventListener('wheel', function (e) {
+        var max = carril.scrollWidth - carril.clientWidth;
+        if (max <= 0) return;
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+        var antes = carril.scrollLeft;
+        if ((antes <= 0 && e.deltaY < 0) || (antes >= max && e.deltaY > 0)) return;
+
+        e.preventDefault();
+        carril.scrollLeft = antes + e.deltaY;
+    }, { passive: false });
+
+    // 2) Arrastre con raton (click y arrastrar)
+    var UMbral = 5;           // px de margen para distinguir clic de arrastre
+    var isDown = false;
+    var movido = false;
+    var inicioX = 0;
+    var inicioScroll = 0;
+    var inicioClienteX = 0;
+
+    carril.addEventListener('mousedown', function (e) {
+        if (e.button !== 0) return;
+        isDown = true;
+        movido = false;
+        inicioClienteX = e.clientX;
+        inicioScroll = carril.scrollLeft;
+        carril.classList.add('filtro-botones--dragging');
+        e.preventDefault();
+    });
+
+    document.addEventListener('mousemove', function (e) {
+        if (!isDown) return;
+        e.preventDefault();
+        if (Math.abs(e.clientX - inicioClienteX) > UMbral) movido = true;
+        carril.scrollLeft = inicioScroll - (e.clientX - inicioClienteX);
+    });
+
+    document.addEventListener('mouseup', function () {
+        if (!isDown) return;
+        isDown = false;
+        carril.classList.remove('filtro-botones--dragging');
+    });
+
+    // Tras un arrastre real el navegador aun dispara click sobre la pilora:
+    // se cancela para no navegar a la categoria por accident.
+    carril.addEventListener('click', function (e) {
+        if (!movido) return;
+        movido = false;
+        e.preventDefault();
+        e.stopPropagation();
+    }, true);
+
+    // 3) Cursor de "agarrar" solo cuando hay contenido que desplazar
+    if (carril.scrollWidth - carril.clientWidth > 0) {
+        carril.style.cursor = 'grab';
+    }
+})();
+</script>
+
+<?php
+require_once 'script/script.php';
+require_once 'app/vistas/pie.php';
+?>
+
+</body>
 </html>
 <?php mysqli_close($conn); ?>

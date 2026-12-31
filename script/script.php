@@ -243,8 +243,9 @@ document.addEventListener("click", function(e){
 });
 // hola aquí ponemos los comentarios sin recargar la web
 // ===========================================================
-document.getElementById("form-comentario")
-.addEventListener("submit", function(e){
+const formComentario = document.getElementById("form-comentario");
+if (formComentario) {
+formComentario.addEventListener("submit", function(e){
 
     e.preventDefault();
 
@@ -297,6 +298,7 @@ document.getElementById("form-comentario")
     });
 
 });
+}
 
 // esto es para que aparezca el comentario de los comentarios las respuestas con su ex área
 document.addEventListener("click", function(e){

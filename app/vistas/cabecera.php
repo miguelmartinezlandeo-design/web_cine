@@ -5,7 +5,6 @@
 <header class="cabecera-app">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mi sitio</title>
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/estilo1.css?v=<?= filemtime(ROOT_PATH.'estilo/estilo1.css') ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>estilo/botonvuelta.css?v=<?= filemtime(ROOT_PATH.'estilo/botonvuelta.css') ?>">
 
@@ -40,11 +39,11 @@
 
                     <div class="acciones-app-derecha">
 
-                    <a href="<?= BASE_URL ?>logout/logout.php"
-                    class="btn-logout"
-                    onclick="return confirm('¿Cerrar sesión?')">
-                    🚪 Salir
-                    </a>
+                    <form method="post" action="<?= BASE_URL ?>logout/logout.php">
+                    <input type="hidden" name="csrf" value="<?= htmlspecialchars(tokenPortal(), ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="btn-logout" style="border:0;cursor:pointer;"
+                    onclick="return confirm('¿Cerrar sesión?')">🚪 Salir</button>
+                    </form>
 
                     </div>
 
@@ -68,11 +67,11 @@
 
                     <?php if($archivoActual == 'modificar.php' || $archivoActual == 'grabar.php' || $archivoActual == 'subnoticiagregar.php'): ?>
 
-                    <a href="<?= BASE_URL ?>logout/logout.php"
-                    class="link-salir"
-                    onclick="return confirm('¿Cerrar sesión?')">
-                    🚪 Salir
-                    </a>
+                    <form method="post" action="<?= BASE_URL ?>logout/logout.php">
+                    <input type="hidden" name="csrf" value="<?= htmlspecialchars(tokenPortal(), ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="link-salir" style="border:0;background:transparent;text-align:left;width:100%;cursor:pointer;"
+                    onclick="return confirm('¿Cerrar sesión?')">🚪 Salir</button>
+                    </form>
 
                     <?php endif; ?>
 

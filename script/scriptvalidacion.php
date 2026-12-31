@@ -51,6 +51,8 @@ function comprobar(){
 document.addEventListener("DOMContentLoaded", function(){
 
                 const form = document.getElementById("formSubnoticia");
+                // >>> El formulario principal de noticias no incluye subnoticias.
+                if (!form) return;
 
                 form.addEventListener("submit", function(e){
 
@@ -67,31 +69,23 @@ document.addEventListener("DOMContentLoaded", function(){
                         return;
                     }
 
-                    if(!tipo){
-                        aviso.innerHTML = "Seleccione Imagen o Youtube";
+                    // >>> Validar la selección de un solo medio antes de enviar.
+                    if (!tipo) {
+                        aviso.textContent = "Seleccione imagen, vídeo local o YouTube";
                         e.preventDefault();
                         return;
                     }
-
-                    if(tipo.value=="1"){
-                        let yt = document.querySelector("[name='youtubev']").value.trim();
-
-                        let patron = /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/;
-
-                        if(!patron.test(yt)){
-                            aviso.innerHTML="El enlace de Youtube no es válido";
-                            e.preventDefault();
-                            return;
-                        }
+                    const archivo = form.querySelector("[name='imagen']").files.length > 0;
+                    const youtube = form.querySelector("[name='youtubev']").value.trim();
+                    if (tipo.value === "1" && (!youtube || archivo)) {
+                        aviso.textContent = "Introduce un ID o enlace de YouTube sin adjuntar un archivo";
+                        e.preventDefault();
+                        return;
                     }
-
-                    if(tipo.value=="0"){
-                        let img = document.querySelector("[name='imagen']").value;
-                        if(img===""){
-                            aviso.innerHTML="Debe seleccionar una imagen";
-                            e.preventDefault();
-                            return;
-                        }
+                    if (tipo.value !== "1" && (!archivo || youtube)) {
+                        aviso.textContent = "Selecciona un archivo sin introducir un enlace de YouTube";
+                        e.preventDefault();
+                        return;
                     }
 
                     if(texto===""){
